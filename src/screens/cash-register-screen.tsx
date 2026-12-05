@@ -20,6 +20,7 @@ import {
   Lock,
   Unlock,
 } from "lucide-react"
+import { formatCurrency, formatLongDate } from "@/lib/format"
 
 const cashMovements = [
   {
@@ -36,7 +37,7 @@ const cashMovements = [
     type: "sale",
     description: "Venta FC-B-0001-00000124",
     amount: 15000,
-    paymentMethod: "Tarjeta Débito",
+    paymentMethod: "Tarjeta débito",
     time: "14:15",
     user: "Cajero 1",
   },
@@ -71,8 +72,8 @@ const cashMovements = [
 
 const paymentMethods = {
   cash: { name: "Efectivo", icon: DollarSign, amount: 85000, transactions: 15 },
-  debitCard: { name: "Tarjeta Débito", icon: CreditCard, amount: 125000, transactions: 22 },
-  creditCard: { name: "Tarjeta Crédito", icon: CreditCard, amount: 95000, transactions: 18 },
+  debitCard: { name: "Tarjeta débito", icon: CreditCard, amount: 125000, transactions: 22 },
+  creditCard: { name: "Tarjeta crédito", icon: CreditCard, amount: 95000, transactions: 18 },
   transfer: { name: "Transferencia", icon: Smartphone, amount: 75000, transactions: 12 },
   mercadoPago: { name: "Mercado Pago", icon: Smartphone, amount: 45000, transactions: 8 },
 }
@@ -134,9 +135,9 @@ export function CashRegisterScreen() {
     <div className="px-4 py-6 md:px-8 md:py-7 space-y-6 overflow-auto h-full">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Control de Caja</h1>
+          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Control de caja</h1>
           <p className="text-muted-foreground">
-            {new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })}
+            {formatLongDate()}
           </p>
         </div>
         <div className="flex gap-3">
@@ -144,24 +145,24 @@ export function CashRegisterScreen() {
             {isRegisterOpen ? (
               <>
                 <Unlock className="w-3 h-3 mr-1" />
-                Caja Abierta
+                Caja abierta
               </>
             ) : (
               <>
                 <Lock className="w-3 h-3 mr-1" />
-                Caja Cerrada
+                Caja cerrada
               </>
             )}
           </Badge>
           {isRegisterOpen ? (
             <Button onClick={handleCloseRegister} variant="outline" className="bg-destructive-soft border-destructive/30 text-destructive">
               <Lock className="w-4 h-4 mr-2" />
-              Cerrar Caja
+              Cerrar caja
             </Button>
           ) : (
             <Button onClick={handleOpenRegister} className="bg-primary hover:bg-primary/90">
               <Unlock className="w-4 h-4 mr-2" />
-              Abrir Caja
+              Abrir caja
             </Button>
           )}
         </div>
@@ -171,27 +172,27 @@ export function CashRegisterScreen() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ventas del Día</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Ventas del día</CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-success-soft text-success">
               <TrendingUp className="h-4 w-4" />
             </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight tabular text-success">${totalSales.toLocaleString("es-AR")}</div>
+            <div className="text-2xl font-bold tracking-tight tabular text-success">{formatCurrency(totalSales)}</div>
             <p className="text-xs text-muted-foreground">{totalTransactions} transacciones</p>
           </CardContent>
         </Card>
 
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Efectivo en Caja</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Efectivo en caja</CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-info-soft text-info">
               <DollarSign className="h-4 w-4" />
             </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight tabular text-foreground">${cashInRegister.toLocaleString("es-AR")}</div>
-            <p className="text-xs text-muted-foreground">Apertura: ${openingAmount.toLocaleString("es-AR")}</p>
+            <div className="text-2xl font-bold tracking-tight tabular text-foreground">{formatCurrency(cashInRegister)}</div>
+            <p className="text-xs text-muted-foreground">Apertura: {formatCurrency(openingAmount)}</p>
           </CardContent>
         </Card>
 
@@ -204,7 +205,7 @@ export function CashRegisterScreen() {
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold tracking-tight tabular text-foreground">
-              ${(paymentMethods.debitCard.amount + paymentMethods.creditCard.amount).toLocaleString("es-AR")}
+              {formatCurrency(paymentMethods.debitCard.amount + paymentMethods.creditCard.amount)}
             </div>
             <p className="text-xs text-muted-foreground">
               {paymentMethods.debitCard.transactions + paymentMethods.creditCard.transactions} transacciones
@@ -220,7 +221,7 @@ export function CashRegisterScreen() {
             </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight tabular text-destructive">${expenses.toLocaleString("es-AR")}</div>
+            <div className="text-2xl font-bold tracking-tight tabular text-destructive">{formatCurrency(expenses)}</div>
             <p className="text-xs text-muted-foreground">Egresos del día</p>
           </CardContent>
         </Card>
@@ -230,7 +231,7 @@ export function CashRegisterScreen() {
         <TabsList className="grid w-full grid-cols-4">
           <TabsTrigger value="overview">Resumen</TabsTrigger>
           <TabsTrigger value="movements">Movimientos</TabsTrigger>
-          <TabsTrigger value="methods">Métodos de Pago</TabsTrigger>
+          <TabsTrigger value="methods">Métodos de pago</TabsTrigger>
           <TabsTrigger value="operations">Operaciones</TabsTrigger>
         </TabsList>
 
@@ -238,27 +239,27 @@ export function CashRegisterScreen() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
             <Card>
               <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">Estado de Caja</CardTitle>
+                <CardTitle className="text-base font-semibold text-foreground">Estado de caja</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="space-y-3">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Apertura:</span>
-                    <span className="tabular">${openingAmount.toLocaleString("es-AR")}</span>
+                    <span className="tabular">{formatCurrency(openingAmount)}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-muted-foreground">Ventas en Efectivo:</span>
+                    <span className="text-muted-foreground">Ventas en efectivo:</span>
                     <span className="tabular text-success">
-                      +${paymentMethods.cash.amount.toLocaleString("es-AR")}
+                      {formatCurrency(paymentMethods.cash.amount, { signed: true })}
                     </span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Gastos:</span>
-                    <span className="tabular text-destructive">-${expenses.toLocaleString("es-AR")}</span>
+                    <span className="tabular text-destructive">{formatCurrency(-expenses)}</span>
                   </div>
                   <div className="border-t pt-2 flex justify-between font-semibold">
-                    <span>Total en Caja:</span>
-                    <span className="tabular text-info">${cashInRegister.toLocaleString("es-AR")}</span>
+                    <span>Total en caja:</span>
+                    <span className="tabular text-info">{formatCurrency(cashInRegister)}</span>
                   </div>
                 </div>
               </CardContent>
@@ -266,13 +267,13 @@ export function CashRegisterScreen() {
 
             <Card>
               <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">Resumen de Ventas</CardTitle>
+                <CardTitle className="text-base font-semibold text-foreground">Resumen de ventas</CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div className="text-center p-3 bg-success-soft rounded-lg">
-                    <div className="text-2xl font-bold tracking-tight tabular text-success">${totalSales.toLocaleString("es-AR")}</div>
-                    <div className="text-sm text-muted-foreground">Total Ventas</div>
+                    <div className="text-2xl font-bold tracking-tight tabular text-success">{formatCurrency(totalSales)}</div>
+                    <div className="text-sm text-muted-foreground">Total ventas</div>
                   </div>
                   <div className="text-center p-3 bg-info-soft rounded-lg">
                     <div className="text-2xl font-bold tracking-tight tabular text-foreground">{totalTransactions}</div>
@@ -281,9 +282,9 @@ export function CashRegisterScreen() {
                 </div>
                 <div className="text-center p-3 bg-muted rounded-lg">
                   <div className="text-xl font-bold text-muted-foreground">
-                    ${(totalSales / totalTransactions).toLocaleString("es-AR")}
+                    {formatCurrency(totalSales / totalTransactions)}
                   </div>
-                  <div className="text-sm text-muted-foreground">Ticket Promedio</div>
+                  <div className="text-sm text-muted-foreground">Ticket promedio</div>
                 </div>
               </CardContent>
             </Card>
@@ -293,7 +294,7 @@ export function CashRegisterScreen() {
         <TabsContent value="movements" className="space-y-6">
           <Card>
             <CardHeader>
-              <CardTitle className="text-base font-semibold text-foreground">Movimientos del Día</CardTitle>
+              <CardTitle className="text-base font-semibold text-foreground">Movimientos del día</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
@@ -319,7 +320,7 @@ export function CashRegisterScreen() {
                       <TableCell
                         className={`tabular font-semibold ${movement.amount > 0 ? "text-success" : "text-destructive"}`}
                       >
-                        {movement.amount > 0 ? "+" : ""}${Math.abs(movement.amount).toLocaleString("es-AR")}
+                        {formatCurrency(movement.amount, { signed: true })}
                       </TableCell>
                       <TableCell className="text-sm">{movement.user}</TableCell>
                     </TableRow>
@@ -343,12 +344,12 @@ export function CashRegisterScreen() {
                     </span>
                   </CardHeader>
                   <CardContent>
-                    <div className="text-2xl font-bold tracking-tight tabular text-foreground">${method.amount.toLocaleString("es-AR")}</div>
+                    <div className="text-2xl font-bold tracking-tight tabular text-foreground">{formatCurrency(method.amount)}</div>
                     <p className="text-xs text-muted-foreground">{method.transactions} transacciones</p>
                     <div className="mt-2">
                       <div className="text-xs text-muted-foreground">Promedio por transacción:</div>
                       <div className="tabular text-sm">
-                        ${(method.amount / method.transactions).toLocaleString("es-AR")}
+                        {formatCurrency(method.amount / method.transactions)}
                       </div>
                     </div>
                   </CardContent>
@@ -364,7 +365,7 @@ export function CashRegisterScreen() {
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
                   <Plus className="w-5 h-5" />
-                  Agregar Ingreso
+                  Agregar ingreso
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -394,7 +395,7 @@ export function CashRegisterScreen() {
                   disabled={!isRegisterOpen}
                 >
                   <Plus className="w-4 h-4 mr-2" />
-                  Agregar Ingreso
+                  Agregar ingreso
                 </Button>
               </CardContent>
             </Card>
@@ -403,7 +404,7 @@ export function CashRegisterScreen() {
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
                   <Minus className="w-5 h-5" />
-                  Agregar Gasto
+                  Agregar gasto
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -433,7 +434,7 @@ export function CashRegisterScreen() {
                   disabled={!isRegisterOpen}
                 >
                   <Minus className="w-4 h-4 mr-2" />
-                  Agregar Gasto
+                  Agregar gasto
                 </Button>
               </CardContent>
             </Card>
@@ -442,7 +443,7 @@ export function CashRegisterScreen() {
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground flex items-center gap-2">
                   <Calculator className="w-5 h-5" />
-                  Operaciones de Caja
+                  Operaciones de caja
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -453,7 +454,7 @@ export function CashRegisterScreen() {
                     disabled={!isRegisterOpen}
                   >
                     <Eye className="w-5 h-5" />
-                    <span>Arqueo de Caja</span>
+                    <span>Arqueo de caja</span>
                   </Button>
                   <Button
                     variant="outline"
@@ -461,7 +462,7 @@ export function CashRegisterScreen() {
                     disabled={!isRegisterOpen}
                   >
                     <Download className="w-5 h-5" />
-                    <span>Reporte Diario</span>
+                    <span>Reporte diario</span>
                   </Button>
                   <Button
                     variant="outline"
@@ -469,7 +470,7 @@ export function CashRegisterScreen() {
                     disabled={!isRegisterOpen}
                   >
                     <Calculator className="w-5 h-5" />
-                    <span>Cuadre de Caja</span>
+                    <span>Cuadre de caja</span>
                   </Button>
                 </div>
               </CardContent>
@@ -482,7 +483,7 @@ export function CashRegisterScreen() {
                 <div className="flex items-center gap-3">
                   <Lock className="w-5 h-5 text-warning" />
                   <div>
-                    <p className="font-medium text-warning">Caja Cerrada</p>
+                    <p className="font-medium text-warning">Caja cerrada</p>
                     <p className="text-sm text-warning">
                       Para realizar operaciones de caja, primero debe abrir la caja con el monto inicial.
                     </p>

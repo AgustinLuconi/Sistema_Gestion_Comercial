@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react"
 import { ProductModal } from "./product-modal"
+import { formatCurrency, formatDate } from "@/lib/format"
 
 const products = [
   {
@@ -104,7 +105,7 @@ const suppliers = [
   "Corsair Gaming",
   "Canon Inc.",
 ]
-const stockLevels = ["Todos", "En Stock", "Stock Bajo", "Sin Stock"]
+const stockLevels = ["Todos", "En stock", "Stock bajo", "Sin stock"]
 
 export function ProductsScreen() {
   const [searchTerm, setSearchTerm] = useState("")
@@ -130,9 +131,9 @@ export function ProductsScreen() {
 
       const matchesStockLevel =
         filters.stockLevel === "Todos" ||
-        (filters.stockLevel === "En Stock" && product.stock > product.minStock) ||
-        (filters.stockLevel === "Stock Bajo" && product.stock <= product.minStock && product.stock > 0) ||
-        (filters.stockLevel === "Sin Stock" && product.stock === 0)
+        (filters.stockLevel === "En stock" && product.stock > product.minStock) ||
+        (filters.stockLevel === "Stock bajo" && product.stock <= product.minStock && product.stock > 0) ||
+        (filters.stockLevel === "Sin stock" && product.stock === 0)
 
       const matchesStatus = filters.status === "Todos" || product.status === filters.status
 
@@ -152,17 +153,17 @@ export function ProductsScreen() {
 
   const getStockBadge = (product) => {
     if (product.stock === 0) {
-      return <Badge variant="destructive">Sin Stock</Badge>
+      return <Badge variant="destructive">Sin stock</Badge>
     } else if (product.stock <= product.minStock) {
       return (
         <Badge className="bg-warning-soft text-warning hover:bg-warning-soft">
-          Stock Bajo
+          Stock bajo
         </Badge>
       )
     } else {
       return (
         <Badge className="bg-success-soft text-success hover:bg-success-soft">
-          En Stock
+          En stock
         </Badge>
       )
     }
@@ -201,10 +202,10 @@ export function ProductsScreen() {
   return (
     <div className="px-4 py-6 md:px-8 md:py-7 h-full flex flex-col bg-background">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Gestión de Productos</h1>
+        <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Gestión de productos</h1>
         <Button onClick={handleCreateProduct} className="bg-primary hover:bg-primary/90">
           <Plus className="w-4 h-4 mr-2" />
-          Añadir Producto
+          Nuevo producto
         </Button>
       </div>
 
@@ -217,7 +218,7 @@ export function ProductsScreen() {
                 <Package className="w-5 h-5 text-info" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Productos</p>
+                <p className="text-sm text-muted-foreground">Total productos</p>
                 <p className="text-xl font-bold text-foreground">{metrics.total}</p>
               </div>
             </div>
@@ -245,7 +246,7 @@ export function ProductsScreen() {
                 <AlertTriangle className="w-5 h-5 text-warning" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Stock Bajo</p>
+                <p className="text-sm text-muted-foreground">Stock bajo</p>
                 <p className="text-xl font-bold text-foreground">{metrics.lowStock}</p>
               </div>
             </div>
@@ -259,7 +260,7 @@ export function ProductsScreen() {
                 <Package className="w-5 h-5 text-destructive" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Sin Stock</p>
+                <p className="text-sm text-muted-foreground">Sin stock</p>
                 <p className="text-xl font-bold text-foreground">{metrics.outOfStock}</p>
               </div>
             </div>
@@ -273,8 +274,8 @@ export function ProductsScreen() {
                 <DollarSign className="w-5 h-5 text-violet" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Valor Total</p>
-                <p className="text-xl font-bold text-foreground">${metrics.totalValue.toLocaleString("es-AR")}</p>
+                <p className="text-sm text-muted-foreground">Valor total</p>
+                <p className="text-xl font-bold text-foreground">{formatCurrency(metrics.totalValue)}</p>
               </div>
             </div>
           </CardContent>
@@ -358,7 +359,7 @@ export function ProductsScreen() {
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-foreground">Nivel de Stock</label>
+                      <label className="text-sm font-medium text-foreground">Nivel de stock</label>
                       <Select
                         value={filters.stockLevel}
                         onValueChange={(value) => setFilters((prev) => ({ ...prev, stockLevel: value }))}
@@ -411,10 +412,10 @@ export function ProductsScreen() {
                   <TableHead>SKU</TableHead>
                   <TableHead>Categoría</TableHead>
                   <TableHead>Proveedor</TableHead>
-                  <TableHead>Precio Costo</TableHead>
-                  <TableHead>Precio Venta</TableHead>
+                  <TableHead>Precio costo</TableHead>
+                  <TableHead>Precio venta</TableHead>
                   <TableHead>Stock</TableHead>
-                  <TableHead>Estado Stock</TableHead>
+                  <TableHead>Estado stock</TableHead>
                   <TableHead>Estado</TableHead>
                   <TableHead className="w-16">Acciones</TableHead>
                 </TableRow>
@@ -425,7 +426,7 @@ export function ProductsScreen() {
                     <TableCell className="min-w-[200px]">
                       <div>
                         <div className="font-medium text-foreground">{product.name}</div>
-                        <div className="text-xs text-muted-foreground">Actualizado {product.lastUpdated}</div>
+                        <div className="text-xs text-muted-foreground">Actualizado {formatDate(product.lastUpdated)}</div>
                       </div>
                     </TableCell>
                     <TableCell className="font-mono text-sm text-foreground">{product.sku}</TableCell>
@@ -436,10 +437,10 @@ export function ProductsScreen() {
                     </TableCell>
                     <TableCell className="text-sm text-foreground">{product.supplier}</TableCell>
                     <TableCell className="tabular font-semibold text-foreground">
-                      ${product.costPrice.toLocaleString("es-AR")}
+                      {formatCurrency(product.costPrice)}
                     </TableCell>
                     <TableCell className="tabular font-semibold text-success">
-                      ${product.salePrice.toLocaleString("es-AR")}
+                      {formatCurrency(product.salePrice)}
                     </TableCell>
                     <TableCell>
                       <div className="text-center">

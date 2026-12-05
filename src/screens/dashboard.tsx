@@ -34,7 +34,7 @@ export function Dashboard() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Productos Bajo Stock</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Productos bajo stock</CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive-soft text-destructive">
               <AlertTriangle className="h-4 w-4" />
             </span>
@@ -47,7 +47,7 @@ export function Dashboard() {
 
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Valor Total Inventario</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Valor total inventario</CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-success-soft text-success">
               <DollarSign className="h-4 w-4" />
             </span>
@@ -60,7 +60,7 @@ export function Dashboard() {
 
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Productos Activos</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Productos activos</CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-info-soft text-info">
               <Package className="h-4 w-4" />
             </span>
@@ -73,7 +73,7 @@ export function Dashboard() {
 
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Movimientos Hoy</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Movimientos hoy</CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
               <Activity className="h-4 w-4" />
             </span>
@@ -89,9 +89,9 @@ export function Dashboard() {
         {/* Productos con Bajo Stock */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-base font-semibold text-foreground">Productos con Bajo Stock</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground">Productos con bajo stock</CardTitle>
             <Button size="sm" className="bg-info hover:bg-info">
-              Crear Orden de Compra
+              Crear orden de compra
             </Button>
           </CardHeader>
           <CardContent>
@@ -120,7 +120,7 @@ export function Dashboard() {
         {/* Productos Más Vendidos */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-base font-semibold text-foreground">Productos Más Vendidos</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground">Productos más vendidos</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -151,7 +151,7 @@ export function Dashboard() {
       {/* Últimos Movimientos */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground">Últimos Movimientos</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground">Últimos movimientos</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">

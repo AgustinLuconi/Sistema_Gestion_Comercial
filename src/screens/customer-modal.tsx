@@ -81,7 +81,7 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold text-foreground">
-            {customer ? "Editar Cliente" : "Nuevo Cliente"}
+            {customer ? "Editar cliente" : "Nuevo cliente"}
           </DialogTitle>
         </DialogHeader>
 
@@ -91,12 +91,12 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <User className="w-5 h-5" />
-                Información Personal
+                Información personal
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="name">Nombre Completo / Razón Social</Label>
+                <Label htmlFor="name">Nombre completo / razón social</Label>
                 <Input
                   id="name"
                   value={formData.name}
@@ -107,7 +107,7 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="customerType">Tipo de Cliente</Label>
+                  <Label htmlFor="customerType">Tipo de cliente</Label>
                   <Select
                     value={formData.customerType}
                     onValueChange={(value) => handleInputChange("customerType", value)}
@@ -177,7 +177,7 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Building className="w-5 h-5" />
-                Dirección y Facturación
+                Dirección y facturación
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -203,7 +203,7 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
                   />
                 </div>
                 <div>
-                  <Label htmlFor="postalCode">Código Postal</Label>
+                  <Label htmlFor="postalCode">Código postal</Label>
                   <Input
                     id="postalCode"
                     value={formData.postalCode}
@@ -215,7 +215,7 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <Label htmlFor="paymentTerms">Términos de Pago</Label>
+                  <Label htmlFor="paymentTerms">Términos de pago</Label>
                   <Select
                     value={formData.paymentTerms}
                     onValueChange={(value) => handleInputChange("paymentTerms", value)}
@@ -232,7 +232,7 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
                   </Select>
                 </div>
                 <div>
-                  <Label htmlFor="creditLimit">Límite de Crédito</Label>
+                  <Label htmlFor="creditLimit">Límite de crédito</Label>
                   <Input
                     id="creditLimit"
                     type="number"
@@ -250,7 +250,7 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <CreditCard className="w-5 h-5" />
-                Información Adicional
+                Información adicional
               </CardTitle>
             </CardHeader>
             <CardContent>

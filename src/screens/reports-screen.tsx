@@ -32,6 +32,7 @@ import {
 } from "@/components/ui/dialog"
 import { DatePickerWithRange } from "@/components/ui/date-range-picker"
 import { Checkbox } from "@/components/ui/checkbox"
+import { formatCompactCurrency, formatCurrency, formatNumber, formatPercent } from "@/lib/format"
 
 // Datos de ejemplo para los reportes
 const inventoryData = [
@@ -91,7 +92,7 @@ export function ReportsScreen() {
   const totalRevenue = salesData.reduce((sum, item) => sum + item.revenue, 0)
   const totalProfit = salesData.reduce((sum, item) => sum + item.profit, 0)
   const currentStockValue = inventoryData[inventoryData.length - 1]?.stockValue || 0
-  const profitMargin = ((totalProfit / totalRevenue) * 100).toFixed(1)
+  const profitMargin = (totalProfit / totalRevenue) * 100
 
   const handleExportReport = async (format: "pdf" | "excel" | "csv") => {
     setIsExporting(true)
@@ -155,8 +156,8 @@ export function ReportsScreen() {
             </DialogTrigger>
             <DialogContent className="max-w-md">
               <DialogHeader>
-                <DialogTitle>Exportar Reportes</DialogTitle>
-                <DialogDescription>Selecciona el formato y las métricas que deseas exportar</DialogDescription>
+                <DialogTitle>Exportar reportes</DialogTitle>
+                <DialogDescription>Elegí el formato y las métricas que querés exportar</DialogDescription>
               </DialogHeader>
               <div className="space-y-4 py-4">
                 <div className="space-y-2">
@@ -220,13 +221,13 @@ export function ReportsScreen() {
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ingresos Totales</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Ingresos totales</CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-success-soft text-success">
               <DollarSign className="h-4 w-4" />
             </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight tabular text-success">${totalRevenue.toLocaleString()}</div>
+            <div className="text-2xl font-bold tracking-tight tabular text-success">{formatCurrency(totalRevenue)}</div>
             <div className="flex items-center text-xs text-muted-foreground">
               <TrendingUp className="w-3 h-3 mr-1 text-success" />
               +12.5% vs período anterior
@@ -236,27 +237,27 @@ export function ReportsScreen() {
 
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ganancia Total</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Ganancia total</CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-info-soft text-info">
               <TrendingUp className="h-4 w-4" />
             </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight tabular text-foreground">${totalProfit.toLocaleString()}</div>
-            <div className="flex items-center text-xs text-muted-foreground">Margen: {profitMargin}%</div>
+            <div className="text-2xl font-bold tracking-tight tabular text-foreground">{formatCurrency(totalProfit)}</div>
+            <div className="flex items-center text-xs text-muted-foreground">Margen: {formatPercent(profitMargin)}</div>
           </CardContent>
         </Card>
 
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Valor Inventario</CardTitle>
+            <CardTitle className="text-sm font-medium text-muted-foreground">Valor inventario</CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
               <Package className="h-4 w-4" />
             </span>
           </CardHeader>
           <CardContent>
             <div className="text-2xl font-bold tracking-tight tabular text-muted-foreground">
-              ${currentStockValue.toLocaleString()}
+              {formatCurrency(currentStockValue)}
             </div>
             <div className="flex items-center text-xs text-muted-foreground">
               <TrendingUp className="w-3 h-3 mr-1 text-success" />
@@ -268,7 +269,7 @@ export function ReportsScreen() {
         <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">
-              Productos Bajo Stock
+              Productos bajo stock
             </CardTitle>
             <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive-soft text-destructive">
               <AlertTriangle className="h-4 w-4" />
@@ -296,7 +297,7 @@ export function ReportsScreen() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground">
-                  Tendencia de Ingresos
+                  Tendencia de ingresos
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -304,8 +305,8 @@ export function ReportsScreen() {
                   <AreaChart data={filteredSalesData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
-                    <YAxis tickFormatter={(value) => `$${value / 1000}k`} />
-                    <Tooltip formatter={(value) => [`$${value.toLocaleString()}`, "Ingresos"]} />
+                    <YAxis tickFormatter={formatCompactCurrency} />
+                    <Tooltip formatter={(value) => [formatCurrency(Number(value)), "Ingresos"]} />
                     <Area type="monotone" dataKey="revenue" stroke="#14A08C" fill="#14A08C" fillOpacity={0.3} />
                   </AreaChart>
                 </ResponsiveContainer>
@@ -315,7 +316,7 @@ export function ReportsScreen() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground">
-                  Ingresos vs Ganancia
+                  Ingresos vs ganancia
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -323,8 +324,8 @@ export function ReportsScreen() {
                   <BarChart data={filteredSalesData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
-                    <YAxis tickFormatter={(value) => `$${value / 1000}k`} />
-                    <Tooltip formatter={(value) => `$${value.toLocaleString()}`} />
+                    <YAxis tickFormatter={formatCompactCurrency} />
+                    <Tooltip formatter={(value) => formatCurrency(Number(value))} />
                     <Legend />
                     <Bar radius={[6, 6, 0, 0]} dataKey="revenue" fill="#4C7CE0" name="Ingresos" />
                     <Bar radius={[6, 6, 0, 0]} dataKey="profit" fill="#14A08C" name="Ganancia" />
@@ -337,16 +338,16 @@ export function ReportsScreen() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base font-semibold text-foreground">
-                Productos Más Vendidos
+                Productos más vendidos
               </CardTitle>
             </CardHeader>
             <CardContent>
               <ResponsiveContainer width="100%" height={300}>
                 <BarChart data={topProductsData} layout="horizontal">
                   <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" tickFormatter={(value) => `$${value / 1000}k`} />
+                  <XAxis type="number" tickFormatter={formatCompactCurrency} />
                   <YAxis dataKey="name" type="category" width={120} />
-                  <Tooltip formatter={(value) => [`$${value.toLocaleString()}`, "Ingresos"]} />
+                  <Tooltip formatter={(value) => [formatCurrency(Number(value)), "Ingresos"]} />
                   <Bar radius={[6, 6, 0, 0]} dataKey="revenue" fill="#14A08C" />
                 </BarChart>
               </ResponsiveContainer>
@@ -360,7 +361,7 @@ export function ReportsScreen() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground">
-                  Valor del Inventario
+                  Valor del inventario
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -368,8 +369,8 @@ export function ReportsScreen() {
                   <LineChart data={inventoryData}>
                     <CartesianGrid strokeDasharray="3 3" />
                     <XAxis dataKey="month" />
-                    <YAxis tickFormatter={(value) => `$${value / 1000000}M`} />
-                    <Tooltip formatter={(value) => [`$${value.toLocaleString()}`, "Valor"]} />
+                    <YAxis tickFormatter={formatCompactCurrency} />
+                    <Tooltip formatter={(value) => [formatCurrency(Number(value)), "Valor"]} />
                     <Line type="monotone" dataKey="stockValue" stroke="#7C8796" strokeWidth={3} />
                   </LineChart>
                 </ResponsiveContainer>
@@ -379,7 +380,7 @@ export function ReportsScreen() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground">
-                  Distribución por Categoría
+                  Distribución por categoría
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -390,7 +391,7 @@ export function ReportsScreen() {
                       cx="50%"
                       cy="50%"
                       labelLine={false}
-                      label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
+                      label={({ name, percent }) => `${name} ${formatPercent(percent * 100, 0)}`}
                       outerRadius={80}
                       fill="#8B6CEF"
                       dataKey="value"
@@ -409,7 +410,7 @@ export function ReportsScreen() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base font-semibold text-foreground">
-                Productos con Bajo Stock
+                Productos con bajo stock
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -450,7 +451,7 @@ export function ReportsScreen() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground">
-                  Rotación de Productos
+                  Rotación de productos
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -460,7 +461,7 @@ export function ReportsScreen() {
                     <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
                     <YAxis />
                     <Tooltip />
-                    <Bar radius={[6, 6, 0, 0]} dataKey="sales" fill="#4C7CE0" name="Unidades Vendidas" />
+                    <Bar radius={[6, 6, 0, 0]} dataKey="sales" fill="#4C7CE0" name="Unidades vendidas" />
                   </BarChart>
                 </ResponsiveContainer>
               </CardContent>
@@ -469,7 +470,7 @@ export function ReportsScreen() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground">
-                  Evolución del Stock
+                  Evolución del stock
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -495,7 +496,7 @@ export function ReportsScreen() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground">
-                  Análisis de Rentabilidad
+                  Análisis de rentabilidad
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -506,7 +507,7 @@ export function ReportsScreen() {
                     <YAxis tickFormatter={(value) => `${value}%`} />
                     <Tooltip
                       formatter={(value, name, props) => [
-                        `${((Number(value) / (props.payload?.revenue || 1)) * 100).toFixed(1)}%`,
+                        `${formatPercent((Number(value) / (props.payload?.revenue || 1)) * 100, 1)}`,
                         "Margen de Ganancia",
                       ]}
                     />
@@ -519,7 +520,7 @@ export function ReportsScreen() {
             <Card>
               <CardHeader>
                 <CardTitle className="text-base font-semibold text-foreground">
-                  Tendencia de Órdenes
+                  Tendencia de órdenes
                 </CardTitle>
               </CardHeader>
               <CardContent>
@@ -540,35 +541,34 @@ export function ReportsScreen() {
           <Card>
             <CardHeader>
               <CardTitle className="text-base font-semibold text-foreground">
-                Resumen Ejecutivo
+                Resumen ejecutivo
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
                 <div className="text-center p-4 bg-success-soft rounded-lg">
                   <div className="text-2xl font-bold tracking-tight tabular text-success mb-2">
-                    {(
+                    {formatPercent(
                       ((filteredSalesData[filteredSalesData.length - 1]?.revenue - filteredSalesData[0]?.revenue) /
                         filteredSalesData[0]?.revenue) *
-                      100
-                    ).toFixed(1)}
-                    %
+                        100,
+                    )}
                   </div>
-                  <div className="text-sm text-muted-foreground">Crecimiento en Ventas</div>
+                  <div className="text-sm text-muted-foreground">Crecimiento en ventas</div>
                 </div>
                 <div className="text-center p-4 bg-info-soft rounded-lg">
                   <div className="text-2xl font-bold tracking-tight tabular text-foreground mb-2">
                     {inventoryData[inventoryData.length - 1]?.products || 0}
                   </div>
-                  <div className="text-sm text-muted-foreground">Productos Activos</div>
+                  <div className="text-sm text-muted-foreground">Productos activos</div>
                 </div>
                 <div className="text-center p-4 bg-muted rounded-lg">
                   <div className="text-2xl font-bold tracking-tight tabular text-muted-foreground mb-2">
-                    {(filteredSalesData.reduce((sum, item) => sum + item.orders, 0) / filteredSalesData.length).toFixed(
-                      0,
+                    {formatNumber(
+                      filteredSalesData.reduce((sum, item) => sum + item.orders, 0) / filteredSalesData.length,
                     )}
                   </div>
-                  <div className="text-sm text-muted-foreground">Órdenes Promedio/Mes</div>
+                  <div className="text-sm text-muted-foreground">Órdenes promedio/mes</div>
                 </div>
               </div>
             </CardContent>

@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Separator } from "@/components/ui/separator"
 import { Badge } from "@/components/ui/badge"
 import { Calculator, DollarSign, Percent, TrendingUp, Save, RefreshCw } from "lucide-react"
+import { formatCurrency, formatPercent } from "@/lib/format"
 
 export function PricingCalculator() {
   const [formData, setFormData] = useState({
@@ -106,8 +107,8 @@ export function PricingCalculator() {
     <div className="px-4 py-6 md:px-8 md:py-7 space-y-6 overflow-auto h-full">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Calculadora de Precios</h1>
-          <p className="text-muted-foreground">Calcula precios de venta con impuestos argentinos</p>
+          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Calculadora de precios</h1>
+          <p className="text-muted-foreground">Calculá precios de venta con impuestos argentinos</p>
         </div>
         <div className="flex gap-3">
           <Button onClick={handleReset} variant="outline">
@@ -116,7 +117,7 @@ export function PricingCalculator() {
           </Button>
           <Button onClick={handleSavePrice} className="bg-primary hover:bg-primary/90">
             <Save className="w-4 h-4 mr-2" />
-            Guardar Precio
+            Guardar precio
           </Button>
         </div>
       </div>
@@ -127,12 +128,12 @@ export function PricingCalculator() {
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <DollarSign className="w-5 h-5" />
-              Costos de Compra
+              Costos de compra
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="costPrice">Precio de Costo Base</Label>
+              <Label htmlFor="costPrice">Precio de costo base</Label>
               <Input
                 id="costPrice"
                 type="number"
@@ -144,7 +145,7 @@ export function PricingCalculator() {
             </div>
 
             <div>
-              <Label htmlFor="additionalCosts">Costos Adicionales</Label>
+              <Label htmlFor="additionalCosts">Costos adicionales</Label>
               <Input
                 id="additionalCosts"
                 type="number"
@@ -170,7 +171,7 @@ export function PricingCalculator() {
             <Separator />
 
             <div>
-              <Label htmlFor="ivaCompra">IVA Compra (%)</Label>
+              <Label htmlFor="ivaCompra">IVA compra (%)</Label>
               <Select
                 value={formData.ivaCompra.toString()}
                 onValueChange={(value) => handleInputChange("ivaCompra", Number.parseFloat(value))}
@@ -201,7 +202,7 @@ export function PricingCalculator() {
             </div>
 
             <div>
-              <Label htmlFor="percepcionGanancias">Percepción Ganancias (%)</Label>
+              <Label htmlFor="percepcionGanancias">Percepción de Ganancias (%)</Label>
               <Input
                 id="percepcionGanancias"
                 type="number"
@@ -220,12 +221,12 @@ export function PricingCalculator() {
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Percent className="w-5 h-5" />
-              Margen y Venta
+              Margen y venta
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div>
-              <Label htmlFor="desiredMargin">Margen Deseado (%)</Label>
+              <Label htmlFor="desiredMargin">Margen deseado (%)</Label>
               <Input
                 id="desiredMargin"
                 type="number"
@@ -237,7 +238,7 @@ export function PricingCalculator() {
             </div>
 
             <div>
-              <Label htmlFor="ivaVenta">IVA Venta (%)</Label>
+              <Label htmlFor="ivaVenta">IVA venta (%)</Label>
               <Select
                 value={formData.ivaVenta.toString()}
                 onValueChange={(value) => handleInputChange("ivaVenta", Number.parseFloat(value))}
@@ -257,7 +258,7 @@ export function PricingCalculator() {
             <Separator />
 
             <div className="bg-muted p-4 rounded-lg space-y-3">
-              <h3 className="font-semibold text-foreground">Simulación de Márgenes</h3>
+              <h3 className="font-semibold text-foreground">Simulación de márgenes</h3>
               {[25, 30, 35, 40, 50].map((margin) => {
                 const tempPrice = calculations.totalCost * (1 + margin / 100)
                 const tempIva = (tempPrice * formData.ivaVenta) / 100
@@ -268,8 +269,8 @@ export function PricingCalculator() {
                   <div key={margin} className="flex justify-between text-sm">
                     <span>{margin}%:</span>
                     <div className="text-right">
-                      <div className="tabular">${tempFinal.toLocaleString("es-AR")}</div>
-                      <div className="text-xs text-muted-foreground">Ganancia: ${tempProfit.toLocaleString("es-AR")}</div>
+                      <div className="tabular">{formatCurrency(tempFinal)}</div>
+                      <div className="text-xs text-muted-foreground">Ganancia: {formatCurrency(tempProfit)}</div>
                     </div>
                   </div>
                 )
@@ -283,87 +284,86 @@ export function PricingCalculator() {
           <CardHeader>
             <CardTitle className="text-lg flex items-center gap-2">
               <Calculator className="w-5 h-5" />
-              Resultado Final
+              Resultado final
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="bg-info-soft p-4 rounded-lg space-y-3">
               <div className="flex justify-between text-sm">
-                <span>Costo Base:</span>
-                <span className="tabular">${calculations.basePrice.toLocaleString("es-AR")}</span>
+                <span>Costo base:</span>
+                <span className="tabular">{formatCurrency(calculations.basePrice)}</span>
               </div>
               <div className="flex justify-between text-sm">
-                <span>+ Costos Adicionales:</span>
+                <span>+ Costos adicionales:</span>
                 <span className="tabular">
-                  ${(formData.additionalCosts + formData.freight).toLocaleString("es-AR")}
+                  {formatCurrency(formData.additionalCosts + formData.freight)}
                 </span>
               </div>
               <div className="flex justify-between text-sm">
-                <span>+ Impuestos Compra:</span>
+                <span>+ Impuestos compra:</span>
                 <span className="tabular">
-                  $
-                  {(
+                  {formatCurrency(
                     (formData.costPrice * formData.ivaCompra) / 100 +
                     (formData.costPrice * formData.percepcionIIBB) / 100 +
                     (formData.costPrice * formData.percepcionGanancias) / 100
-                  ).toLocaleString("es-AR")}
+                  )}
                 </span>
               </div>
               <Separator />
               <div className="flex justify-between font-semibold">
-                <span>= Costo Total:</span>
-                <span className="tabular text-destructive">${calculations.totalCost.toLocaleString("es-AR")}</span>
+                <span>= Costo total:</span>
+                <span className="tabular text-destructive">{formatCurrency(calculations.totalCost)}</span>
               </div>
             </div>
 
             <div className="bg-success-soft p-4 rounded-lg space-y-3">
               <div className="flex justify-between text-sm">
                 <span>Precio + Margen ({formData.desiredMargin}%):</span>
-                <span className="tabular">${calculations.priceWithMargin.toLocaleString("es-AR")}</span>
+                <span className="tabular">{formatCurrency(calculations.priceWithMargin)}</span>
               </div>
               <div className="flex justify-between text-sm">
                 <span>+ IVA ({formData.ivaVenta}%):</span>
-                <span className="tabular">${calculations.ivaAmount.toLocaleString("es-AR")}</span>
+                <span className="tabular">{formatCurrency(calculations.ivaAmount)}</span>
               </div>
               <Separator />
               <div className="flex justify-between font-semibold text-lg">
-                <span>= Precio Final:</span>
-                <span className="tabular text-success">${calculations.finalPrice.toLocaleString("es-AR")}</span>
+                <span>= Precio final:</span>
+                <span className="tabular text-success">{formatCurrency(calculations.finalPrice)}</span>
               </div>
             </div>
 
             <div className="bg-warning-soft p-4 rounded-lg space-y-3">
               <div className="flex justify-between">
-                <span className="font-semibold">Ganancia Neta:</span>
+                <span className="font-semibold">Ganancia neta:</span>
                 <span className="tabular font-semibold text-warning">
-                  ${calculations.netProfit.toLocaleString("es-AR")}
+                  {formatCurrency(calculations.netProfit)}
                 </span>
               </div>
               <div className="flex justify-between">
-                <span className="font-semibold">Margen Real:</span>
+                <span className="font-semibold">Margen real:</span>
                 <Badge className="bg-warning-soft text-warning">
                   <TrendingUp className="w-3 h-3 mr-1" />
-                  {calculations.profitMargin.toFixed(1)}%
+                  {formatPercent(calculations.profitMargin, 1)}
                 </Badge>
               </div>
             </div>
 
             <div className="pt-4 space-y-2">
               <div className="text-xs text-muted-foreground space-y-1">
-                <div>• Precio sin IVA: ${calculations.priceWithMargin.toLocaleString("es-AR")}</div>
+                <div>• Precio sin IVA: {formatCurrency(calculations.priceWithMargin)}</div>
                 <div>
                   • ROI:{" "}
-                  {calculations.totalCost > 0
-                    ? ((calculations.netProfit / calculations.totalCost) * 100).toFixed(1)
-                    : 0}
-                  %
+                  {formatPercent(
+                    calculations.totalCost > 0 ? (calculations.netProfit / calculations.totalCost) * 100 : 0,
+                  )}
                 </div>
                 <div>
                   • Markup:{" "}
-                  {calculations.totalCost > 0
-                    ? (((calculations.finalPrice - calculations.totalCost) / calculations.totalCost) * 100).toFixed(1)
-                    : 0}
-                  %
+                  {formatPercent(
+                    calculations.totalCost > 0
+                      ? ((calculations.finalPrice - calculations.totalCost) / calculations.totalCost) * 100
+                      : 0,
+                  )}
                 </div>
               </div>
             </div>
@@ -374,31 +374,31 @@ export function PricingCalculator() {
       {/* Ejemplos de precios competitivos */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-base font-semibold text-foreground">Análisis de Competitividad</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground">Análisis de competitividad</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
             <div className="text-center p-4 bg-destructive-soft rounded-lg">
               <div className="text-lg font-bold text-destructive">
-                ${(calculations.finalPrice * 0.9).toLocaleString("es-AR")}
+                {formatCurrency(calculations.finalPrice * 0.9)}
               </div>
-              <div className="text-sm text-muted-foreground">Precio Agresivo (-10%)</div>
+              <div className="text-sm text-muted-foreground">Precio agresivo (-10%)</div>
               <div className="text-xs text-destructive">
-                Ganancia: ${(calculations.netProfit - calculations.finalPrice * 0.1).toLocaleString("es-AR")}
+                Ganancia: {formatCurrency(calculations.netProfit - calculations.finalPrice * 0.1)}
               </div>
             </div>
             <div className="text-center p-4 bg-success-soft rounded-lg border-2 border-success/30">
-              <div className="text-lg font-bold text-success">${calculations.finalPrice.toLocaleString("es-AR")}</div>
-              <div className="text-sm text-muted-foreground">Precio Calculado</div>
-              <div className="text-xs text-success">Ganancia: ${calculations.netProfit.toLocaleString("es-AR")}</div>
+              <div className="text-lg font-bold text-success">{formatCurrency(calculations.finalPrice)}</div>
+              <div className="text-sm text-muted-foreground">Precio calculado</div>
+              <div className="text-xs text-success">Ganancia: {formatCurrency(calculations.netProfit)}</div>
             </div>
             <div className="text-center p-4 bg-info-soft rounded-lg">
               <div className="text-lg font-bold text-info">
-                ${(calculations.finalPrice * 1.1).toLocaleString("es-AR")}
+                {formatCurrency(calculations.finalPrice * 1.1)}
               </div>
-              <div className="text-sm text-muted-foreground">Precio Premium (+10%)</div>
+              <div className="text-sm text-muted-foreground">Precio premium (+10%)</div>
               <div className="text-xs text-info">
-                Ganancia: ${(calculations.netProfit + calculations.finalPrice * 0.1).toLocaleString("es-AR")}
+                Ganancia: {formatCurrency(calculations.netProfit + calculations.finalPrice * 0.1)}
               </div>
             </div>
           </div>

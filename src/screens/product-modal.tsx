@@ -11,6 +11,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Calculator, Package, DollarSign, Percent } from "lucide-react"
+import { formatCurrency, formatPercent } from "@/lib/format"
 
 const categories = ["Computadoras", "Monitores", "Periféricos", "Impresoras", "Accesorios"]
 const suppliers = ["Dell Technologies", "Samsung Electronics", "Logitech International", "Corsair Gaming", "Canon Inc."]
@@ -131,7 +132,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-foreground">
-            {product ? "Editar Producto" : "Nuevo Producto"}
+            {product ? "Editar producto" : "Nuevo producto"}
           </DialogTitle>
         </DialogHeader>
 
@@ -142,13 +143,13 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-foreground">
                   <Package className="w-5 h-5" />
-                  Información Básica
+                  Información básica
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
                   <Label htmlFor="name" className="text-foreground">
-                    Nombre del Producto *
+                    Nombre del producto *
                   </Label>
                   <Input
                     id="name"
@@ -250,13 +251,13 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-foreground">
                   <Calculator className="w-5 h-5" />
-                  Precios e Impuestos
+                  Precios e impuestos
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
                   <Label htmlFor="costPrice" className="text-foreground">
-                    Precio de Costo *
+                    Precio de costo *
                   </Label>
                   <div className="relative">
                     <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
@@ -340,7 +341,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
 
                 <div>
                   <Label htmlFor="markup" className="text-foreground">
-                    Margen de Ganancia (%)
+                    Margen de ganancia (%)
                   </Label>
                   <Input
                     id="markup"
@@ -354,27 +355,27 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
 
                 {/* Cálculos automáticos */}
                 <div className="bg-muted/50 p-4 rounded-lg space-y-2">
-                  <h4 className="font-medium text-foreground">Cálculos Automáticos</h4>
+                  <h4 className="font-medium text-foreground">Cálculos automáticos</h4>
                   <div className="space-y-1 text-sm">
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Total Impuestos:</span>
-                      <span className="font-medium text-foreground">{calculations.totalTaxes.toFixed(2)}%</span>
+                      <span className="text-muted-foreground">Total impuestos:</span>
+                      <span className="font-medium text-foreground">{formatPercent(calculations.totalTaxes, 2)}</span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Precio de Venta:</span>
+                      <span className="text-muted-foreground">Precio de venta:</span>
                       <span className="font-semibold text-success">
-                        ${calculations.salePrice.toLocaleString("es-AR", { minimumFractionDigits: 2 })}
+                        {formatCurrency(calculations.salePrice, { decimals: 2 })}
                       </span>
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Ganancia:</span>
                       <span className="font-medium text-foreground">
-                        ${calculations.profit.toLocaleString("es-AR", { minimumFractionDigits: 2 })}
+                        {formatCurrency(calculations.profit, { decimals: 2 })}
                       </span>
                     </div>
                     <div className="flex justify-between">
-                      <span className="text-muted-foreground">Margen Real:</span>
-                      <span className="font-medium text-foreground">{calculations.profitMargin.toFixed(2)}%</span>
+                      <span className="text-muted-foreground">Margen real:</span>
+                      <span className="font-medium text-foreground">{formatPercent(calculations.profitMargin, 2)}</span>
                     </div>
                   </div>
                 </div>
@@ -387,14 +388,14 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
                 <Package className="w-5 h-5" />
-                Control de Inventario
+                Control de inventario
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                 <div>
                   <Label htmlFor="stock" className="text-foreground">
-                    Stock Actual *
+                    Stock actual *
                   </Label>
                   <Input
                     id="stock"
@@ -408,7 +409,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                 </div>
                 <div>
                   <Label htmlFor="minStock" className="text-foreground">
-                    Stock Mínimo *
+                    Stock mínimo *
                   </Label>
                   <Input
                     id="minStock"
@@ -422,7 +423,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                 </div>
                 <div>
                   <Label htmlFor="maxStock" className="text-foreground">
-                    Stock Máximo
+                    Stock máximo
                   </Label>
                   <Input
                     id="maxStock"
@@ -438,10 +439,10 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
               {formData.stock && formData.minStock && (
                 <div className="mt-4">
                   {Number.parseInt(formData.stock) <= Number.parseInt(formData.minStock) ? (
-                    <Badge variant="destructive">Stock Bajo - Requiere Reposición</Badge>
+                    <Badge variant="destructive">Stock bajo - requiere reposición</Badge>
                   ) : (
                     <Badge className="bg-success-soft text-success hover:bg-success-soft">
-                      Stock Normal
+                      Stock normal
                     </Badge>
                   )}
                 </div>
@@ -455,7 +456,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
               Cancelar
             </Button>
             <Button type="submit" className="bg-primary hover:bg-primary/90">
-              {product ? "Actualizar Producto" : "Crear Producto"}
+              {product ? "Actualizar producto" : "Crear producto"}
             </Button>
           </div>
         </form>

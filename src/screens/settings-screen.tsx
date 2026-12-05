@@ -30,14 +30,14 @@ export function SettingsScreen() {
   const [settings, setSettings] = useState({
     // Configuración de empresa
     companyName: "Mi Empresa S.A.",
-    companyAddress: "Av. Principal 123, Ciudad",
-    companyPhone: "+1-800-555-0123",
+    companyAddress: "Av. Corrientes 1234, CABA",
+    companyPhone: "+54 11 4321-5678",
     companyEmail: "info@miempresa.com",
-    taxId: "RFC123456789",
+    taxId: "30-12345678-9",
 
     // Configuración de sistema
-    currency: "MXN",
-    taxRate: "16",
+    currency: "ARS",
+    taxRate: "21",
     lowStockThreshold: "5",
     autoReorder: true,
 
@@ -84,7 +84,7 @@ export function SettingsScreen() {
         <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Configuración</h1>
         <Button onClick={handleSave} className="bg-primary hover:bg-primary/90">
           <Save className="w-4 h-4 mr-2" />
-          Guardar Cambios
+          Guardar cambios
         </Button>
       </div>
 
@@ -104,13 +104,13 @@ export function SettingsScreen() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Building className="w-5 h-5" />
-                Información de la Empresa
+                Información de la empresa
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="companyName">Nombre de la Empresa</Label>
+                  <Label htmlFor="companyName">Nombre de la empresa</Label>
                   <Input
                     id="companyName"
                     value={settings.companyName}
@@ -118,7 +118,7 @@ export function SettingsScreen() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="taxId">RFC/Tax ID</Label>
+                  <Label htmlFor="taxId">CUIT</Label>
                   <Input
                     id="taxId"
                     value={settings.taxId}
@@ -167,7 +167,7 @@ export function SettingsScreen() {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <DollarSign className="w-5 h-5" />
-                  Configuración Financiera
+                  Configuración financiera
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
@@ -178,8 +178,8 @@ export function SettingsScreen() {
                       <SelectValue />
                     </SelectTrigger>
                     <SelectContent>
-                      <SelectItem value="MXN">Peso Mexicano (MXN)</SelectItem>
-                      <SelectItem value="USD">Dólar Americano (USD)</SelectItem>
+                      <SelectItem value="ARS">Peso argentino (ARS)</SelectItem>
+                      <SelectItem value="USD">Dólar estadounidense (USD)</SelectItem>
                       <SelectItem value="EUR">Euro (EUR)</SelectItem>
                     </SelectContent>
                   </Select>
@@ -201,12 +201,12 @@ export function SettingsScreen() {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Settings className="w-5 h-5" />
-                  Configuración de Inventario
+                  Configuración de inventario
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label htmlFor="lowStockThreshold">Umbral de Stock Bajo</Label>
+                  <Label htmlFor="lowStockThreshold">Umbral de stock bajo</Label>
                   <Input
                     id="lowStockThreshold"
                     type="number"
@@ -218,7 +218,7 @@ export function SettingsScreen() {
 
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label>Reorden Automático</Label>
+                    <Label>Reorden automático</Label>
                     <p className="text-xs text-muted-foreground">Crear órdenes automáticamente cuando el stock esté bajo</p>
                   </div>
                   <Switch
@@ -237,13 +237,13 @@ export function SettingsScreen() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Users className="w-5 h-5" />
-                Configuración de Usuarios
+                Configuración de usuarios
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="maxUsers">Máximo de Usuarios</Label>
+                  <Label htmlFor="maxUsers">Máximo de usuarios</Label>
                   <Input
                     id="maxUsers"
                     type="number"
@@ -252,7 +252,7 @@ export function SettingsScreen() {
                   />
                 </div>
                 <div>
-                  <Label htmlFor="sessionTimeout">Tiempo de Sesión (minutos)</Label>
+                  <Label htmlFor="sessionTimeout">Tiempo de sesión (minutos)</Label>
                   <Input
                     id="sessionTimeout"
                     type="number"
@@ -265,7 +265,7 @@ export function SettingsScreen() {
               <Separator />
 
               <div>
-                <h3 className="font-semibold text-foreground mb-3">Usuarios Activos</h3>
+                <h3 className="font-semibold text-foreground mb-3">Usuarios activos</h3>
                 <div className="space-y-2">
                   <div className="flex items-center justify-between p-3 border rounded-lg">
                     <div className="flex items-center gap-3">
@@ -303,7 +303,7 @@ export function SettingsScreen() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Bell className="w-5 h-5" />
-                Configuración de Notificaciones
+                Configuración de notificaciones
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
@@ -312,7 +312,7 @@ export function SettingsScreen() {
                   <div className="flex items-center gap-3">
                     <Mail className="w-5 h-5 text-muted-foreground" />
                     <div>
-                      <Label>Notificaciones por Email</Label>
+                      <Label>Notificaciones por email</Label>
                       <p className="text-xs text-muted-foreground">Recibir alertas por correo electrónico</p>
                     </div>
                   </div>
@@ -342,7 +342,7 @@ export function SettingsScreen() {
                   <div className="flex items-center gap-3">
                     <AlertTriangle className="w-5 h-5 text-destructive" />
                     <div>
-                      <Label>Alertas de Stock Bajo</Label>
+                      <Label>Alertas de stock bajo</Label>
                       <p className="text-xs text-muted-foreground">Notificar cuando los productos tengan stock bajo</p>
                     </div>
                   </div>
@@ -356,7 +356,7 @@ export function SettingsScreen() {
                   <div className="flex items-center gap-3">
                     <Check className="w-5 h-5 text-success" />
                     <div>
-                      <Label>Actualizaciones de Órdenes</Label>
+                      <Label>Actualizaciones de órdenes</Label>
                       <p className="text-xs text-muted-foreground">Notificar cambios en el estado de las órdenes</p>
                     </div>
                   </div>
@@ -377,13 +377,13 @@ export function SettingsScreen() {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Database className="w-5 h-5" />
-                  Backup Automático
+                  Backup automático
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex items-center justify-between">
                   <div>
-                    <Label>Backup Automático</Label>
+                    <Label>Backup automático</Label>
                     <p className="text-xs text-muted-foreground">Crear copias de seguridad automáticamente</p>
                   </div>
                   <Switch
@@ -393,7 +393,7 @@ export function SettingsScreen() {
                 </div>
 
                 <div>
-                  <Label htmlFor="backupFrequency">Frecuencia de Backup</Label>
+                  <Label htmlFor="backupFrequency">Frecuencia de backup</Label>
                   <Select
                     value={settings.backupFrequency}
                     onValueChange={(value) => handleSettingChange("backupFrequency", value)}
@@ -413,7 +413,7 @@ export function SettingsScreen() {
                   <p className="text-sm text-muted-foreground mb-2">Último backup: 15/01/2024 - 14:30</p>
                   <Button variant="outline" className="w-full bg-transparent">
                     <Database className="w-4 h-4 mr-2" />
-                    Crear Backup Ahora
+                    Crear backup ahora
                   </Button>
                 </div>
               </CardContent>
@@ -423,27 +423,27 @@ export function SettingsScreen() {
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <Upload className="w-5 h-5" />
-                  Importar/Exportar Datos
+                  Importar y exportar datos
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label>Exportar Datos</Label>
+                  <Label>Exportar datos</Label>
                   <p className="text-xs text-muted-foreground mb-3">Descargar todos los datos en formato Excel</p>
                   <Button onClick={handleExport} variant="outline" className="w-full bg-transparent">
                     <Download className="w-4 h-4 mr-2" />
-                    Exportar Datos
+                    Exportar datos
                   </Button>
                 </div>
 
                 <Separator />
 
                 <div>
-                  <Label>Importar Datos</Label>
+                  <Label>Importar datos</Label>
                   <p className="text-xs text-muted-foreground mb-3">Cargar datos desde archivo Excel</p>
                   <Button onClick={handleImport} variant="outline" className="w-full bg-transparent">
                     <Upload className="w-4 h-4 mr-2" />
-                    Importar Datos
+                    Importar datos
                   </Button>
                 </div>
               </CardContent>
@@ -457,13 +457,13 @@ export function SettingsScreen() {
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Shield className="w-5 h-5" />
-                Configuración de Seguridad
+                Configuración de seguridad
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div className="space-y-4">
-                  <h3 className="font-semibold text-foreground">Políticas de Contraseña</h3>
+                  <h3 className="font-semibold text-foreground">Políticas de contraseña</h3>
                   <div className="space-y-2 text-sm">
                     <div className="flex items-center gap-2">
                       <Check className="w-4 h-4 text-success" />
@@ -485,7 +485,7 @@ export function SettingsScreen() {
                 </div>
 
                 <div className="space-y-4">
-                  <h3 className="font-semibold text-foreground">Actividad Reciente</h3>
+                  <h3 className="font-semibold text-foreground">Actividad reciente</h3>
                   <div className="space-y-2">
                     <div className="text-sm p-2 bg-muted rounded">
                       <p className="font-medium">Inicio de sesión exitoso</p>
@@ -503,8 +503,8 @@ export function SettingsScreen() {
 
               <div className="flex justify-between items-center">
                 <div>
-                  <h3 className="font-semibold text-foreground">Autenticación de Dos Factores</h3>
-                  <p className="text-sm text-muted-foreground">Añade una capa extra de seguridad a tu cuenta</p>
+                  <h3 className="font-semibold text-foreground">Autenticación de dos factores</h3>
+                  <p className="text-sm text-muted-foreground">Agregá una capa extra de seguridad a tu cuenta</p>
                 </div>
                 <Button variant="outline">Configurar 2FA</Button>
               </div>

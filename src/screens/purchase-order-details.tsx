@@ -5,6 +5,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
 import { Separator } from "@/components/ui/separator"
 import { FileText, Building, Package, Clock, CheckCircle, Download, Send, Edit } from "lucide-react"
+import { formatCurrency, formatDate } from "@/lib/format"
 
 interface PurchaseOrderDetailsProps {
   order?: any
@@ -14,12 +15,12 @@ interface PurchaseOrderDetailsProps {
 
 const statusConfig = {
   draft: { label: "Borrador", color: "bg-muted text-foreground", icon: Edit },
-  pending_approval: { label: "Pendiente Aprobación", color: "bg-warning-soft text-warning", icon: Clock },
+  pending_approval: { label: "Pendiente aprobación", color: "bg-warning-soft text-warning", icon: Clock },
   approved: { label: "Aprobada", color: "bg-info-soft text-info", icon: CheckCircle },
   sent: { label: "Enviada", color: "bg-violet-soft text-violet", icon: Send },
   confirmed: { label: "Confirmada", color: "bg-violet-soft text-violet", icon: FileText },
-  in_transit: { label: "En Tránsito", color: "bg-warning-soft text-warning", icon: Package },
-  partially_received: { label: "Recibida Parcial", color: "bg-info-soft text-info", icon: Package },
+  in_transit: { label: "En tránsito", color: "bg-warning-soft text-warning", icon: Package },
+  partially_received: { label: "Recibida parcial", color: "bg-info-soft text-info", icon: Package },
   delivered: { label: "Entregada", color: "bg-success-soft text-success", icon: CheckCircle },
   cancelled: { label: "Cancelada", color: "bg-destructive-soft text-destructive", icon: Edit },
 }
@@ -49,7 +50,7 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
       <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <div className="flex items-center justify-between">
-            <DialogTitle className="text-xl font-semibold text-foreground">Detalles de Orden de Compra</DialogTitle>
+            <DialogTitle className="text-xl font-semibold text-foreground">Detalles de orden de compra</DialogTitle>
             <div className="flex gap-2">
               <Button variant="outline" size="sm">
                 <Download className="w-4 h-4 mr-2" />
@@ -70,13 +71,13 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
               <CardHeader>
                 <CardTitle className="text-lg flex items-center gap-2">
                   <FileText className="w-5 h-5" />
-                  Información de la Orden
+                  Información de la orden
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <p className="text-sm text-muted-foreground">Número de Orden</p>
+                    <p className="text-sm text-muted-foreground">Número de orden</p>
                     <p className="font-mono font-semibold">{order.orderNumber}</p>
                   </div>
                   <div>
@@ -87,21 +88,21 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
                     </Badge>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Fecha de Creación</p>
-                    <p className="font-medium">{order.createdDate}</p>
+                    <p className="text-sm text-muted-foreground">Fecha de creación</p>
+                    <p className="font-medium">{formatDate(order.createdDate)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Fecha Esperada</p>
-                    <p className="font-medium">{order.expectedDate}</p>
+                    <p className="text-sm text-muted-foreground">Fecha esperada</p>
+                    <p className="font-medium">{formatDate(order.expectedDate)}</p>
                   </div>
                   <div>
-                    <p className="text-sm text-muted-foreground">Creado Por</p>
+                    <p className="text-sm text-muted-foreground">Creado por</p>
                     <p className="font-medium">{order.createdBy}</p>
                   </div>
                   {order.deliveredDate && (
                     <div>
-                      <p className="text-sm text-muted-foreground">Fecha de Entrega</p>
-                      <p className="font-medium text-success">{order.deliveredDate}</p>
+                      <p className="text-sm text-muted-foreground">Fecha de entrega</p>
+                      <p className="font-medium text-success">{formatDate(order.deliveredDate)}</p>
                     </div>
                   )}
                 </div>
@@ -128,7 +129,7 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
                   </div>
                   <div className="flex justify-between text-sm">
                     <span className="text-muted-foreground">Total:</span>
-                    <span className="font-semibold text-success">${order.totalAmount.toLocaleString()}</span>
+                    <span className="font-semibold text-success">{formatCurrency(order.totalAmount)}</span>
                   </div>
                 </div>
               </CardContent>
@@ -140,7 +141,7 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Package className="w-5 h-5" />
-                Productos Ordenados
+                Productos ordenados
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -150,7 +151,7 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
                     <TableHead>Producto</TableHead>
                     <TableHead>SKU</TableHead>
                     <TableHead>Cantidad</TableHead>
-                    <TableHead>Precio Unitario</TableHead>
+                    <TableHead>Precio unitario</TableHead>
                     <TableHead>Total</TableHead>
                   </TableRow>
                 </TableHeader>
@@ -160,8 +161,8 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
                       <TableCell className="font-medium">{item.product}</TableCell>
                       <TableCell className="font-mono text-sm">{item.sku}</TableCell>
                       <TableCell className="tabular">{item.quantity}</TableCell>
-                      <TableCell className="tabular">${item.unitPrice.toLocaleString()}</TableCell>
-                      <TableCell className="tabular font-semibold">${item.total.toLocaleString()}</TableCell>
+                      <TableCell className="tabular">{formatCurrency(item.unitPrice)}</TableCell>
+                      <TableCell className="tabular font-semibold">{formatCurrency(item.total)}</TableCell>
                     </TableRow>
                   ))}
                 </TableBody>
@@ -172,16 +173,16 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
                   <div className="w-64 space-y-2">
                     <div className="flex justify-between text-sm">
                       <span>Subtotal:</span>
-                      <span className="tabular">${subtotal.toLocaleString()}</span>
+                      <span className="tabular">{formatCurrency(subtotal)}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span>IVA (16%):</span>
-                      <span className="tabular">${tax.toLocaleString()}</span>
+                      <span className="tabular">{formatCurrency(tax)}</span>
                     </div>
                     <Separator />
                     <div className="flex justify-between font-semibold">
                       <span>Total:</span>
-                      <span className="tabular text-success">${total.toLocaleString()}</span>
+                      <span className="tabular text-success">{formatCurrency(total)}</span>
                     </div>
                   </div>
                 </div>
@@ -194,7 +195,7 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Clock className="w-5 h-5" />
-                Historial de la Orden
+                Historial de la orden
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -205,7 +206,7 @@ export function PurchaseOrderDetails({ order, isOpen, onClose }: PurchaseOrderDe
                     <div className="flex-1">
                       <div className="flex items-center justify-between">
                         <p className="font-medium text-foreground">{entry.action}</p>
-                        <p className="text-sm text-muted-foreground">{entry.date}</p>
+                        <p className="text-sm text-muted-foreground">{formatDate(entry.date)}</p>
                       </div>
                       <p className="text-sm text-muted-foreground">Por: {entry.user}</p>
                     </div>

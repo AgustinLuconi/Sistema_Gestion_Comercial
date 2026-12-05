@@ -37,6 +37,7 @@ import {
   History,
 } from "lucide-react"
 import { CustomerModal } from "./customer-modal"
+import { formatCurrency, formatDate } from "@/lib/format"
 
 const customers = [
   {
@@ -177,7 +178,7 @@ const recentSales = [
     amount: 8500,
     date: "2024-01-08",
     invoice: "FC-C-0001-00000126",
-    paymentMethod: "Cuenta Corriente",
+    paymentMethod: "Cuenta corriente",
     status: "pending",
     products: ["Cables HDMI", "Adaptador USB"],
   },
@@ -257,7 +258,7 @@ export function CustomersScreen() {
 
   const handleExportCustomers = () => {
     const csvContent = [
-      ["Nombre", "Email", "Teléfono", "CUIT", "Tipo", "Categoría", "Total Compras", "Última Compra"].join(","),
+      ["Nombre", "Email", "Teléfono", "CUIT", "Tipo", "Categoría", "Total compras", "Última compra"].join(","),
       ...filteredCustomers.map((customer) =>
         [
           customer.name,
@@ -345,8 +346,8 @@ export function CustomersScreen() {
     <div className="px-4 py-6 md:px-8 md:py-7 h-full flex flex-col space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Gestión de Clientes</h1>
-          <p className="text-muted-foreground">Administra tu base de clientes y analiza sus compras</p>
+          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Gestión de clientes</h1>
+          <p className="text-muted-foreground">Administrá tu base de clientes y analizá sus compras</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" onClick={handleExportCustomers} className="bg-transparent">
@@ -355,7 +356,7 @@ export function CustomersScreen() {
           </Button>
           <Button onClick={handleCreateCustomer} className="bg-primary hover:bg-primary/90">
             <Plus className="w-4 h-4 mr-2" />
-            Nuevo Cliente
+            Nuevo cliente
           </Button>
         </div>
       </div>
@@ -369,7 +370,7 @@ export function CustomersScreen() {
                 <Users className="w-5 h-5 text-info" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Clientes</p>
+                <p className="text-sm text-muted-foreground">Total clientes</p>
                 <p className="text-xl font-bold text-foreground">{metrics.total}</p>
               </div>
             </div>
@@ -413,7 +414,7 @@ export function CustomersScreen() {
               <div>
                 <p className="text-sm text-muted-foreground">Facturación</p>
                 <p className="text-xl font-bold text-foreground">
-                  ${metrics.totalRevenue.toLocaleString("es-AR")}
+                  {formatCurrency(metrics.totalRevenue)}
                 </p>
               </div>
             </div>
@@ -427,9 +428,9 @@ export function CustomersScreen() {
                 <CreditCard className="w-5 h-5 text-violet" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Ticket Promedio</p>
+                <p className="text-sm text-muted-foreground">Ticket promedio</p>
                 <p className="text-xl font-bold text-foreground">
-                  ${Math.round(metrics.avgTicket).toLocaleString("es-AR")}
+                  {formatCurrency(Math.round(metrics.avgTicket))}
                 </p>
               </div>
             </div>
@@ -440,8 +441,8 @@ export function CustomersScreen() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
         <div className="flex items-center justify-between mb-6">
           <TabsList className="grid grid-cols-2 w-80">
-            <TabsTrigger value="customers">Lista de Clientes</TabsTrigger>
-            <TabsTrigger value="sales">Ventas Recientes</TabsTrigger>
+            <TabsTrigger value="customers">Lista de clientes</TabsTrigger>
+            <TabsTrigger value="sales">Ventas recientes</TabsTrigger>
           </TabsList>
 
           {/* Filtros y búsqueda */}
@@ -460,12 +461,12 @@ export function CustomersScreen() {
               <DialogTrigger asChild>
                 <Button variant="outline" className="flex items-center gap-2 bg-transparent">
                   <Filter className="w-4 h-4" />
-                  Filtros Avanzados
+                  Filtros avanzados
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>Filtros Avanzados</DialogTitle>
+                  <DialogTitle>Filtros avanzados</DialogTitle>
                   <DialogDescription>Aplica filtros específicos para encontrar clientes</DialogDescription>
                 </DialogHeader>
                 <div className="grid grid-cols-2 gap-4 py-4">
@@ -489,7 +490,7 @@ export function CustomersScreen() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Tipo de Cliente</label>
+                    <label className="text-sm font-medium">Tipo de cliente</label>
                     <Select
                       value={filters.customerType}
                       onValueChange={(value) => setFilters({ ...filters, customerType: value })}
@@ -545,10 +546,10 @@ export function CustomersScreen() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="name">Nombre</SelectItem>
-                        <SelectItem value="totalPurchases">Total Compras</SelectItem>
-                        <SelectItem value="lastPurchase">Última Compra</SelectItem>
-                        <SelectItem value="averageTicket">Ticket Promedio</SelectItem>
-                        <SelectItem value="registrationDate">Fecha Registro</SelectItem>
+                        <SelectItem value="totalPurchases">Total compras</SelectItem>
+                        <SelectItem value="lastPurchase">Última compra</SelectItem>
+                        <SelectItem value="averageTicket">Ticket promedio</SelectItem>
+                        <SelectItem value="registrationDate">Fecha registro</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -569,9 +570,9 @@ export function CustomersScreen() {
                 <div className="flex justify-between">
                   <Button variant="outline" onClick={handleClearFilters}>
                     <X className="w-4 h-4 mr-2" />
-                    Limpiar Filtros
+                    Limpiar filtros
                   </Button>
-                  <Button onClick={() => {}}>Aplicar Filtros</Button>
+                  <Button onClick={() => {}}>Aplicar filtros</Button>
                 </div>
               </DialogContent>
             </Dialog>
@@ -591,8 +592,8 @@ export function CustomersScreen() {
                       <TableHead>Tipo</TableHead>
                       <TableHead>Categoría</TableHead>
                       <TableHead>Estado</TableHead>
-                      <TableHead>Total Compras</TableHead>
-                      <TableHead>Última Compra</TableHead>
+                      <TableHead>Total compras</TableHead>
+                      <TableHead>Última compra</TableHead>
                       <TableHead>Saldo</TableHead>
                       <TableHead className="w-16">Acciones</TableHead>
                     </TableRow>
@@ -629,12 +630,12 @@ export function CustomersScreen() {
                         <TableCell>{getCategoryBadge(customer.category)}</TableCell>
                         <TableCell>{getStatusBadge(customer.status)}</TableCell>
                         <TableCell className="tabular font-semibold">
-                          ${customer.totalPurchases.toLocaleString("es-AR")}
+                          {formatCurrency(customer.totalPurchases)}
                         </TableCell>
-                        <TableCell className="tabular text-sm">{customer.lastPurchase}</TableCell>
+                        <TableCell className="tabular text-sm">{formatDate(customer.lastPurchase)}</TableCell>
                         <TableCell className="tabular">
                           <span className={customer.currentBalance > 0 ? "text-destructive" : "text-success"}>
-                            ${customer.currentBalance.toLocaleString("es-AR")}
+                            {formatCurrency(customer.currentBalance)}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -651,19 +652,19 @@ export function CustomersScreen() {
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <Eye className="w-4 h-4 mr-2" />
-                                Ver Perfil
+                                Ver perfil
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <History className="w-4 h-4 mr-2" />
-                                Historial Compras
+                                Historial compras
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <CreditCard className="w-4 h-4 mr-2" />
-                                Nueva Venta
+                                Nueva venta
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <FileText className="w-4 h-4 mr-2" />
-                                Estado de Cuenta
+                                Estado de cuenta
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -681,7 +682,7 @@ export function CustomersScreen() {
           <Card className="flex-1 overflow-hidden">
             <CardHeader>
               <CardTitle className="text-base font-semibold text-foreground">
-                Ventas Recientes
+                Ventas recientes
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
@@ -694,7 +695,7 @@ export function CustomersScreen() {
                       <TableHead>Monto</TableHead>
                       <TableHead>Fecha</TableHead>
                       <TableHead>Comprobante</TableHead>
-                      <TableHead>Método de Pago</TableHead>
+                      <TableHead>Método de pago</TableHead>
                       <TableHead>Estado</TableHead>
                       <TableHead className="w-16">Acciones</TableHead>
                     </TableRow>
@@ -710,9 +711,9 @@ export function CustomersScreen() {
                           </div>
                         </TableCell>
                         <TableCell className="tabular font-semibold">
-                          ${sale.amount.toLocaleString("es-AR")}
+                          {formatCurrency(sale.amount)}
                         </TableCell>
-                        <TableCell className="tabular text-sm">{sale.date}</TableCell>
+                        <TableCell className="tabular text-sm">{formatDate(sale.date)}</TableCell>
                         <TableCell className="tabular text-sm">{sale.invoice}</TableCell>
                         <TableCell>
                           <Badge variant="outline">{sale.paymentMethod}</Badge>
@@ -728,7 +729,7 @@ export function CustomersScreen() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem>
                                 <Eye className="w-4 h-4 mr-2" />
-                                Ver Detalle
+                                Ver detalle
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <Download className="w-4 h-4 mr-2" />

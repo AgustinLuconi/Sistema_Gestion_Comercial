@@ -45,6 +45,7 @@ import {
 import { PurchaseOrderModal } from "./purchase-order-modal"
 import { PurchaseOrderDetails } from "./purchase-order-details"
 import { ReceiveOrderModal } from "./receive-order-modal"
+import { formatCurrency, formatDate } from "@/lib/format"
 
 const purchaseOrders = [
   {
@@ -196,12 +197,12 @@ const purchaseOrders = [
 
 const statusConfig = {
   draft: { label: "Borrador", color: "bg-muted text-foreground", icon: Edit, priority: 1 },
-  pending_approval: { label: "Pendiente Aprobación", color: "bg-warning-soft text-warning", icon: Clock, priority: 2 },
+  pending_approval: { label: "Pendiente aprobación", color: "bg-warning-soft text-warning", icon: Clock, priority: 2 },
   approved: { label: "Aprobada", color: "bg-info-soft text-info", icon: Check, priority: 3 },
   sent: { label: "Enviada", color: "bg-violet-soft text-violet", icon: Send, priority: 4 },
   confirmed: { label: "Confirmada", color: "bg-violet-soft text-violet", icon: FileText, priority: 5 },
-  in_transit: { label: "En Tránsito", color: "bg-warning-soft text-warning", icon: Truck, priority: 6 },
-  partially_received: { label: "Recibida Parcial", color: "bg-info-soft text-info", icon: Package, priority: 7 },
+  in_transit: { label: "En tránsito", color: "bg-warning-soft text-warning", icon: Truck, priority: 6 },
+  partially_received: { label: "Recibida parcial", color: "bg-info-soft text-info", icon: Package, priority: 7 },
   delivered: { label: "Entregada", color: "bg-success-soft text-success", icon: CheckCircle, priority: 8 },
   cancelled: { label: "Cancelada", color: "bg-destructive-soft text-destructive", icon: XCircle, priority: 9 },
   overdue: { label: "Vencida", color: "bg-destructive-soft text-destructive", icon: AlertTriangle, priority: 10 },
@@ -328,7 +329,7 @@ export function PurchaseOrdersScreen() {
   const handleExportSelected = () => {
     const ordersToExport = purchaseOrders.filter((order) => selectedOrders.includes(order.id))
     const csvContent = [
-      ["Número", "Proveedor", "Estado", "Monto", "Fecha Creación", "Fecha Esperada"].join(","),
+      ["Número", "Proveedor", "Estado", "Monto", "Fecha de creación", "Fecha esperada"].join(","),
       ...ordersToExport.map((order) =>
         [
           order.orderNumber,
@@ -412,19 +413,19 @@ export function PurchaseOrdersScreen() {
     <div className="px-4 py-6 md:px-8 md:py-7 h-full flex flex-col space-y-6">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Órdenes de Compra</h1>
+          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Órdenes de compra</h1>
           <p className="text-muted-foreground">
-            Gestiona tus órdenes de compra y seguimiento de proveedores
+            Gestioná tus órdenes de compra y el seguimiento de proveedores
           </p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" onClick={() => {}} className="bg-transparent">
             <Download className="w-4 h-4 mr-2" />
-            Exportar Todo
+            Exportar todo
           </Button>
           <Button onClick={handleCreateOrder} className="bg-primary hover:bg-primary/90">
             <Plus className="w-4 h-4 mr-2" />
-            Nueva Orden
+            Nueva orden
           </Button>
         </div>
       </div>
@@ -438,7 +439,7 @@ export function PurchaseOrdersScreen() {
                 <FileText className="w-5 h-5 text-info" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Órdenes</p>
+                <p className="text-sm text-muted-foreground">Total órdenes</p>
                 <p className="text-xl font-bold text-foreground">{metrics.total}</p>
               </div>
             </div>
@@ -466,7 +467,7 @@ export function PurchaseOrdersScreen() {
                 <Truck className="w-5 h-5 text-warning" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">En Proceso</p>
+                <p className="text-sm text-muted-foreground">En proceso</p>
                 <p className="text-xl font-bold text-foreground">{metrics.active}</p>
               </div>
             </div>
@@ -494,9 +495,9 @@ export function PurchaseOrdersScreen() {
                 <DollarSign className="w-5 h-5 text-success" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Valor Total</p>
+                <p className="text-sm text-muted-foreground">Valor total</p>
                 <p className="text-xl font-bold text-foreground">
-                  ${metrics.totalValue.toLocaleString()}
+                  {formatCurrency(metrics.totalValue)}
                 </p>
               </div>
             </div>
@@ -512,7 +513,7 @@ export function PurchaseOrdersScreen() {
               <div>
                 <p className="text-sm text-muted-foreground">Promedio</p>
                 <p className="text-xl font-bold text-foreground">
-                  ${Math.round(metrics.avgValue).toLocaleString()}
+                  {formatCurrency(Math.round(metrics.avgValue))}
                 </p>
               </div>
             </div>
@@ -525,7 +526,7 @@ export function PurchaseOrdersScreen() {
         <Alert className="border-destructive/30 bg-destructive-soft">
           <AlertTriangle className="h-4 w-4 text-destructive" />
           <AlertDescription className="text-destructive">
-            Tienes {metrics.overdue} órdenes vencidas que requieren atención inmediata.
+            Tenés {metrics.overdue} órdenes vencidas que requieren atención inmediata.
           </AlertDescription>
         </Alert>
       )}
@@ -535,7 +536,7 @@ export function PurchaseOrdersScreen() {
           <TabsList className="grid grid-cols-5 w-[600px]">
             <TabsTrigger value="all">Todas</TabsTrigger>
             <TabsTrigger value="pending">Pendientes</TabsTrigger>
-            <TabsTrigger value="active">En Proceso</TabsTrigger>
+            <TabsTrigger value="active">En proceso</TabsTrigger>
             <TabsTrigger value="completed">Completadas</TabsTrigger>
             <TabsTrigger value="urgent" className="text-destructive">
               <Zap className="w-4 h-4 mr-1" />
@@ -564,7 +565,7 @@ export function PurchaseOrdersScreen() {
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>Filtros Avanzados</DialogTitle>
+                  <DialogTitle>Filtros avanzados</DialogTitle>
                   <DialogDescription>Personaliza tu vista de órdenes de compra</DialogDescription>
                 </DialogHeader>
                 <div className="grid grid-cols-2 gap-4 py-4">
@@ -630,9 +631,9 @@ export function PurchaseOrdersScreen() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        <SelectItem value="createdDate">Fecha Creación</SelectItem>
-                        <SelectItem value="expectedDate">Fecha Esperada</SelectItem>
-                        <SelectItem value="totalAmount">Monto Total</SelectItem>
+                        <SelectItem value="createdDate">Fecha creación</SelectItem>
+                        <SelectItem value="expectedDate">Fecha esperada</SelectItem>
+                        <SelectItem value="totalAmount">Monto total</SelectItem>
                         <SelectItem value="status">Estado</SelectItem>
                         <SelectItem value="supplier">Proveedor</SelectItem>
                       </SelectContent>
@@ -660,7 +661,7 @@ export function PurchaseOrdersScreen() {
                     <X className="w-4 h-4 mr-2" />
                     Limpiar
                   </Button>
-                  <Button onClick={() => {}}>Aplicar Filtros</Button>
+                  <Button onClick={() => {}}>Aplicar filtros</Button>
                 </div>
               </DialogContent>
             </Dialog>
@@ -706,13 +707,13 @@ export function PurchaseOrdersScreen() {
                           className="rounded"
                         />
                       </TableHead>
-                      <TableHead>Número de Orden</TableHead>
+                      <TableHead>Número de orden</TableHead>
                       <TableHead>Proveedor</TableHead>
                       <TableHead>Estado</TableHead>
                       <TableHead>Prioridad</TableHead>
                       <TableHead>Progreso</TableHead>
-                      <TableHead>Monto Total</TableHead>
-                      <TableHead>Fecha Esperada</TableHead>
+                      <TableHead>Monto total</TableHead>
+                      <TableHead>Fecha esperada</TableHead>
                       <TableHead>Seguimiento</TableHead>
                       <TableHead className="w-16">Acciones</TableHead>
                     </TableRow>
@@ -775,10 +776,10 @@ export function PurchaseOrdersScreen() {
                             <span className="text-xs text-muted-foreground">{getProgressPercentage(order)}%</span>
                           </div>
                         </TableCell>
-                        <TableCell className="tabular font-semibold">${order.totalAmount.toLocaleString()}</TableCell>
+                        <TableCell className="tabular font-semibold">{formatCurrency(order.totalAmount)}</TableCell>
                         <TableCell className="tabular text-sm">
                           <div className={isOverdue(order) ? "text-destructive font-medium" : ""}>
-                            {order.expectedDate}
+                            {formatDate(order.expectedDate)}
                             {isOverdue(order) && <AlertCircle className="w-4 h-4 inline ml-1" />}
                           </div>
                         </TableCell>
@@ -801,7 +802,7 @@ export function PurchaseOrdersScreen() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem onClick={() => handleViewDetails(order)}>
                                 <Eye className="w-4 h-4 mr-2" />
-                                Ver Detalles
+                                Ver detalles
                               </DropdownMenuItem>
                               {order.status === "draft" && (
                                 <DropdownMenuItem onClick={() => handleEditOrder(order)}>
@@ -812,7 +813,7 @@ export function PurchaseOrdersScreen() {
                               {["in_transit", "confirmed"].includes(order.status) && (
                                 <DropdownMenuItem onClick={() => handleReceiveOrder(order)}>
                                   <Package className="w-4 h-4 mr-2" />
-                                  Recibir Productos
+                                  Recibir productos
                                 </DropdownMenuItem>
                               )}
                               <DropdownMenuItem>
@@ -821,7 +822,7 @@ export function PurchaseOrdersScreen() {
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <RefreshCw className="w-4 h-4 mr-2" />
-                                Duplicar Orden
+                                Duplicar orden
                               </DropdownMenuItem>
                               {!["delivered", "cancelled"].includes(order.status) && (
                                 <DropdownMenuItem className="text-destructive">

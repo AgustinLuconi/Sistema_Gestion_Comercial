@@ -17,6 +17,7 @@ import {
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
+import { formatCompactCurrency, formatCurrency, formatLongDate, formatNumber, formatPercent } from "@/lib/format"
 
 // Datos simulados para el dashboard argentino
 const todayMetrics = {
@@ -116,8 +117,7 @@ const toneStyles = {
   neutral: "bg-muted text-foreground",
 }
 
-const money = (n: number) => `$${n.toLocaleString("es-AR")}`
-const shortMoney = (n: number) => (n === 0 ? "$0" : n >= 1_000_000 ? `$${n / 1_000_000}M` : `$${n / 1000}k`)
+const money = (n: number) => formatCurrency(n)
 const cardClass = "rounded-xl border bg-card text-card-foreground shadow-[0_1px_2px_rgb(16_24_40/0.04)]"
 
 function KpiCard({
@@ -175,7 +175,7 @@ function SalesTooltip({
       <p className={cn("mt-1.5 flex items-center gap-1 text-xs", up ? "text-success" : "text-destructive")}>
         {up ? <TrendingUp className="h-3 w-3" /> : <TrendingDown className="h-3 w-3" />}
         {up ? "+" : ""}
-        {data.growth}% vs período anterior
+        {formatPercent(data.growth)} vs período anterior
       </p>
       <p className="mt-2 text-xs text-muted-foreground">{data.products.join(" · ")}</p>
     </div>
@@ -191,7 +191,7 @@ export function EnhancedDashboard() {
   const totalSales = salesData.reduce((sum, d) => sum + d.sales, 0)
   const totalProfit = salesData.reduce((sum, d) => sum + d.profit, 0)
   const totalCollected = paymentMethods.reduce((sum, m) => sum + m.amount, 0)
-  const today = new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })
+  const today = formatLongDate()
 
   return (
     <div className="h-full overflow-auto bg-background text-foreground">
@@ -199,7 +199,7 @@ export function EnhancedDashboard() {
         {/* Encabezado */}
         <section className="flex flex-wrap items-end justify-between gap-4">
           <div>
-            <p className="mb-1 text-sm text-muted-foreground first-letter:uppercase">{today}</p>
+            <p className="mb-1 text-sm text-muted-foreground">{today}</p>
             <h1 className="text-[28px] font-bold leading-tight tracking-tight">Dashboard comercial</h1>
           </div>
           <div className="flex flex-wrap items-center gap-3">
@@ -238,7 +238,7 @@ export function EnhancedDashboard() {
           >
             <div className="flex flex-wrap items-center gap-2">
               <span className="tabular rounded-full bg-success-soft px-2 py-0.5 font-semibold text-success">
-                ▲ {todayMetrics.sales.growth.toLocaleString("es-AR")}%
+                ▲ {formatPercent(todayMetrics.sales.growth)}
               </span>
               <span className="text-muted-foreground">{todayMetrics.sales.transactions} transacciones</span>
             </div>
@@ -248,7 +248,7 @@ export function EnhancedDashboard() {
             label="Margen de ganancia"
             icon={Target}
             iconClass="bg-info-soft text-info"
-            value={`${todayMetrics.profitMargin.toLocaleString("es-AR", { minimumFractionDigits: 1 })}%`}
+            value={formatPercent(todayMetrics.profitMargin)}
           >
             <div className="flex flex-col gap-1.5">
               <div className="h-1.5 rounded-full bg-secondary">
@@ -257,7 +257,7 @@ export function EnhancedDashboard() {
                   style={{ width: `${(todayMetrics.profitMargin / todayMetrics.profitTarget) * 100}%` }}
                 />
               </div>
-              <span className="text-xs text-muted-foreground">Objetivo mensual: {todayMetrics.profitTarget}%</span>
+              <span className="text-xs text-muted-foreground">Objetivo mensual: {formatPercent(todayMetrics.profitTarget, 0)}</span>
             </div>
           </KpiCard>
 
@@ -281,7 +281,7 @@ export function EnhancedDashboard() {
             label="Clientes"
             icon={Users}
             iconClass="bg-violet-soft text-violet"
-            value={todayMetrics.customers.total.toLocaleString("es-AR")}
+            value={formatNumber(todayMetrics.customers.total)}
           >
             <div className="flex flex-wrap items-center gap-2">
               <span className="tabular rounded-full bg-success-soft px-2 py-0.5 font-semibold text-success">
@@ -321,7 +321,7 @@ export function EnhancedDashboard() {
                 <BarChart data={salesData} barGap={4} margin={{ top: 4, right: 0, left: -8, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="4 4" vertical={false} />
                   <XAxis dataKey="day" tickLine={false} axisLine={false} />
-                  <YAxis tickFormatter={shortMoney} tickLine={false} axisLine={false} width={56} />
+                  <YAxis tickFormatter={formatCompactCurrency} tickLine={false} axisLine={false} width={56} />
                   <Tooltip content={<SalesTooltip />} />
                   <Bar dataKey="sales" className="chart-primary" fill="#0F766E" radius={[6, 6, 2, 2]} maxBarSize={26} />
                   <Bar
