@@ -281,3 +281,9 @@
 .recharts-sector {
   stroke: hsl(var(--card));
 }
+.chart-primary path {
+  fill: hsl(var(--primary));
+}
+.chart-primary-soft path {
+  fill: hsl(var(--primary) / 0.35);
+}
