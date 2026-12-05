@@ -90,8 +90,8 @@ export function ReceiveOrderModal({ order, isOpen, onClose }: ReceiveOrderModalP
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-5xl max-h-[95vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-slate-800">Recibir Productos</DialogTitle>
-          <div className="flex items-center gap-4 text-sm text-slate-600">
+          <DialogTitle className="text-xl font-semibold text-foreground">Recibir productos</DialogTitle>
+          <div className="flex items-center gap-4 text-sm text-muted-foreground">
             <span>Orden: {order.orderNumber}</span>
             <span>Proveedor: {order.supplier}</span>
           </div>
@@ -105,17 +105,17 @@ export function ReceiveOrderModal({ order, isOpen, onClose }: ReceiveOrderModalP
                 <div className="flex items-center justify-between">
                   <CardTitle className="text-lg flex items-center gap-2">
                     <Package className="w-5 h-5" />
-                    Información de Recepción
+                    Información de recepción
                   </CardTitle>
                   <Button onClick={handleReceiveAll} variant="outline" size="sm">
-                    Recibir Todo
+                    Recibir todo
                   </Button>
                 </div>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <Label htmlFor="receiveDate">Fecha de Recepción</Label>
+                    <Label htmlFor="receiveDate">Fecha de recepción</Label>
                     <Input
                       id="receiveDate"
                       type="date"
@@ -126,7 +126,7 @@ export function ReceiveOrderModal({ order, isOpen, onClose }: ReceiveOrderModalP
                 </div>
 
                 <div>
-                  <Label htmlFor="notes">Notas de Recepción</Label>
+                  <Label htmlFor="notes">Notas de recepción</Label>
                   <Textarea
                     id="notes"
                     value={notes}
@@ -145,38 +145,38 @@ export function ReceiveOrderModal({ order, isOpen, onClose }: ReceiveOrderModalP
               <CardContent className="space-y-4">
                 <div className="space-y-3">
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Total Items:</span>
+                    <span className="text-muted-foreground">Total de ítems:</span>
                     <span className="font-semibold">{totalItems}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Recibidos:</span>
-                    <span className="font-semibold text-green-600">{receivedCount}</span>
+                    <span className="text-muted-foreground">Recibidos:</span>
+                    <span className="font-semibold text-success">{receivedCount}</span>
                   </div>
                   <div className="flex justify-between">
-                    <span className="text-slate-600">Pendientes:</span>
-                    <span className="font-semibold text-orange-600">{totalItems - receivedCount}</span>
+                    <span className="text-muted-foreground">Pendientes:</span>
+                    <span className="font-semibold text-warning">{totalItems - receivedCount}</span>
                   </div>
                 </div>
 
                 {isPartialReceipt && (
-                  <div className="p-3 bg-yellow-50 border border-yellow-200 rounded-lg">
+                  <div className="p-3 bg-warning-soft border border-warning/30 rounded-lg">
                     <div className="flex items-center gap-2">
-                      <AlertTriangle className="w-4 h-4 text-yellow-600" />
-                      <span className="text-sm font-medium text-yellow-800">Recepción Parcial</span>
+                      <AlertTriangle className="w-4 h-4 text-warning" />
+                      <span className="text-sm font-medium text-warning">Recepción parcial</span>
                     </div>
-                    <p className="text-xs text-yellow-700 mt-1">
+                    <p className="text-xs text-warning mt-1">
                       Algunos productos no han sido recibidos completamente
                     </p>
                   </div>
                 )}
 
                 {isCompleteReceipt && (
-                  <div className="p-3 bg-green-50 border border-green-200 rounded-lg">
+                  <div className="p-3 bg-success-soft border border-success/30 rounded-lg">
                     <div className="flex items-center gap-2">
-                      <CheckCircle className="w-4 h-4 text-green-600" />
-                      <span className="text-sm font-medium text-green-800">Recepción Completa</span>
+                      <CheckCircle className="w-4 h-4 text-success" />
+                      <span className="text-sm font-medium text-success">Recepción completa</span>
                     </div>
-                    <p className="text-xs text-green-700 mt-1">Todos los productos han sido recibidos</p>
+                    <p className="text-xs text-success mt-1">Todos los productos han sido recibidos</p>
                   </div>
                 )}
               </CardContent>
@@ -186,7 +186,7 @@ export function ReceiveOrderModal({ order, isOpen, onClose }: ReceiveOrderModalP
           {/* Lista de productos */}
           <Card>
             <CardHeader>
-              <CardTitle className="text-lg">Productos a Recibir</CardTitle>
+              <CardTitle className="text-lg">Productos a recibir</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <Table>
@@ -205,7 +205,7 @@ export function ReceiveOrderModal({ order, isOpen, onClose }: ReceiveOrderModalP
                     <TableRow key={item.id}>
                       <TableCell className="font-medium">{item.product}</TableCell>
                       <TableCell className="font-mono text-sm">{item.sku}</TableCell>
-                      <TableCell className="font-mono">{item.quantity}</TableCell>
+                      <TableCell className="tabular">{item.quantity}</TableCell>
                       <TableCell>
                         <Input
                           type="number"
@@ -249,9 +249,9 @@ export function ReceiveOrderModal({ order, isOpen, onClose }: ReceiveOrderModalP
             <X className="w-4 h-4 mr-2" />
             Cancelar
           </Button>
-          <Button onClick={handleSave} className="bg-green-500 hover:bg-green-600" disabled={receivedCount === 0}>
+          <Button onClick={handleSave} className="bg-primary hover:bg-primary/90" disabled={receivedCount === 0}>
             <Save className="w-4 h-4 mr-2" />
-            Confirmar Recepción
+            Confirmar recepción
           </Button>
         </div>
       </DialogContent>

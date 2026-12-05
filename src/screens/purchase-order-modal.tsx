@@ -10,6 +10,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
 import { Save, X, Plus, Trash2, Calculator, Building } from "lucide-react"
+import { formatCurrency } from "@/lib/format"
 
 interface PurchaseOrderModalProps {
   order?: any
@@ -180,7 +181,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
       <DialogContent className="max-w-6xl max-h-[95vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-semibold">
-            {order ? "Editar Orden de Compra" : "Nueva Orden de Compra"}
+            {order ? "Editar orden de compra" : "Nueva orden de compra"}
           </DialogTitle>
         </DialogHeader>
 
@@ -190,23 +191,23 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
             <CardHeader>
               <CardTitle className="text-lg flex items-center gap-2">
                 <Building className="w-5 h-5" />
-                Información de la Orden
+                Información de la orden
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <Label htmlFor="orderNumber">Número de Orden</Label>
+                  <Label htmlFor="orderNumber">Número de orden</Label>
                   <Input
                     id="orderNumber"
                     value={formData.orderNumber}
                     onChange={(e) => handleInputChange("orderNumber", e.target.value)}
-                    className="font-mono"
+                    className="tabular"
                     disabled
                   />
                 </div>
                 <div>
-                  <Label htmlFor="expectedDate">Fecha Esperada</Label>
+                  <Label htmlFor="expectedDate">Fecha esperada</Label>
                   <Input
                     id="expectedDate"
                     type="date"
@@ -253,7 +254,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
 
               {/* Configuración de Impuestos */}
               <div className="space-y-4 pt-4 border-t">
-                <h4 className="font-medium">Configuración de Impuestos</h4>
+                <h4 className="font-medium">Configuración de impuestos</h4>
                 <div className="grid grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="ivaRate">IVA (%)</Label>
@@ -262,7 +263,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                       type="number"
                       value={formData.ivaRate}
                       onChange={(e) => handleInputChange("ivaRate", Number.parseFloat(e.target.value) || 0)}
-                      className="font-mono"
+                      className="tabular"
                       step="0.1"
                     />
                   </div>
@@ -275,7 +276,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                       onChange={(e) =>
                         handleInputChange("impuestoGananciasRate", Number.parseFloat(e.target.value) || 0)
                       }
-                      className="font-mono"
+                      className="tabular"
                       step="0.1"
                     />
                   </div>
@@ -286,18 +287,18 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                       type="number"
                       value={formData.percepcionIIBBRate}
                       onChange={(e) => handleInputChange("percepcionIIBBRate", Number.parseFloat(e.target.value) || 0)}
-                      className="font-mono"
+                      className="tabular"
                       step="0.1"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="otrosImpuestosRate">Otros Impuestos (%)</Label>
+                    <Label htmlFor="otrosImpuestosRate">Otros impuestos (%)</Label>
                     <Input
                       id="otrosImpuestosRate"
                       type="number"
                       value={formData.otrosImpuestosRate}
                       onChange={(e) => handleInputChange("otrosImpuestosRate", Number.parseFloat(e.target.value) || 0)}
-                      className="font-mono"
+                      className="tabular"
                       step="0.1"
                     />
                   </div>
@@ -318,34 +319,34 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span>Subtotal:</span>
-                  <span className="font-mono">${calculations.subtotal.toLocaleString()}</span>
+                  <span className="tabular">{formatCurrency(calculations.subtotal)}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span>IVA ({formData.ivaRate}%):</span>
-                  <span className="font-mono">${calculations.iva.toLocaleString()}</span>
+                  <span className="tabular">{formatCurrency(calculations.iva)}</span>
                 </div>
                 {formData.impuestoGananciasRate > 0 && (
                   <div className="flex justify-between text-sm">
                     <span>Imp. Ganancias ({formData.impuestoGananciasRate}%):</span>
-                    <span className="font-mono">${calculations.impuestoGanancias.toLocaleString()}</span>
+                    <span className="tabular">{formatCurrency(calculations.impuestoGanancias)}</span>
                   </div>
                 )}
                 {formData.percepcionIIBBRate > 0 && (
                   <div className="flex justify-between text-sm">
                     <span>Percepción IIBB ({formData.percepcionIIBBRate}%):</span>
-                    <span className="font-mono">${calculations.percepcionIIBB.toLocaleString()}</span>
+                    <span className="tabular">{formatCurrency(calculations.percepcionIIBB)}</span>
                   </div>
                 )}
                 {formData.otrosImpuestosRate > 0 && (
                   <div className="flex justify-between text-sm">
-                    <span>Otros Impuestos ({formData.otrosImpuestosRate}%):</span>
-                    <span className="font-mono">${calculations.otrosImpuestos.toLocaleString()}</span>
+                    <span>Otros impuestos ({formData.otrosImpuestosRate}%):</span>
+                    <span className="tabular">{formatCurrency(calculations.otrosImpuestos)}</span>
                   </div>
                 )}
                 <Separator />
                 <div className="flex justify-between font-semibold">
                   <span>Total:</span>
-                  <span className="font-mono text-green-600">${calculations.total.toLocaleString()}</span>
+                  <span className="tabular text-success">{formatCurrency(calculations.total)}</span>
                 </div>
               </div>
 
@@ -356,7 +357,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                 </div>
                 <div className="text-sm">
                   <span className="text-muted-foreground">Estado:</span>
-                  <Badge className="ml-2 bg-gray-100 text-gray-800">Borrador</Badge>
+                  <Badge className="ml-2 bg-muted text-foreground">Borrador</Badge>
                 </div>
               </div>
             </CardContent>
@@ -365,7 +366,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
           {/* Agregar productos */}
           <Card className="lg:col-span-3">
             <CardHeader>
-              <CardTitle className="text-lg">Agregar Productos</CardTitle>
+              <CardTitle className="text-lg">Agregar productos</CardTitle>
             </CardHeader>
             <CardContent>
               <div className="flex gap-4 items-end">
@@ -381,7 +382,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                           <div>
                             <div className="font-medium">{product.name}</div>
                             <div className="text-sm text-muted-foreground">
-                              {product.sku} - ${product.price.toLocaleString()}
+                              {product.sku} - {formatCurrency(product.price)}
                             </div>
                           </div>
                         </SelectItem>
@@ -402,7 +403,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                 <Button
                   onClick={handleAddProduct}
                   disabled={!selectedProduct}
-                  className="bg-green-500 hover:bg-green-600"
+                  className="bg-primary hover:bg-primary/90"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Agregar
@@ -414,7 +415,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
           {/* Lista de productos */}
           <Card className="lg:col-span-3">
             <CardHeader>
-              <CardTitle className="text-lg">Productos en la Orden</CardTitle>
+              <CardTitle className="text-lg">Productos en la orden</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               {formData.items.length > 0 ? (
@@ -424,7 +425,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                       <TableHead>Producto</TableHead>
                       <TableHead>SKU</TableHead>
                       <TableHead>Cantidad</TableHead>
-                      <TableHead>Precio Unitario</TableHead>
+                      <TableHead>Precio unitario</TableHead>
                       <TableHead>Total</TableHead>
                       <TableHead className="w-16">Acciones</TableHead>
                     </TableRow>
@@ -443,11 +444,11 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                             className="w-20"
                           />
                         </TableCell>
-                        <TableCell className="font-mono">${item.unitPrice.toLocaleString()}</TableCell>
-                        <TableCell className="font-mono font-semibold">${item.total.toLocaleString()}</TableCell>
+                        <TableCell className="tabular">{formatCurrency(item.unitPrice)}</TableCell>
+                        <TableCell className="tabular font-semibold">{formatCurrency(item.total)}</TableCell>
                         <TableCell>
                           <Button variant="ghost" size="sm" onClick={() => handleRemoveItem(item.id)}>
-                            <Trash2 className="w-4 h-4 text-red-500" />
+                            <Trash2 className="w-4 h-4 text-destructive" />
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -457,7 +458,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
               ) : (
                 <div className="p-8 text-center text-muted-foreground">
                   <p>No hay productos agregados a esta orden</p>
-                  <p className="text-sm">Selecciona un proveedor y agrega productos arriba</p>
+                  <p className="text-sm">Seleccioná un proveedor y agregá productos arriba</p>
                 </div>
               )}
             </CardContent>
@@ -472,7 +473,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
           </Button>
           <Button
             onClick={handleSave}
-            className="bg-green-500 hover:bg-green-600"
+            className="bg-primary hover:bg-primary/90"
             disabled={formData.items.length === 0}
           >
             <Save className="w-4 h-4 mr-2" />

@@ -91,13 +91,13 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
                 <Building className="w-5 h-5" />
-                Información de la Empresa
+                Información de la empresa
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
                 <Label htmlFor="name" className="text-foreground">
-                  Nombre de la Empresa *
+                  Nombre de la empresa *
                 </Label>
                 <Input
                   id="name"
@@ -157,7 +157,7 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
 
               <div>
                 <Label htmlFor="website" className="text-foreground">
-                  Sitio Web
+                  Sitio web
                 </Label>
                 <Input
                   id="website"
@@ -175,13 +175,13 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
                 <User className="w-5 h-5" />
-                Información de Contacto
+                Información de contacto
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
                 <Label htmlFor="contact" className="text-foreground">
-                  Persona de Contacto *
+                  Persona de contacto *
                 </Label>
                 <Input
                   id="contact"
@@ -254,7 +254,7 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
                 <CreditCard className="w-5 h-5" />
-                Términos Comerciales
+                Términos comerciales
               </CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
@@ -281,7 +281,7 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
 
               <div>
                 <Label htmlFor="notes" className="text-foreground">
-                  Notas Adicionales
+                  Notas adicionales
                 </Label>
                 <Textarea
                   id="notes"
@@ -299,7 +299,7 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" className="bg-green-500 hover:bg-green-600">
+            <Button type="submit" className="bg-primary hover:bg-primary/90">
               {supplier ? "Actualizar Proveedor" : "Crear Proveedor"}
             </Button>
           </div>

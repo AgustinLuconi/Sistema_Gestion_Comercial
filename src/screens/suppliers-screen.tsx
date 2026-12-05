@@ -24,6 +24,7 @@ import {
   X,
 } from "lucide-react"
 import { SupplierModal } from "./supplier-modal"
+import { formatCurrency, formatDate } from "@/lib/format"
 
 const suppliers = [
   {
@@ -31,8 +32,8 @@ const suppliers = [
     name: "Dell Technologies",
     contact: "Juan Pérez",
     email: "juan.perez@dell.com",
-    phone: "+1-800-555-0123",
-    address: "Av. Tecnología 123, Ciudad Tech",
+    phone: "+54 11 4555-0123",
+    address: "Av. del Libertador 1234, Vicente López",
     status: "active",
     paymentTerms: "30 días",
     productsSupplied: 45,
@@ -46,8 +47,8 @@ const suppliers = [
     name: "Logitech International",
     contact: "María González",
     email: "maria.gonzalez@logitech.com",
-    phone: "+1-800-555-0456",
-    address: "Calle Periféricos 456, Tech Park",
+    phone: "+54 11 4555-0456",
+    address: "Av. Córdoba 456, CABA",
     status: "active",
     paymentTerms: "15 días",
     productsSupplied: 23,
@@ -61,8 +62,8 @@ const suppliers = [
     name: "Canon Inc.",
     contact: "Roberto Silva",
     email: "roberto.silva@canon.com",
-    phone: "+1-800-555-0789",
-    address: "Zona Industrial 789, Print City",
+    phone: "+54 11 4555-0789",
+    address: "Parque Industrial Pilar, Lote 78",
     status: "active",
     paymentTerms: "45 días",
     productsSupplied: 18,
@@ -76,8 +77,8 @@ const suppliers = [
     name: "Samsung Electronics",
     contact: "Ana Martínez",
     email: "ana.martinez@samsung.com",
-    phone: "+1-800-555-0321",
-    address: "Distrito Digital 321, Smart Zone",
+    phone: "+54 11 4555-0321",
+    address: "Av. Belgrano 321, CABA",
     status: "inactive",
     paymentTerms: "30 días",
     productsSupplied: 31,
@@ -169,7 +170,7 @@ export function SuppliersScreen() {
 
   const getStatusBadge = (status: string) => {
     return status === "active" ? (
-      <Badge className="bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900 dark:text-green-200">
+      <Badge className="bg-success-soft text-success hover:bg-success-soft">
         Activo
       </Badge>
     ) : (
@@ -181,15 +182,15 @@ export function SuppliersScreen() {
     const statusConfig = {
       delivered: {
         label: "Entregado",
-        className: "bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900 dark:text-green-200",
+        className: "bg-success-soft text-success hover:bg-success-soft",
       },
       shipped: {
         label: "Enviado",
-        className: "bg-blue-100 text-blue-800 hover:bg-blue-100 dark:bg-blue-900 dark:text-blue-200",
+        className: "bg-info-soft text-info hover:bg-info-soft",
       },
       pending: {
         label: "Pendiente",
-        className: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100 dark:bg-yellow-900 dark:text-yellow-200",
+        className: "bg-warning-soft text-warning hover:bg-warning-soft",
       },
     }
     const config = statusConfig[status] || statusConfig.pending
@@ -197,12 +198,12 @@ export function SuppliersScreen() {
   }
 
   return (
-    <div className="p-6 h-full flex flex-col bg-background">
+    <div className="px-4 py-6 md:px-8 md:py-7 h-full flex flex-col bg-background">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold text-foreground">Proveedores</h1>
-        <Button onClick={handleAddSupplier} className="bg-green-500 hover:bg-green-600">
+        <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Proveedores</h1>
+        <Button onClick={handleAddSupplier} className="bg-primary hover:bg-primary/90">
           <Plus className="w-4 h-4 mr-2" />
-          Añadir Proveedor
+          Nuevo proveedor
         </Button>
       </div>
 
@@ -211,11 +212,11 @@ export function SuppliersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
-                <Package className="w-5 h-5 text-green-600 dark:text-green-400" />
+              <div className="w-10 h-10 bg-success-soft rounded-lg flex items-center justify-center">
+                <Package className="w-5 h-5 text-success" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Proveedores Activos</p>
+                <p className="text-sm text-muted-foreground">Proveedores activos</p>
                 <p className="text-xl font-bold text-foreground">
                   {suppliers.filter((s) => s.status === "active").length}
                 </p>
@@ -227,11 +228,11 @@ export function SuppliersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <div className="w-10 h-10 bg-info-soft rounded-lg flex items-center justify-center">
+                <DollarSign className="w-5 h-5 text-info" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Órdenes Este Mes</p>
+                <p className="text-sm text-muted-foreground">Órdenes este mes</p>
                 <p className="text-xl font-bold text-foreground">{recentOrders.length}</p>
               </div>
             </div>
@@ -241,11 +242,11 @@ export function SuppliersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-slate-100 dark:bg-slate-800 rounded-lg flex items-center justify-center">
-                <Calendar className="w-5 h-5 text-slate-600 dark:text-slate-400" />
+              <div className="w-10 h-10 bg-muted rounded-lg flex items-center justify-center">
+                <Calendar className="w-5 h-5 text-muted-foreground" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Productos Suministrados</p>
+                <p className="text-sm text-muted-foreground">Productos suministrados</p>
                 <p className="text-xl font-bold text-foreground">
                   {suppliers.reduce((sum, s) => sum + s.productsSupplied, 0)}
                 </p>
@@ -257,13 +258,13 @@ export function SuppliersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-yellow-100 dark:bg-yellow-900 rounded-lg flex items-center justify-center">
-                <Package className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+              <div className="w-10 h-10 bg-warning-soft rounded-lg flex items-center justify-center">
+                <Package className="w-5 h-5 text-warning" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Valor Total Órdenes</p>
+                <p className="text-sm text-muted-foreground">Valor total órdenes</p>
                 <p className="text-xl font-bold text-foreground">
-                  ${recentOrders.reduce((sum, o) => sum + o.amount, 0).toLocaleString()}
+                  {formatCurrency(recentOrders.reduce((sum, o) => sum + o.amount, 0))}
                 </p>
               </div>
             </div>
@@ -274,8 +275,8 @@ export function SuppliersScreen() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
         <div className="flex items-center justify-between mb-6">
           <TabsList className="grid grid-cols-2 w-80">
-            <TabsTrigger value="suppliers">Lista de Proveedores</TabsTrigger>
-            <TabsTrigger value="orders">Órdenes de Compra</TabsTrigger>
+            <TabsTrigger value="suppliers">Lista de proveedores</TabsTrigger>
+            <TabsTrigger value="orders">Órdenes de compra</TabsTrigger>
           </TabsList>
 
           {/* Barra de búsqueda y filtros */}
@@ -351,7 +352,7 @@ export function SuppliersScreen() {
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-foreground">Términos de Pago</label>
+                      <label className="text-sm font-medium text-foreground">Términos de pago</label>
                       <Select
                         value={filters.paymentTerms}
                         onValueChange={(value) => setFilters((prev) => ({ ...prev, paymentTerms: value }))}
@@ -382,15 +383,15 @@ export function SuppliersScreen() {
                 <Table>
                   <TableHeader className="sticky top-0 bg-background z-10">
                     <TableRow>
-                      <TableHead className="text-foreground">Proveedor</TableHead>
-                      <TableHead className="text-foreground">Contacto</TableHead>
-                      <TableHead className="text-foreground">Categoría</TableHead>
-                      <TableHead className="text-foreground">Estado</TableHead>
-                      <TableHead className="text-foreground">Productos</TableHead>
-                      <TableHead className="text-foreground">Términos Pago</TableHead>
-                      <TableHead className="text-foreground">Última Orden</TableHead>
-                      <TableHead className="text-foreground">Rating</TableHead>
-                      <TableHead className="w-16 text-foreground">Acciones</TableHead>
+                      <TableHead>Proveedor</TableHead>
+                      <TableHead>Contacto</TableHead>
+                      <TableHead>Categoría</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead>Productos</TableHead>
+                      <TableHead>Términos Pago</TableHead>
+                      <TableHead>Última orden</TableHead>
+                      <TableHead>Rating</TableHead>
+                      <TableHead className="w-16">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -424,12 +425,12 @@ export function SuppliersScreen() {
                           </Badge>
                         </TableCell>
                         <TableCell>{getStatusBadge(supplier.status)}</TableCell>
-                        <TableCell className="font-mono text-foreground">{supplier.productsSupplied}</TableCell>
+                        <TableCell className="tabular text-foreground">{supplier.productsSupplied}</TableCell>
                         <TableCell className="text-foreground">{supplier.paymentTerms}</TableCell>
-                        <TableCell className="font-mono text-sm text-foreground">{supplier.lastOrder}</TableCell>
+                        <TableCell className="tabular text-sm text-foreground">{formatDate(supplier.lastOrder)}</TableCell>
                         <TableCell>
                           <div className="flex items-center gap-1">
-                            <span className="text-yellow-500">★</span>
+                            <span className="text-warning">★</span>
                             <span className="font-medium text-foreground">{supplier.rating}</span>
                           </div>
                         </TableCell>
@@ -447,9 +448,9 @@ export function SuppliersScreen() {
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <Package className="w-4 h-4 mr-2" />
-                                Ver Productos
+                                Ver productos
                               </DropdownMenuItem>
-                              <DropdownMenuItem className="text-red-600 dark:text-red-400">
+                              <DropdownMenuItem className="text-destructive">
                                 <Trash2 className="w-4 h-4 mr-2" />
                                 Desactivar
                               </DropdownMenuItem>
@@ -468,19 +469,19 @@ export function SuppliersScreen() {
         <TabsContent value="orders" className="flex-1 flex flex-col space-y-0">
           <Card className="flex-1 overflow-hidden">
             <CardHeader>
-              <CardTitle className="text-lg font-semibold text-foreground">Órdenes de Compra Recientes</CardTitle>
+              <CardTitle className="text-base font-semibold text-foreground">Órdenes de compra recientes</CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-auto h-full">
                 <Table>
                   <TableHeader className="sticky top-0 bg-background z-10">
                     <TableRow>
-                      <TableHead className="text-foreground">Número de Orden</TableHead>
-                      <TableHead className="text-foreground">Proveedor</TableHead>
-                      <TableHead className="text-foreground">Monto</TableHead>
-                      <TableHead className="text-foreground">Estado</TableHead>
-                      <TableHead className="text-foreground">Fecha</TableHead>
-                      <TableHead className="w-16 text-foreground">Acciones</TableHead>
+                      <TableHead>Número de orden</TableHead>
+                      <TableHead>Proveedor</TableHead>
+                      <TableHead>Monto</TableHead>
+                      <TableHead>Estado</TableHead>
+                      <TableHead>Fecha</TableHead>
+                      <TableHead className="w-16">Acciones</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -488,11 +489,11 @@ export function SuppliersScreen() {
                       <TableRow key={order.id} className="hover:bg-muted/50">
                         <TableCell className="font-mono font-medium text-foreground">{order.orderNumber}</TableCell>
                         <TableCell className="font-medium text-foreground">{order.supplier}</TableCell>
-                        <TableCell className="font-mono font-semibold text-foreground">
-                          ${order.amount.toLocaleString()}
+                        <TableCell className="tabular font-semibold text-foreground">
+                          {formatCurrency(order.amount)}
                         </TableCell>
                         <TableCell>{getOrderStatusBadge(order.status)}</TableCell>
-                        <TableCell className="font-mono text-sm text-foreground">{order.date}</TableCell>
+                        <TableCell className="tabular text-sm text-foreground">{formatDate(order.date)}</TableCell>
                         <TableCell>
                           <DropdownMenu>
                             <DropdownMenuTrigger asChild>
@@ -503,11 +504,11 @@ export function SuppliersScreen() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem>
                                 <Edit className="w-4 h-4 mr-2" />
-                                Ver Detalles
+                                Ver detalles
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <Package className="w-4 h-4 mr-2" />
-                                Rastrear Envío
+                                Rastrear envío
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>

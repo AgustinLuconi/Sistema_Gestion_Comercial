@@ -37,6 +37,7 @@ import {
   History,
 } from "lucide-react"
 import { CustomerModal } from "./customer-modal"
+import { formatCurrency, formatDate } from "@/lib/format"
 
 const customers = [
   {
@@ -177,7 +178,7 @@ const recentSales = [
     amount: 8500,
     date: "2024-01-08",
     invoice: "FC-C-0001-00000126",
-    paymentMethod: "Cuenta Corriente",
+    paymentMethod: "Cuenta corriente",
     status: "pending",
     products: ["Cables HDMI", "Adaptador USB"],
   },
@@ -257,7 +258,7 @@ export function CustomersScreen() {
 
   const handleExportCustomers = () => {
     const csvContent = [
-      ["Nombre", "Email", "Teléfono", "CUIT", "Tipo", "Categoría", "Total Compras", "Última Compra"].join(","),
+      ["Nombre", "Email", "Teléfono", "CUIT", "Tipo", "Categoría", "Total compras", "Última compra"].join(","),
       ...filteredCustomers.map((customer) =>
         [
           customer.name,
@@ -283,30 +284,30 @@ export function CustomersScreen() {
 
   const getCategoryBadge = (category: string) => {
     const config = {
-      VIP: "bg-purple-100 text-purple-800 hover:bg-purple-100",
-      Premium: "bg-blue-100 text-blue-800 hover:bg-blue-100",
-      Regular: "bg-green-100 text-green-800 hover:bg-green-100",
-      Nuevo: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100",
+      VIP: "bg-violet-soft text-violet hover:bg-violet-soft",
+      Premium: "bg-info-soft text-info hover:bg-info-soft",
+      Regular: "bg-success-soft text-success hover:bg-success-soft",
+      Nuevo: "bg-warning-soft text-warning hover:bg-warning-soft",
     }
-    return <Badge className={config[category] || "bg-gray-100 text-gray-800"}>{category}</Badge>
+    return <Badge className={config[category] || "bg-muted text-foreground"}>{category}</Badge>
   }
 
   const getCustomerTypeBadge = (type: string) => {
     const config = {
-      A: "bg-red-100 text-red-800 hover:bg-red-100",
-      B: "bg-blue-100 text-blue-800 hover:bg-blue-100",
-      C: "bg-green-100 text-green-800 hover:bg-green-100",
+      A: "bg-destructive-soft text-destructive hover:bg-destructive-soft",
+      B: "bg-info-soft text-info hover:bg-info-soft",
+      C: "bg-success-soft text-success hover:bg-success-soft",
     }
-    return <Badge className={config[type] || "bg-gray-100 text-gray-800"}>Tipo {type}</Badge>
+    return <Badge className={config[type] || "bg-muted text-foreground"}>Tipo {type}</Badge>
   }
 
   const getStatusBadge = (status: string) => {
     const config = {
-      active: "bg-green-100 text-green-800 hover:bg-green-100",
-      inactive: "bg-red-100 text-red-800 hover:bg-red-100",
+      active: "bg-success-soft text-success hover:bg-success-soft",
+      inactive: "bg-destructive-soft text-destructive hover:bg-destructive-soft",
     }
     return (
-      <Badge className={config[status] || "bg-gray-100 text-gray-800"}>
+      <Badge className={config[status] || "bg-muted text-foreground"}>
         {status === "active" ? "Activo" : "Inactivo"}
       </Badge>
     )
@@ -314,16 +315,16 @@ export function CustomersScreen() {
 
   const getPaymentStatusBadge = (status: string) => {
     const config = {
-      paid: "bg-green-100 text-green-800 hover:bg-green-100",
-      pending: "bg-yellow-100 text-yellow-800 hover:bg-yellow-100",
-      overdue: "bg-red-100 text-red-800 hover:bg-red-100",
+      paid: "bg-success-soft text-success hover:bg-success-soft",
+      pending: "bg-warning-soft text-warning hover:bg-warning-soft",
+      overdue: "bg-destructive-soft text-destructive hover:bg-destructive-soft",
     }
     const labels = {
       paid: "Pagado",
       pending: "Pendiente",
       overdue: "Vencido",
     }
-    return <Badge className={config[status] || "bg-gray-100 text-gray-800"}>{labels[status] || status}</Badge>
+    return <Badge className={config[status] || "bg-muted text-foreground"}>{labels[status] || status}</Badge>
   }
 
   // Get unique cities for filter
@@ -342,20 +343,20 @@ export function CustomersScreen() {
   }
 
   return (
-    <div className="p-6 h-full flex flex-col space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="px-4 py-6 md:px-8 md:py-7 h-full flex flex-col space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">Gestión de Clientes</h1>
-          <p className="text-slate-600 dark:text-slate-400">Administra tu base de clientes y analiza sus compras</p>
+          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Gestión de clientes</h1>
+          <p className="text-muted-foreground">Administrá tu base de clientes y analizá sus compras</p>
         </div>
         <div className="flex gap-3">
           <Button variant="outline" onClick={handleExportCustomers} className="bg-transparent">
             <Download className="w-4 h-4 mr-2" />
             Exportar
           </Button>
-          <Button onClick={handleCreateCustomer} className="bg-green-500 hover:bg-green-600">
+          <Button onClick={handleCreateCustomer} className="bg-primary hover:bg-primary/90">
             <Plus className="w-4 h-4 mr-2" />
-            Nuevo Cliente
+            Nuevo cliente
           </Button>
         </div>
       </div>
@@ -365,12 +366,12 @@ export function CustomersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
-                <Users className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <div className="w-10 h-10 bg-info-soft rounded-lg flex items-center justify-center">
+                <Users className="w-5 h-5 text-info" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Total Clientes</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{metrics.total}</p>
+                <p className="text-sm text-muted-foreground">Total clientes</p>
+                <p className="text-xl font-bold text-foreground">{metrics.total}</p>
               </div>
             </div>
           </CardContent>
@@ -379,12 +380,12 @@ export function CustomersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-green-600 dark:text-green-400" />
+              <div className="w-10 h-10 bg-success-soft rounded-lg flex items-center justify-center">
+                <TrendingUp className="w-5 h-5 text-success" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Activos</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{metrics.active}</p>
+                <p className="text-sm text-muted-foreground">Activos</p>
+                <p className="text-xl font-bold text-foreground">{metrics.active}</p>
               </div>
             </div>
           </CardContent>
@@ -393,12 +394,12 @@ export function CustomersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center">
-                <Star className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              <div className="w-10 h-10 bg-violet-soft rounded-lg flex items-center justify-center">
+                <Star className="w-5 h-5 text-violet" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">VIP</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{metrics.vip}</p>
+                <p className="text-sm text-muted-foreground">VIP</p>
+                <p className="text-xl font-bold text-foreground">{metrics.vip}</p>
               </div>
             </div>
           </CardContent>
@@ -407,13 +408,13 @@ export function CustomersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-yellow-100 dark:bg-yellow-900 rounded-lg flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+              <div className="w-10 h-10 bg-warning-soft rounded-lg flex items-center justify-center">
+                <DollarSign className="w-5 h-5 text-warning" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Facturación</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">
-                  ${metrics.totalRevenue.toLocaleString("es-AR")}
+                <p className="text-sm text-muted-foreground">Facturación</p>
+                <p className="text-xl font-bold text-foreground">
+                  {formatCurrency(metrics.totalRevenue)}
                 </p>
               </div>
             </div>
@@ -423,13 +424,13 @@ export function CustomersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-indigo-100 dark:bg-indigo-900 rounded-lg flex items-center justify-center">
-                <CreditCard className="w-5 h-5 text-indigo-600 dark:text-indigo-400" />
+              <div className="w-10 h-10 bg-violet-soft rounded-lg flex items-center justify-center">
+                <CreditCard className="w-5 h-5 text-violet" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Ticket Promedio</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">
-                  ${Math.round(metrics.avgTicket).toLocaleString("es-AR")}
+                <p className="text-sm text-muted-foreground">Ticket promedio</p>
+                <p className="text-xl font-bold text-foreground">
+                  {formatCurrency(Math.round(metrics.avgTicket))}
                 </p>
               </div>
             </div>
@@ -440,14 +441,14 @@ export function CustomersScreen() {
       <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
         <div className="flex items-center justify-between mb-6">
           <TabsList className="grid grid-cols-2 w-80">
-            <TabsTrigger value="customers">Lista de Clientes</TabsTrigger>
-            <TabsTrigger value="sales">Ventas Recientes</TabsTrigger>
+            <TabsTrigger value="customers">Lista de clientes</TabsTrigger>
+            <TabsTrigger value="sales">Ventas recientes</TabsTrigger>
           </TabsList>
 
           {/* Filtros y búsqueda */}
           <div className="flex gap-4 items-center">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
                 placeholder="Buscar por nombre, email, CUIT o ciudad..."
                 value={searchTerm}
@@ -460,12 +461,12 @@ export function CustomersScreen() {
               <DialogTrigger asChild>
                 <Button variant="outline" className="flex items-center gap-2 bg-transparent">
                   <Filter className="w-4 h-4" />
-                  Filtros Avanzados
+                  Filtros avanzados
                 </Button>
               </DialogTrigger>
               <DialogContent className="max-w-2xl">
                 <DialogHeader>
-                  <DialogTitle>Filtros Avanzados</DialogTitle>
+                  <DialogTitle>Filtros avanzados</DialogTitle>
                   <DialogDescription>Aplica filtros específicos para encontrar clientes</DialogDescription>
                 </DialogHeader>
                 <div className="grid grid-cols-2 gap-4 py-4">
@@ -489,7 +490,7 @@ export function CustomersScreen() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="text-sm font-medium">Tipo de Cliente</label>
+                    <label className="text-sm font-medium">Tipo de cliente</label>
                     <Select
                       value={filters.customerType}
                       onValueChange={(value) => setFilters({ ...filters, customerType: value })}
@@ -545,10 +546,10 @@ export function CustomersScreen() {
                       </SelectTrigger>
                       <SelectContent>
                         <SelectItem value="name">Nombre</SelectItem>
-                        <SelectItem value="totalPurchases">Total Compras</SelectItem>
-                        <SelectItem value="lastPurchase">Última Compra</SelectItem>
-                        <SelectItem value="averageTicket">Ticket Promedio</SelectItem>
-                        <SelectItem value="registrationDate">Fecha Registro</SelectItem>
+                        <SelectItem value="totalPurchases">Total compras</SelectItem>
+                        <SelectItem value="lastPurchase">Última compra</SelectItem>
+                        <SelectItem value="averageTicket">Ticket promedio</SelectItem>
+                        <SelectItem value="registrationDate">Fecha registro</SelectItem>
                       </SelectContent>
                     </Select>
                   </div>
@@ -569,9 +570,9 @@ export function CustomersScreen() {
                 <div className="flex justify-between">
                   <Button variant="outline" onClick={handleClearFilters}>
                     <X className="w-4 h-4 mr-2" />
-                    Limpiar Filtros
+                    Limpiar filtros
                   </Button>
-                  <Button onClick={() => {}}>Aplicar Filtros</Button>
+                  <Button onClick={() => {}}>Aplicar filtros</Button>
                 </div>
               </DialogContent>
             </Dialog>
@@ -583,7 +584,7 @@ export function CustomersScreen() {
             <CardContent className="p-0">
               <div className="overflow-auto h-full">
                 <Table>
-                  <TableHeader className="sticky top-0 bg-white dark:bg-slate-800 z-10">
+                  <TableHeader className="sticky top-0 bg-card z-10">
                     <TableRow>
                       <TableHead>Cliente</TableHead>
                       <TableHead>Contacto</TableHead>
@@ -591,8 +592,8 @@ export function CustomersScreen() {
                       <TableHead>Tipo</TableHead>
                       <TableHead>Categoría</TableHead>
                       <TableHead>Estado</TableHead>
-                      <TableHead>Total Compras</TableHead>
-                      <TableHead>Última Compra</TableHead>
+                      <TableHead>Total compras</TableHead>
+                      <TableHead>Última compra</TableHead>
                       <TableHead>Saldo</TableHead>
                       <TableHead className="w-16">Acciones</TableHead>
                     </TableRow>
@@ -601,12 +602,12 @@ export function CustomersScreen() {
                     {filteredCustomers.map((customer) => (
                       <TableRow
                         key={customer.id}
-                        className="cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                        className="cursor-pointer hover:bg-muted"
                       >
                         <TableCell>
                           <div>
-                            <div className="font-medium text-slate-800 dark:text-slate-100">{customer.name}</div>
-                            <div className="text-sm text-slate-600 dark:text-slate-400 flex items-center gap-1">
+                            <div className="font-medium text-foreground">{customer.name}</div>
+                            <div className="text-sm text-muted-foreground flex items-center gap-1">
                               <MapPin className="w-3 h-3" />
                               {customer.city}
                             </div>
@@ -628,13 +629,13 @@ export function CustomersScreen() {
                         <TableCell>{getCustomerTypeBadge(customer.customerType)}</TableCell>
                         <TableCell>{getCategoryBadge(customer.category)}</TableCell>
                         <TableCell>{getStatusBadge(customer.status)}</TableCell>
-                        <TableCell className="font-mono font-semibold">
-                          ${customer.totalPurchases.toLocaleString("es-AR")}
+                        <TableCell className="tabular font-semibold">
+                          {formatCurrency(customer.totalPurchases)}
                         </TableCell>
-                        <TableCell className="font-mono text-sm">{customer.lastPurchase}</TableCell>
-                        <TableCell className="font-mono">
-                          <span className={customer.currentBalance > 0 ? "text-red-600" : "text-green-600"}>
-                            ${customer.currentBalance.toLocaleString("es-AR")}
+                        <TableCell className="tabular text-sm">{formatDate(customer.lastPurchase)}</TableCell>
+                        <TableCell className="tabular">
+                          <span className={customer.currentBalance > 0 ? "text-destructive" : "text-success"}>
+                            {formatCurrency(customer.currentBalance)}
                           </span>
                         </TableCell>
                         <TableCell>
@@ -651,19 +652,19 @@ export function CustomersScreen() {
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <Eye className="w-4 h-4 mr-2" />
-                                Ver Perfil
+                                Ver perfil
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <History className="w-4 h-4 mr-2" />
-                                Historial Compras
+                                Historial compras
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <CreditCard className="w-4 h-4 mr-2" />
-                                Nueva Venta
+                                Nueva venta
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <FileText className="w-4 h-4 mr-2" />
-                                Estado de Cuenta
+                                Estado de cuenta
                               </DropdownMenuItem>
                             </DropdownMenuContent>
                           </DropdownMenu>
@@ -680,21 +681,21 @@ export function CustomersScreen() {
         <TabsContent value="sales" className="flex-1 flex flex-col">
           <Card className="flex-1 overflow-hidden">
             <CardHeader>
-              <CardTitle className="text-lg font-semibold text-slate-800 dark:text-slate-100">
-                Ventas Recientes
+              <CardTitle className="text-base font-semibold text-foreground">
+                Ventas recientes
               </CardTitle>
             </CardHeader>
             <CardContent className="p-0">
               <div className="overflow-auto h-full">
                 <Table>
-                  <TableHeader className="sticky top-0 bg-white dark:bg-slate-800 z-10">
+                  <TableHeader className="sticky top-0 bg-card z-10">
                     <TableRow>
                       <TableHead>Cliente</TableHead>
                       <TableHead>Productos</TableHead>
                       <TableHead>Monto</TableHead>
                       <TableHead>Fecha</TableHead>
                       <TableHead>Comprobante</TableHead>
-                      <TableHead>Método de Pago</TableHead>
+                      <TableHead>Método de pago</TableHead>
                       <TableHead>Estado</TableHead>
                       <TableHead className="w-16">Acciones</TableHead>
                     </TableRow>
@@ -706,14 +707,14 @@ export function CustomersScreen() {
                         <TableCell>
                           <div className="text-sm">
                             {sale.products.slice(0, 2).join(", ")}
-                            {sale.products.length > 2 && <span className="text-slate-500">...</span>}
+                            {sale.products.length > 2 && <span className="text-muted-foreground">...</span>}
                           </div>
                         </TableCell>
-                        <TableCell className="font-mono font-semibold">
-                          ${sale.amount.toLocaleString("es-AR")}
+                        <TableCell className="tabular font-semibold">
+                          {formatCurrency(sale.amount)}
                         </TableCell>
-                        <TableCell className="font-mono text-sm">{sale.date}</TableCell>
-                        <TableCell className="font-mono text-sm">{sale.invoice}</TableCell>
+                        <TableCell className="tabular text-sm">{formatDate(sale.date)}</TableCell>
+                        <TableCell className="tabular text-sm">{sale.invoice}</TableCell>
                         <TableCell>
                           <Badge variant="outline">{sale.paymentMethod}</Badge>
                         </TableCell>
@@ -728,7 +729,7 @@ export function CustomersScreen() {
                             <DropdownMenuContent align="end">
                               <DropdownMenuItem>
                                 <Eye className="w-4 h-4 mr-2" />
-                                Ver Detalle
+                                Ver detalle
                               </DropdownMenuItem>
                               <DropdownMenuItem>
                                 <Download className="w-4 h-4 mr-2" />

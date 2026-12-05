@@ -1,6 +1,7 @@
 import { Link, Outlet, createRootRoute } from "@tanstack/react-router"
 import { ThemeProvider } from "@/components/theme-provider"
 import { Sidebar } from "@/components/sidebar"
+import { Topbar } from "@/components/topbar"
 
 export const Route = createRootRoute({
   component: RootLayout,
@@ -12,9 +13,12 @@ function RootLayout() {
     <ThemeProvider defaultTheme="system" disableTransitionOnChange>
       <div className="flex h-screen bg-background">
         <Sidebar />
-        <main className="flex-1 overflow-hidden">
-          <Outlet />
-        </main>
+        <div className="flex min-w-0 flex-1 flex-col">
+          <Topbar />
+          <main className="min-h-0 flex-1 overflow-hidden">
+            <Outlet />
+          </main>
+        </div>
       </div>
     </ThemeProvider>
   )

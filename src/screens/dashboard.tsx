@@ -24,55 +24,63 @@ const recentMovements = [
 
 export function Dashboard() {
   return (
-    <div className="p-6 space-y-6 overflow-auto h-full">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold text-slate-800">Dashboard</h1>
-        <div className="text-sm text-slate-600">Última actualización: {new Date().toLocaleString()}</div>
+    <div className="px-4 py-6 md:px-8 md:py-7 space-y-6 overflow-auto h-full">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Dashboard</h1>
+        <div className="text-sm text-muted-foreground">Última actualización: {new Date().toLocaleString()}</div>
       </div>
 
       {/* Widgets principales */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="border-l-4 border-l-red-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Productos Bajo Stock</CardTitle>
-            <AlertTriangle className="h-4 w-4 text-red-500" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">Productos bajo stock</CardTitle>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive-soft text-destructive">
+              <AlertTriangle className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-red-600">{lowStockProducts.length}</div>
-            <p className="text-xs text-slate-600">Requieren atención</p>
+            <div className="text-2xl font-bold tracking-tight tabular text-destructive">{lowStockProducts.length}</div>
+            <p className="text-xs text-muted-foreground">Requieren atención</p>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-green-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Valor Total Inventario</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-500" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">Valor total inventario</CardTitle>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-success-soft text-success">
+              <DollarSign className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600">$2,847,350</div>
-            <p className="text-xs text-slate-600">+12% vs mes anterior</p>
+            <div className="text-2xl font-bold tracking-tight tabular text-success">$2,847,350</div>
+            <p className="text-xs text-muted-foreground">+12% vs mes anterior</p>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-blue-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Productos Activos</CardTitle>
-            <Package className="h-4 w-4 text-blue-500" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">Productos activos</CardTitle>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-info-soft text-info">
+              <Package className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600">1,247</div>
-            <p className="text-xs text-slate-600">En inventario</p>
+            <div className="text-2xl font-bold tracking-tight tabular text-foreground">1,247</div>
+            <p className="text-xs text-muted-foreground">En inventario</p>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-slate-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-slate-600">Movimientos Hoy</CardTitle>
-            <Activity className="h-4 w-4 text-slate-500" />
+            <CardTitle className="text-sm font-medium text-muted-foreground">Movimientos hoy</CardTitle>
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <Activity className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-slate-600">23</div>
-            <p className="text-xs text-slate-600">Entradas y salidas</p>
+            <div className="text-2xl font-bold tracking-tight tabular text-muted-foreground">23</div>
+            <p className="text-xs text-muted-foreground">Entradas y salidas</p>
           </CardContent>
         </Card>
       </div>
@@ -81,9 +89,9 @@ export function Dashboard() {
         {/* Productos con Bajo Stock */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between">
-            <CardTitle className="text-lg font-semibold text-slate-800">Productos con Bajo Stock</CardTitle>
-            <Button size="sm" className="bg-blue-500 hover:bg-blue-600">
-              Crear Orden de Compra
+            <CardTitle className="text-base font-semibold text-foreground">Productos con bajo stock</CardTitle>
+            <Button size="sm" className="bg-info hover:bg-info">
+              Crear orden de compra
             </Button>
           </CardHeader>
           <CardContent>
@@ -91,17 +99,17 @@ export function Dashboard() {
               {lowStockProducts.map((product, index) => (
                 <div
                   key={index}
-                  className="flex items-center justify-between p-3 bg-red-50 rounded-lg border border-red-200"
+                  className="flex items-center justify-between p-3 bg-destructive-soft rounded-lg border border-destructive/30"
                 >
                   <div>
-                    <p className="font-medium text-slate-800">{product.name}</p>
-                    <p className="text-sm text-slate-600">SKU: {product.sku}</p>
+                    <p className="font-medium text-foreground">{product.name}</p>
+                    <p className="text-sm text-muted-foreground">SKU: {product.sku}</p>
                   </div>
                   <div className="text-right">
                     <Badge variant="destructive" className="mb-1">
                       {product.stock} unidades
                     </Badge>
-                    <p className="text-xs text-slate-600">Mín: {product.minStock}</p>
+                    <p className="text-xs text-muted-foreground">Mín: {product.minStock}</p>
                   </div>
                 </div>
               ))}
@@ -112,26 +120,26 @@ export function Dashboard() {
         {/* Productos Más Vendidos */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-semibold text-slate-800">Productos Más Vendidos</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground">Productos más vendidos</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
               {topProducts.map((product, index) => (
                 <div key={index} className="flex items-center justify-between">
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
-                      <span className="text-sm font-semibold text-green-600">{index + 1}</span>
+                    <div className="w-8 h-8 bg-success-soft rounded-full flex items-center justify-center">
+                      <span className="text-sm font-semibold text-success">{index + 1}</span>
                     </div>
-                    <span className="font-medium text-slate-800">{product.name}</span>
+                    <span className="font-medium text-foreground">{product.name}</span>
                   </div>
                   <div className="flex items-center gap-2">
-                    <div className="w-20 h-2 bg-slate-200 rounded-full overflow-hidden">
+                    <div className="w-20 h-2 bg-muted rounded-full overflow-hidden">
                       <div
-                        className="h-full bg-green-500 rounded-full"
+                        className="h-full bg-primary rounded-full"
                         style={{ width: `${(product.sales / 50) * 100}%` }}
                       />
                     </div>
-                    <span className="text-sm font-semibold text-slate-600">{product.sales}</span>
+                    <span className="text-sm font-semibold text-muted-foreground">{product.sales}</span>
                   </div>
                 </div>
               ))}
@@ -143,7 +151,7 @@ export function Dashboard() {
       {/* Últimos Movimientos */}
       <Card>
         <CardHeader>
-          <CardTitle className="text-lg font-semibold text-slate-800">Últimos Movimientos</CardTitle>
+          <CardTitle className="text-base font-semibold text-foreground">Últimos movimientos</CardTitle>
         </CardHeader>
         <CardContent>
           <div className="space-y-3">
@@ -152,15 +160,15 @@ export function Dashboard() {
                 <div className="flex items-center gap-3">
                   <Badge
                     variant={movement.type === "Entrada" ? "default" : "secondary"}
-                    className={movement.type === "Entrada" ? "bg-green-500" : "bg-red-500"}
+                    className={movement.type === "Entrada" ? "bg-primary" : "bg-destructive"}
                   >
                     {movement.type}
                   </Badge>
-                  <span className="font-medium text-slate-800">{movement.product}</span>
+                  <span className="font-medium text-foreground">{movement.product}</span>
                 </div>
                 <div className="text-right">
-                  <p className="font-semibold text-slate-800">{movement.quantity} unidades</p>
-                  <p className="text-sm text-slate-600">{movement.date}</p>
+                  <p className="font-semibold text-foreground">{movement.quantity} unidades</p>
+                  <p className="text-sm text-muted-foreground">{movement.date}</p>
                 </div>
               </div>
             ))}

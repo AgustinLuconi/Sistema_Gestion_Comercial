@@ -21,6 +21,7 @@ import {
   X,
 } from "lucide-react"
 import { ProductModal } from "./product-modal"
+import { formatCurrency, formatDate } from "@/lib/format"
 
 const products = [
   {
@@ -104,7 +105,7 @@ const suppliers = [
   "Corsair Gaming",
   "Canon Inc.",
 ]
-const stockLevels = ["Todos", "En Stock", "Stock Bajo", "Sin Stock"]
+const stockLevels = ["Todos", "En stock", "Stock bajo", "Sin stock"]
 
 export function ProductsScreen() {
   const [searchTerm, setSearchTerm] = useState("")
@@ -130,9 +131,9 @@ export function ProductsScreen() {
 
       const matchesStockLevel =
         filters.stockLevel === "Todos" ||
-        (filters.stockLevel === "En Stock" && product.stock > product.minStock) ||
-        (filters.stockLevel === "Stock Bajo" && product.stock <= product.minStock && product.stock > 0) ||
-        (filters.stockLevel === "Sin Stock" && product.stock === 0)
+        (filters.stockLevel === "En stock" && product.stock > product.minStock) ||
+        (filters.stockLevel === "Stock bajo" && product.stock <= product.minStock && product.stock > 0) ||
+        (filters.stockLevel === "Sin stock" && product.stock === 0)
 
       const matchesStatus = filters.status === "Todos" || product.status === filters.status
 
@@ -152,17 +153,17 @@ export function ProductsScreen() {
 
   const getStockBadge = (product) => {
     if (product.stock === 0) {
-      return <Badge variant="destructive">Sin Stock</Badge>
+      return <Badge variant="destructive">Sin stock</Badge>
     } else if (product.stock <= product.minStock) {
       return (
-        <Badge className="bg-yellow-100 text-yellow-800 hover:bg-yellow-100 dark:bg-yellow-900 dark:text-yellow-200">
-          Stock Bajo
+        <Badge className="bg-warning-soft text-warning hover:bg-warning-soft">
+          Stock bajo
         </Badge>
       )
     } else {
       return (
-        <Badge className="bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900 dark:text-green-200">
-          En Stock
+        <Badge className="bg-success-soft text-success hover:bg-success-soft">
+          En stock
         </Badge>
       )
     }
@@ -170,7 +171,7 @@ export function ProductsScreen() {
 
   const getStatusBadge = (status: string) => {
     return status === "active" ? (
-      <Badge className="bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900 dark:text-green-200">
+      <Badge className="bg-success-soft text-success hover:bg-success-soft">
         Activo
       </Badge>
     ) : (
@@ -199,12 +200,12 @@ export function ProductsScreen() {
   }
 
   return (
-    <div className="p-6 h-full flex flex-col bg-background">
+    <div className="px-4 py-6 md:px-8 md:py-7 h-full flex flex-col bg-background">
       <div className="flex items-center justify-between mb-6">
-        <h1 className="text-3xl font-bold text-foreground">Gestión de Productos</h1>
-        <Button onClick={handleCreateProduct} className="bg-green-500 hover:bg-green-600">
+        <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Gestión de productos</h1>
+        <Button onClick={handleCreateProduct} className="bg-primary hover:bg-primary/90">
           <Plus className="w-4 h-4 mr-2" />
-          Añadir Producto
+          Nuevo producto
         </Button>
       </div>
 
@@ -213,11 +214,11 @@ export function ProductsScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
-                <Package className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <div className="w-10 h-10 bg-info-soft rounded-lg flex items-center justify-center">
+                <Package className="w-5 h-5 text-info" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Total Productos</p>
+                <p className="text-sm text-muted-foreground">Total productos</p>
                 <p className="text-xl font-bold text-foreground">{metrics.total}</p>
               </div>
             </div>
@@ -227,8 +228,8 @@ export function ProductsScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-green-600 dark:text-green-400" />
+              <div className="w-10 h-10 bg-success-soft rounded-lg flex items-center justify-center">
+                <TrendingUp className="w-5 h-5 text-success" />
               </div>
               <div>
                 <p className="text-sm text-muted-foreground">Activos</p>
@@ -241,11 +242,11 @@ export function ProductsScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-yellow-100 dark:bg-yellow-900 rounded-lg flex items-center justify-center">
-                <AlertTriangle className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+              <div className="w-10 h-10 bg-warning-soft rounded-lg flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-warning" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Stock Bajo</p>
+                <p className="text-sm text-muted-foreground">Stock bajo</p>
                 <p className="text-xl font-bold text-foreground">{metrics.lowStock}</p>
               </div>
             </div>
@@ -255,11 +256,11 @@ export function ProductsScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-red-100 dark:bg-red-900 rounded-lg flex items-center justify-center">
-                <Package className="w-5 h-5 text-red-600 dark:text-red-400" />
+              <div className="w-10 h-10 bg-destructive-soft rounded-lg flex items-center justify-center">
+                <Package className="w-5 h-5 text-destructive" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Sin Stock</p>
+                <p className="text-sm text-muted-foreground">Sin stock</p>
                 <p className="text-xl font-bold text-foreground">{metrics.outOfStock}</p>
               </div>
             </div>
@@ -269,12 +270,12 @@ export function ProductsScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              <div className="w-10 h-10 bg-violet-soft rounded-lg flex items-center justify-center">
+                <DollarSign className="w-5 h-5 text-violet" />
               </div>
               <div>
-                <p className="text-sm text-muted-foreground">Valor Total</p>
-                <p className="text-xl font-bold text-foreground">${metrics.totalValue.toLocaleString("es-AR")}</p>
+                <p className="text-sm text-muted-foreground">Valor total</p>
+                <p className="text-xl font-bold text-foreground">{formatCurrency(metrics.totalValue)}</p>
               </div>
             </div>
           </CardContent>
@@ -358,7 +359,7 @@ export function ProductsScreen() {
                     </div>
 
                     <div>
-                      <label className="text-sm font-medium text-foreground">Nivel de Stock</label>
+                      <label className="text-sm font-medium text-foreground">Nivel de stock</label>
                       <Select
                         value={filters.stockLevel}
                         onValueChange={(value) => setFilters((prev) => ({ ...prev, stockLevel: value }))}
@@ -407,25 +408,25 @@ export function ProductsScreen() {
             <Table>
               <TableHeader className="sticky top-0 bg-background z-10">
                 <TableRow>
-                  <TableHead className="text-foreground">Producto</TableHead>
-                  <TableHead className="text-foreground">SKU</TableHead>
-                  <TableHead className="text-foreground">Categoría</TableHead>
-                  <TableHead className="text-foreground">Proveedor</TableHead>
-                  <TableHead className="text-foreground">Precio Costo</TableHead>
-                  <TableHead className="text-foreground">Precio Venta</TableHead>
-                  <TableHead className="text-foreground">Stock</TableHead>
-                  <TableHead className="text-foreground">Estado Stock</TableHead>
-                  <TableHead className="text-foreground">Estado</TableHead>
-                  <TableHead className="w-16 text-foreground">Acciones</TableHead>
+                  <TableHead>Producto</TableHead>
+                  <TableHead>SKU</TableHead>
+                  <TableHead>Categoría</TableHead>
+                  <TableHead>Proveedor</TableHead>
+                  <TableHead>Precio costo</TableHead>
+                  <TableHead>Precio venta</TableHead>
+                  <TableHead>Stock</TableHead>
+                  <TableHead>Estado stock</TableHead>
+                  <TableHead>Estado</TableHead>
+                  <TableHead className="w-16">Acciones</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {filteredProducts.map((product) => (
                   <TableRow key={product.id} className="hover:bg-muted/50">
-                    <TableCell>
+                    <TableCell className="min-w-[200px]">
                       <div>
                         <div className="font-medium text-foreground">{product.name}</div>
-                        <div className="text-sm text-muted-foreground">Actualizado: {product.lastUpdated}</div>
+                        <div className="text-xs text-muted-foreground">Actualizado {formatDate(product.lastUpdated)}</div>
                       </div>
                     </TableCell>
                     <TableCell className="font-mono text-sm text-foreground">{product.sku}</TableCell>
@@ -435,11 +436,11 @@ export function ProductsScreen() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-sm text-foreground">{product.supplier}</TableCell>
-                    <TableCell className="font-mono font-semibold text-foreground">
-                      ${product.costPrice.toLocaleString("es-AR")}
+                    <TableCell className="tabular font-semibold text-foreground">
+                      {formatCurrency(product.costPrice)}
                     </TableCell>
-                    <TableCell className="font-mono font-semibold text-green-600 dark:text-green-400">
-                      ${product.salePrice.toLocaleString("es-AR")}
+                    <TableCell className="tabular font-semibold text-success">
+                      {formatCurrency(product.salePrice)}
                     </TableCell>
                     <TableCell>
                       <div className="text-center">
@@ -461,7 +462,7 @@ export function ProductsScreen() {
                             <Edit className="w-4 h-4 mr-2" />
                             Editar
                           </DropdownMenuItem>
-                          <DropdownMenuItem className="text-red-600 dark:text-red-400">
+                          <DropdownMenuItem className="text-destructive">
                             <Trash2 className="w-4 h-4 mr-2" />
                             Eliminar
                           </DropdownMenuItem>
@@ -479,7 +480,7 @@ export function ProductsScreen() {
       {/* Botón flotante */}
       <Button
         onClick={handleCreateProduct}
-        className="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-green-500 hover:bg-green-600 shadow-lg"
+        className="fixed bottom-6 right-6 w-14 h-14 rounded-full bg-primary hover:bg-primary/90 shadow-lg"
         size="icon"
       >
         <Plus className="w-6 h-6" />
