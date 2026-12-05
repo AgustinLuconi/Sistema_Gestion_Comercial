@@ -21,7 +21,6 @@ import {
   TrendingDown,
   Maximize2,
 } from "lucide-react"
-import { ThemeToggle } from "@/components/theme-toggle"
 
 // Datos simulados para el dashboard argentino
 const todayMetrics = {
@@ -83,9 +82,9 @@ const salesDataByPeriod = {
 }
 
 const paymentMethodsData = [
-  { name: "Efectivo", value: 36, amount: 45000, color: "#10b981" },
-  { name: "Tarjeta", value: 52, amount: 65000, color: "#3b82f6" },
-  { name: "Transferencia", value: 12, amount: 15000, color: "#f59e0b" },
+  { name: "Efectivo", value: 36, amount: 45000, color: "#14A08C" },
+  { name: "Tarjeta", value: 52, amount: 65000, color: "#4C7CE0" },
+  { name: "Transferencia", value: 12, amount: 15000, color: "#E59A2F" },
 ]
 
 const topProducts = [
@@ -130,11 +129,11 @@ export function EnhancedDashboard() {
   }
 
   return (
-    <div className="p-6 space-y-6 overflow-auto h-full bg-background text-foreground">
+    <div className="px-4 py-6 md:px-8 md:py-7 space-y-6 overflow-auto h-full bg-background text-foreground">
       {/* Header */}
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Dashboard Comercial</h1>
+          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Dashboard Comercial</h1>
           <p className="text-muted-foreground">
             Hoy, {new Date().toLocaleDateString("es-AR", { weekday: "long", day: "numeric", month: "long" })}
           </p>
@@ -157,7 +156,6 @@ export function EnhancedDashboard() {
             <Maximize2 className="w-4 h-4 mr-2" />
             {isFullView ? "Vista Normal" : "Vista Completa"}
           </Button>
-          <ThemeToggle />
         </div>
       </div>
 
@@ -166,18 +164,18 @@ export function EnhancedDashboard() {
         {alerts.map((alert, index) => {
           const Icon = alert.icon
           const colorClass = {
-            high: "border-red-200 bg-red-50 dark:border-red-800 dark:bg-red-950/50",
-            medium: "border-yellow-200 bg-yellow-50 dark:border-yellow-800 dark:bg-yellow-950/50",
-            low: "border-blue-200 bg-blue-50 dark:border-blue-800 dark:bg-blue-950/50",
-            info: "border-green-200 bg-green-50 dark:border-green-800 dark:bg-green-950/50",
+            high: "border-destructive/25 bg-destructive-soft text-destructive",
+            medium: "border-warning/25 bg-warning-soft text-warning",
+            low: "border-info/25 bg-info-soft text-info",
+            info: "border-success/25 bg-success-soft text-success",
           }[alert.priority]
 
           return (
-            <Card key={index} className={`${colorClass} border-l-4`}>
+            <Card key={index} className={`shadow-none ${colorClass}`}>
               <CardContent className="p-4">
                 <div className="flex items-center gap-3">
-                  <Icon className="w-5 h-5 text-foreground" />
-                  <p className="text-sm font-medium text-foreground">{alert.message}</p>
+                  <Icon className="w-5 h-5 shrink-0" />
+                  <p className="text-sm font-medium">{alert.message}</p>
                 </div>
               </CardContent>
             </Card>
@@ -187,29 +185,33 @@ export function EnhancedDashboard() {
 
       {/* Métricas Principales */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="border-l-4 border-l-green-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Ventas de Hoy</CardTitle>
-            <DollarSign className="h-4 w-4 text-green-500" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-success-soft text-success">
+              <DollarSign className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+            <div className="text-2xl font-bold tracking-tight tabular text-success">
               ${todayMetrics.sales.amount.toLocaleString("es-AR")}
             </div>
             <div className="flex items-center text-xs text-muted-foreground">
-              <TrendingUp className="w-3 h-3 mr-1 text-green-500" />+{todayMetrics.sales.growth}% vs ayer
+              <TrendingUp className="w-3 h-3 mr-1 text-success" />+{todayMetrics.sales.growth}% vs ayer
             </div>
             <div className="text-xs text-muted-foreground mt-1">{todayMetrics.sales.transactions} transacciones</div>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-blue-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Margen de Ganancia</CardTitle>
-            <Target className="h-4 w-4 text-blue-500" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-info-soft text-info">
+              <Target className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">{profitMargin.toFixed(1)}%</div>
+            <div className="text-2xl font-bold tracking-tight tabular text-foreground">{profitMargin.toFixed(1)}%</div>
             <div className="text-xs text-muted-foreground">
               Ganancia: ${(todayMetrics.sales.amount * 0.22).toLocaleString("es-AR")}
             </div>
@@ -217,29 +219,33 @@ export function EnhancedDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-slate-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Inventario</CardTitle>
-            <Package className="h-4 w-4 text-slate-500" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
+              <Package className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-foreground">
+            <div className="text-2xl font-bold tracking-tight tabular text-foreground">
               ${todayMetrics.inventory.totalValue.toLocaleString("es-AR")}
             </div>
             <div className="flex items-center text-xs text-muted-foreground">
-              <AlertTriangle className="w-3 h-3 mr-1 text-red-500" />
+              <AlertTriangle className="w-3 h-3 mr-1 text-destructive" />
               {todayMetrics.inventory.lowStock} productos bajo stock
             </div>
           </CardContent>
         </Card>
 
-        <Card className="border-l-4 border-l-purple-500">
+        <Card className="">
           <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
             <CardTitle className="text-sm font-medium text-muted-foreground">Clientes</CardTitle>
-            <Users className="h-4 w-4 text-purple-500" />
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-violet-soft text-violet">
+              <Users className="h-4 w-4" />
+            </span>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold text-purple-600 dark:text-purple-400">
+            <div className="text-2xl font-bold tracking-tight tabular text-foreground">
               {todayMetrics.customers.total}
             </div>
             <div className="text-xs text-muted-foreground">
@@ -253,7 +259,7 @@ export function EnhancedDashboard() {
         {/* Ventas de la Semana */}
         <Card className="lg:col-span-2">
           <CardHeader>
-            <CardTitle className="text-lg font-semibold text-foreground">
+            <CardTitle className="text-base font-semibold text-foreground">
               Ventas -{" "}
               {selectedPeriod === "today" ? "Esta Semana" : selectedPeriod === "week" ? "Por Semanas" : "Por Meses"}
             </CardTitle>
@@ -271,20 +277,20 @@ export function EnhancedDashboard() {
                       return (
                         <div className="bg-background border rounded-lg p-3 shadow-lg">
                           <p className="font-semibold text-foreground">{label}</p>
-                          <p className="text-green-600 dark:text-green-400">
+                          <p className="text-success">
                             Ventas: ${payload[0].value?.toLocaleString("es-AR")}
                           </p>
-                          <p className="text-blue-600 dark:text-blue-400">
+                          <p className="text-info">
                             Ganancia: ${payload[1]?.value?.toLocaleString("es-AR")}
                           </p>
                           <div className="flex items-center gap-1 mt-1">
                             {data.growth > 0 ? (
-                              <TrendingUp className="w-3 h-3 text-green-500" />
+                              <TrendingUp className="w-3 h-3 text-success" />
                             ) : (
-                              <TrendingDown className="w-3 h-3 text-red-500" />
+                              <TrendingDown className="w-3 h-3 text-destructive" />
                             )}
                             <span
-                              className={`text-xs ${data.growth > 0 ? "text-green-600 dark:text-green-400" : "text-red-600 dark:text-red-400"}`}
+                              className={`text-xs ${data.growth > 0 ? "text-success" : "text-destructive"}`}
                             >
                               {data.growth > 0 ? "+" : ""}
                               {data.growth}% vs período anterior
@@ -304,8 +310,8 @@ export function EnhancedDashboard() {
                     return null
                   }}
                 />
-                <Bar dataKey="sales" fill="#10b981" name="sales" />
-                <Bar dataKey="profit" fill="#3b82f6" name="profit" />
+                <Bar radius={[6, 6, 0, 0]} dataKey="sales" fill="#14A08C" name="sales" />
+                <Bar radius={[6, 6, 0, 0]} dataKey="profit" fill="#4C7CE0" name="profit" />
               </BarChart>
             </ResponsiveContainer>
           </CardContent>
@@ -314,7 +320,7 @@ export function EnhancedDashboard() {
         {/* Métodos de Pago */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-semibold text-foreground">Métodos de Pago Hoy</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground">Métodos de Pago Hoy</CardTitle>
           </CardHeader>
           <CardContent>
             <ResponsiveContainer width="100%" height={200}>
@@ -324,7 +330,7 @@ export function EnhancedDashboard() {
                   cx="50%"
                   cy="50%"
                   outerRadius={60}
-                  fill="#8884d8"
+                  fill="#8B6CEF"
                   dataKey="value"
                   label={({ name, value }) => `${name} ${value}%`}
                 >
@@ -351,7 +357,7 @@ export function EnhancedDashboard() {
         {/* Productos Más Vendidos */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-semibold text-foreground">Top Productos Hoy</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground">Top Productos Hoy</CardTitle>
           </CardHeader>
           <CardContent>
             <div className="space-y-4">
@@ -361,8 +367,8 @@ export function EnhancedDashboard() {
                   className="flex items-center justify-between p-3 border rounded-lg hover:bg-muted/50 transition-colors"
                 >
                   <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 bg-green-100 dark:bg-green-900 rounded-full flex items-center justify-center">
-                      <span className="text-sm font-semibold text-green-600 dark:text-green-400">{index + 1}</span>
+                    <div className="w-8 h-8 bg-success-soft rounded-full flex items-center justify-center">
+                      <span className="text-sm font-semibold text-success">{index + 1}</span>
                     </div>
                     <div>
                       <p className="font-medium text-foreground">{product.name}</p>
@@ -370,7 +376,7 @@ export function EnhancedDashboard() {
                     </div>
                   </div>
                   <div className="text-right">
-                    <p className="font-semibold text-green-600 dark:text-green-400">
+                    <p className="font-semibold text-success">
                       ${product.revenue.toLocaleString("es-AR")}
                     </p>
                     <p className="text-xs text-muted-foreground">Ganancia: ${product.profit.toLocaleString("es-AR")}</p>
@@ -384,18 +390,18 @@ export function EnhancedDashboard() {
         {/* Estado del Negocio */}
         <Card>
           <CardHeader>
-            <CardTitle className="text-lg font-semibold text-foreground">Estado del Negocio</CardTitle>
+            <CardTitle className="text-base font-semibold text-foreground">Estado del Negocio</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-2 gap-4">
-              <div className="text-center p-3 bg-green-50 dark:bg-green-950/50 rounded-lg">
-                <div className="text-2xl font-bold text-green-600 dark:text-green-400">
+              <div className="text-center p-3 bg-success-soft rounded-lg">
+                <div className="text-2xl font-bold tracking-tight tabular text-success">
                   {todayMetrics.suppliers.active}
                 </div>
                 <div className="text-sm text-muted-foreground">Proveedores Activos</div>
               </div>
-              <div className="text-center p-3 bg-blue-50 dark:bg-blue-950/50 rounded-lg">
-                <div className="text-2xl font-bold text-blue-600 dark:text-blue-400">
+              <div className="text-center p-3 bg-info-soft rounded-lg">
+                <div className="text-2xl font-bold tracking-tight tabular text-foreground">
                   {todayMetrics.suppliers.pendingOrders}
                 </div>
                 <div className="text-sm text-muted-foreground">Órdenes Pendientes</div>
@@ -405,7 +411,7 @@ export function EnhancedDashboard() {
             <div className="space-y-3">
               <div className="flex justify-between items-center">
                 <span className="text-sm text-muted-foreground">Caja del Día:</span>
-                <span className="font-semibold text-green-600 dark:text-green-400">
+                <span className="font-semibold text-success">
                   ${todayMetrics.sales.cash.toLocaleString("es-AR")}
                 </span>
               </div>
@@ -421,7 +427,7 @@ export function EnhancedDashboard() {
 
             <div className="pt-4 border-t">
               <div className="flex gap-2">
-                <Button size="sm" className="flex-1 bg-green-500 hover:bg-green-600" onClick={handleNewSale}>
+                <Button size="sm" className="flex-1 bg-primary hover:bg-primary/90" onClick={handleNewSale}>
                   <ShoppingCart className="w-4 h-4 mr-2" />
                   Nueva Venta
                 </Button>

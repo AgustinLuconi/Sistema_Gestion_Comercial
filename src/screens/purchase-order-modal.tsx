@@ -201,7 +201,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                     id="orderNumber"
                     value={formData.orderNumber}
                     onChange={(e) => handleInputChange("orderNumber", e.target.value)}
-                    className="font-mono"
+                    className="tabular"
                     disabled
                   />
                 </div>
@@ -262,7 +262,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                       type="number"
                       value={formData.ivaRate}
                       onChange={(e) => handleInputChange("ivaRate", Number.parseFloat(e.target.value) || 0)}
-                      className="font-mono"
+                      className="tabular"
                       step="0.1"
                     />
                   </div>
@@ -275,7 +275,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                       onChange={(e) =>
                         handleInputChange("impuestoGananciasRate", Number.parseFloat(e.target.value) || 0)
                       }
-                      className="font-mono"
+                      className="tabular"
                       step="0.1"
                     />
                   </div>
@@ -286,7 +286,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                       type="number"
                       value={formData.percepcionIIBBRate}
                       onChange={(e) => handleInputChange("percepcionIIBBRate", Number.parseFloat(e.target.value) || 0)}
-                      className="font-mono"
+                      className="tabular"
                       step="0.1"
                     />
                   </div>
@@ -297,7 +297,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                       type="number"
                       value={formData.otrosImpuestosRate}
                       onChange={(e) => handleInputChange("otrosImpuestosRate", Number.parseFloat(e.target.value) || 0)}
-                      className="font-mono"
+                      className="tabular"
                       step="0.1"
                     />
                   </div>
@@ -318,34 +318,34 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
               <div className="space-y-2">
                 <div className="flex justify-between text-sm">
                   <span>Subtotal:</span>
-                  <span className="font-mono">${calculations.subtotal.toLocaleString()}</span>
+                  <span className="tabular">${calculations.subtotal.toLocaleString()}</span>
                 </div>
                 <div className="flex justify-between text-sm">
                   <span>IVA ({formData.ivaRate}%):</span>
-                  <span className="font-mono">${calculations.iva.toLocaleString()}</span>
+                  <span className="tabular">${calculations.iva.toLocaleString()}</span>
                 </div>
                 {formData.impuestoGananciasRate > 0 && (
                   <div className="flex justify-between text-sm">
                     <span>Imp. Ganancias ({formData.impuestoGananciasRate}%):</span>
-                    <span className="font-mono">${calculations.impuestoGanancias.toLocaleString()}</span>
+                    <span className="tabular">${calculations.impuestoGanancias.toLocaleString()}</span>
                   </div>
                 )}
                 {formData.percepcionIIBBRate > 0 && (
                   <div className="flex justify-between text-sm">
                     <span>Percepción IIBB ({formData.percepcionIIBBRate}%):</span>
-                    <span className="font-mono">${calculations.percepcionIIBB.toLocaleString()}</span>
+                    <span className="tabular">${calculations.percepcionIIBB.toLocaleString()}</span>
                   </div>
                 )}
                 {formData.otrosImpuestosRate > 0 && (
                   <div className="flex justify-between text-sm">
                     <span>Otros Impuestos ({formData.otrosImpuestosRate}%):</span>
-                    <span className="font-mono">${calculations.otrosImpuestos.toLocaleString()}</span>
+                    <span className="tabular">${calculations.otrosImpuestos.toLocaleString()}</span>
                   </div>
                 )}
                 <Separator />
                 <div className="flex justify-between font-semibold">
                   <span>Total:</span>
-                  <span className="font-mono text-green-600">${calculations.total.toLocaleString()}</span>
+                  <span className="tabular text-success">${calculations.total.toLocaleString()}</span>
                 </div>
               </div>
 
@@ -356,7 +356,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                 </div>
                 <div className="text-sm">
                   <span className="text-muted-foreground">Estado:</span>
-                  <Badge className="ml-2 bg-gray-100 text-gray-800">Borrador</Badge>
+                  <Badge className="ml-2 bg-muted text-foreground">Borrador</Badge>
                 </div>
               </div>
             </CardContent>
@@ -402,7 +402,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                 <Button
                   onClick={handleAddProduct}
                   disabled={!selectedProduct}
-                  className="bg-green-500 hover:bg-green-600"
+                  className="bg-primary hover:bg-primary/90"
                 >
                   <Plus className="w-4 h-4 mr-2" />
                   Agregar
@@ -443,11 +443,11 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
                             className="w-20"
                           />
                         </TableCell>
-                        <TableCell className="font-mono">${item.unitPrice.toLocaleString()}</TableCell>
-                        <TableCell className="font-mono font-semibold">${item.total.toLocaleString()}</TableCell>
+                        <TableCell className="tabular">${item.unitPrice.toLocaleString()}</TableCell>
+                        <TableCell className="tabular font-semibold">${item.total.toLocaleString()}</TableCell>
                         <TableCell>
                           <Button variant="ghost" size="sm" onClick={() => handleRemoveItem(item.id)}>
-                            <Trash2 className="w-4 h-4 text-red-500" />
+                            <Trash2 className="w-4 h-4 text-destructive" />
                           </Button>
                         </TableCell>
                       </TableRow>
@@ -472,7 +472,7 @@ export function PurchaseOrderModal({ order, isOpen, onClose }: PurchaseOrderModa
           </Button>
           <Button
             onClick={handleSave}
-            className="bg-green-500 hover:bg-green-600"
+            className="bg-primary hover:bg-primary/90"
             disabled={formData.items.length === 0}
           >
             <Save className="w-4 h-4 mr-2" />

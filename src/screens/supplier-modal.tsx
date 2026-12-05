@@ -299,7 +299,7 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" className="bg-green-500 hover:bg-green-600">
+            <Button type="submit" className="bg-primary hover:bg-primary/90">
               {supplier ? "Actualizar Proveedor" : "Crear Proveedor"}
             </Button>
           </div>

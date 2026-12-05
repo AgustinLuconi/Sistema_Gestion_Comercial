@@ -195,22 +195,22 @@ const purchaseOrders = [
 ]
 
 const statusConfig = {
-  draft: { label: "Borrador", color: "bg-gray-100 text-gray-800", icon: Edit, priority: 1 },
-  pending_approval: { label: "Pendiente Aprobación", color: "bg-yellow-100 text-yellow-800", icon: Clock, priority: 2 },
-  approved: { label: "Aprobada", color: "bg-blue-100 text-blue-800", icon: Check, priority: 3 },
-  sent: { label: "Enviada", color: "bg-purple-100 text-purple-800", icon: Send, priority: 4 },
-  confirmed: { label: "Confirmada", color: "bg-indigo-100 text-indigo-800", icon: FileText, priority: 5 },
-  in_transit: { label: "En Tránsito", color: "bg-orange-100 text-orange-800", icon: Truck, priority: 6 },
-  partially_received: { label: "Recibida Parcial", color: "bg-cyan-100 text-cyan-800", icon: Package, priority: 7 },
-  delivered: { label: "Entregada", color: "bg-green-100 text-green-800", icon: CheckCircle, priority: 8 },
-  cancelled: { label: "Cancelada", color: "bg-red-100 text-red-800", icon: XCircle, priority: 9 },
-  overdue: { label: "Vencida", color: "bg-red-200 text-red-900", icon: AlertTriangle, priority: 10 },
+  draft: { label: "Borrador", color: "bg-muted text-foreground", icon: Edit, priority: 1 },
+  pending_approval: { label: "Pendiente Aprobación", color: "bg-warning-soft text-warning", icon: Clock, priority: 2 },
+  approved: { label: "Aprobada", color: "bg-info-soft text-info", icon: Check, priority: 3 },
+  sent: { label: "Enviada", color: "bg-violet-soft text-violet", icon: Send, priority: 4 },
+  confirmed: { label: "Confirmada", color: "bg-violet-soft text-violet", icon: FileText, priority: 5 },
+  in_transit: { label: "En Tránsito", color: "bg-warning-soft text-warning", icon: Truck, priority: 6 },
+  partially_received: { label: "Recibida Parcial", color: "bg-info-soft text-info", icon: Package, priority: 7 },
+  delivered: { label: "Entregada", color: "bg-success-soft text-success", icon: CheckCircle, priority: 8 },
+  cancelled: { label: "Cancelada", color: "bg-destructive-soft text-destructive", icon: XCircle, priority: 9 },
+  overdue: { label: "Vencida", color: "bg-destructive-soft text-destructive", icon: AlertTriangle, priority: 10 },
 }
 
 const priorityConfig = {
-  low: { label: "Baja", color: "bg-slate-100 text-slate-800", icon: "○" },
-  medium: { label: "Media", color: "bg-yellow-100 text-yellow-800", icon: "◐" },
-  high: { label: "Alta", color: "bg-red-100 text-red-800", icon: "●" },
+  low: { label: "Baja", color: "bg-muted text-foreground", icon: "○" },
+  medium: { label: "Media", color: "bg-warning-soft text-warning", icon: "◐" },
+  high: { label: "Alta", color: "bg-destructive-soft text-destructive", icon: "●" },
 }
 
 export function PurchaseOrdersScreen() {
@@ -409,11 +409,11 @@ export function PurchaseOrdersScreen() {
   }
 
   return (
-    <div className="p-6 h-full flex flex-col space-y-6">
-      <div className="flex items-center justify-between">
+    <div className="px-4 py-6 md:px-8 md:py-7 h-full flex flex-col space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h1 className="text-3xl font-bold text-slate-800 dark:text-slate-100">Órdenes de Compra</h1>
-          <p className="text-slate-600 dark:text-slate-400">
+          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Órdenes de Compra</h1>
+          <p className="text-muted-foreground">
             Gestiona tus órdenes de compra y seguimiento de proveedores
           </p>
         </div>
@@ -422,7 +422,7 @@ export function PurchaseOrdersScreen() {
             <Download className="w-4 h-4 mr-2" />
             Exportar Todo
           </Button>
-          <Button onClick={handleCreateOrder} className="bg-green-500 hover:bg-green-600">
+          <Button onClick={handleCreateOrder} className="bg-primary hover:bg-primary/90">
             <Plus className="w-4 h-4 mr-2" />
             Nueva Orden
           </Button>
@@ -434,12 +434,12 @@ export function PurchaseOrdersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-blue-100 dark:bg-blue-900 rounded-lg flex items-center justify-center">
-                <FileText className="w-5 h-5 text-blue-600 dark:text-blue-400" />
+              <div className="w-10 h-10 bg-info-soft rounded-lg flex items-center justify-center">
+                <FileText className="w-5 h-5 text-info" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Total Órdenes</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{metrics.total}</p>
+                <p className="text-sm text-muted-foreground">Total Órdenes</p>
+                <p className="text-xl font-bold text-foreground">{metrics.total}</p>
               </div>
             </div>
           </CardContent>
@@ -448,12 +448,12 @@ export function PurchaseOrdersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-yellow-100 dark:bg-yellow-900 rounded-lg flex items-center justify-center">
-                <Clock className="w-5 h-5 text-yellow-600 dark:text-yellow-400" />
+              <div className="w-10 h-10 bg-warning-soft rounded-lg flex items-center justify-center">
+                <Clock className="w-5 h-5 text-warning" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Pendientes</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{metrics.pending}</p>
+                <p className="text-sm text-muted-foreground">Pendientes</p>
+                <p className="text-xl font-bold text-foreground">{metrics.pending}</p>
               </div>
             </div>
           </CardContent>
@@ -462,12 +462,12 @@ export function PurchaseOrdersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-orange-100 dark:bg-orange-900 rounded-lg flex items-center justify-center">
-                <Truck className="w-5 h-5 text-orange-600 dark:text-orange-400" />
+              <div className="w-10 h-10 bg-warning-soft rounded-lg flex items-center justify-center">
+                <Truck className="w-5 h-5 text-warning" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">En Proceso</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{metrics.active}</p>
+                <p className="text-sm text-muted-foreground">En Proceso</p>
+                <p className="text-xl font-bold text-foreground">{metrics.active}</p>
               </div>
             </div>
           </CardContent>
@@ -476,12 +476,12 @@ export function PurchaseOrdersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-red-100 dark:bg-red-900 rounded-lg flex items-center justify-center">
-                <AlertTriangle className="w-5 h-5 text-red-600 dark:text-red-400" />
+              <div className="w-10 h-10 bg-destructive-soft rounded-lg flex items-center justify-center">
+                <AlertTriangle className="w-5 h-5 text-destructive" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Vencidas</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">{metrics.overdue}</p>
+                <p className="text-sm text-muted-foreground">Vencidas</p>
+                <p className="text-xl font-bold text-foreground">{metrics.overdue}</p>
               </div>
             </div>
           </CardContent>
@@ -490,12 +490,12 @@ export function PurchaseOrdersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-green-100 dark:bg-green-900 rounded-lg flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-green-600 dark:text-green-400" />
+              <div className="w-10 h-10 bg-success-soft rounded-lg flex items-center justify-center">
+                <DollarSign className="w-5 h-5 text-success" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Valor Total</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">
+                <p className="text-sm text-muted-foreground">Valor Total</p>
+                <p className="text-xl font-bold text-foreground">
                   ${metrics.totalValue.toLocaleString()}
                 </p>
               </div>
@@ -506,12 +506,12 @@ export function PurchaseOrdersScreen() {
         <Card>
           <CardContent className="p-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-purple-100 dark:bg-purple-900 rounded-lg flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-purple-600 dark:text-purple-400" />
+              <div className="w-10 h-10 bg-violet-soft rounded-lg flex items-center justify-center">
+                <TrendingUp className="w-5 h-5 text-violet" />
               </div>
               <div>
-                <p className="text-sm text-slate-600 dark:text-slate-400">Promedio</p>
-                <p className="text-xl font-bold text-slate-800 dark:text-slate-100">
+                <p className="text-sm text-muted-foreground">Promedio</p>
+                <p className="text-xl font-bold text-foreground">
                   ${Math.round(metrics.avgValue).toLocaleString()}
                 </p>
               </div>
@@ -522,9 +522,9 @@ export function PurchaseOrdersScreen() {
 
       {/* Alertas de órdenes vencidas */}
       {metrics.overdue > 0 && (
-        <Alert className="border-red-200 bg-red-50 dark:bg-red-900/20">
-          <AlertTriangle className="h-4 w-4 text-red-600" />
-          <AlertDescription className="text-red-800 dark:text-red-200">
+        <Alert className="border-destructive/30 bg-destructive-soft">
+          <AlertTriangle className="h-4 w-4 text-destructive" />
+          <AlertDescription className="text-destructive">
             Tienes {metrics.overdue} órdenes vencidas que requieren atención inmediata.
           </AlertDescription>
         </Alert>
@@ -537,7 +537,7 @@ export function PurchaseOrdersScreen() {
             <TabsTrigger value="pending">Pendientes</TabsTrigger>
             <TabsTrigger value="active">En Proceso</TabsTrigger>
             <TabsTrigger value="completed">Completadas</TabsTrigger>
-            <TabsTrigger value="urgent" className="text-red-600">
+            <TabsTrigger value="urgent" className="text-destructive">
               <Zap className="w-4 h-4 mr-1" />
               Urgentes
             </TabsTrigger>
@@ -546,7 +546,7 @@ export function PurchaseOrdersScreen() {
           {/* Controles de búsqueda y filtros */}
           <div className="flex gap-4 items-center">
             <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-slate-400 w-4 h-4" />
+              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
               <Input
                 placeholder="Buscar por número, proveedor..."
                 value={searchTerm}
@@ -669,7 +669,7 @@ export function PurchaseOrdersScreen() {
 
         {/* Acciones masivas */}
         {selectedOrders.length > 0 && (
-          <div className="flex items-center gap-4 p-4 bg-blue-50 dark:bg-blue-900/20 rounded-lg mb-4">
+          <div className="flex items-center gap-4 p-4 bg-info-soft rounded-lg mb-4">
             <span className="text-sm font-medium">{selectedOrders.length} órdenes seleccionadas</span>
             <Select value={bulkAction} onValueChange={setBulkAction}>
               <SelectTrigger className="w-48">
@@ -696,7 +696,7 @@ export function PurchaseOrdersScreen() {
             <CardContent className="p-0">
               <div className="overflow-auto h-full">
                 <Table>
-                  <TableHeader className="sticky top-0 bg-white dark:bg-slate-800 z-10">
+                  <TableHeader className="sticky top-0 bg-card z-10">
                     <TableRow>
                       <TableHead className="w-12">
                         <input
@@ -721,8 +721,8 @@ export function PurchaseOrdersScreen() {
                     {filteredOrders.map((order) => (
                       <TableRow
                         key={order.id}
-                        className={`cursor-pointer hover:bg-slate-50 dark:hover:bg-slate-800/50 ${
-                          isOverdue(order) || order.status === "overdue" ? "bg-red-50 dark:bg-red-900/10" : ""
+                        className={`cursor-pointer hover:bg-muted ${
+                          isOverdue(order) || order.status === "overdue" ? "bg-destructive/5" : ""
                         }`}
                       >
                         <TableCell>
@@ -733,7 +733,7 @@ export function PurchaseOrdersScreen() {
                             className="rounded"
                           />
                         </TableCell>
-                        <TableCell className="font-mono font-medium">
+                        <TableCell className="tabular font-medium">
                           <div>
                             {order.orderNumber}
                             {order.notes && (
@@ -748,20 +748,20 @@ export function PurchaseOrdersScreen() {
                             )}
                           </div>
                           {showComments[order.id] && order.notes && (
-                            <div className="mt-2 p-2 bg-slate-100 dark:bg-slate-700 rounded text-sm">{order.notes}</div>
+                            <div className="mt-2 p-2 bg-muted rounded text-sm">{order.notes}</div>
                           )}
                         </TableCell>
                         <TableCell>
                           <div>
-                            <div className="font-medium text-slate-800 dark:text-slate-100">{order.supplier}</div>
-                            <div className="text-sm text-slate-600 dark:text-slate-400">{order.supplierContact}</div>
+                            <div className="font-medium text-foreground">{order.supplier}</div>
+                            <div className="text-sm text-muted-foreground">{order.supplierContact}</div>
                           </div>
                         </TableCell>
                         <TableCell>
                           <div className="flex flex-col gap-1">
                             {getStatusBadge(order.status)}
                             {(isOverdue(order) || order.status === "overdue") && (
-                              <Badge className="bg-red-100 text-red-800 hover:bg-red-100 text-xs">
+                              <Badge className="bg-destructive-soft text-destructive hover:bg-destructive-soft text-xs">
                                 <AlertTriangle className="w-2 h-2 mr-1" />
                                 VENCIDA
                               </Badge>
@@ -772,23 +772,23 @@ export function PurchaseOrdersScreen() {
                         <TableCell>
                           <div className="space-y-1">
                             <Progress value={getProgressPercentage(order)} className="w-20" />
-                            <span className="text-xs text-slate-600">{getProgressPercentage(order)}%</span>
+                            <span className="text-xs text-muted-foreground">{getProgressPercentage(order)}%</span>
                           </div>
                         </TableCell>
-                        <TableCell className="font-mono font-semibold">${order.totalAmount.toLocaleString()}</TableCell>
-                        <TableCell className="font-mono text-sm">
-                          <div className={isOverdue(order) ? "text-red-600 font-medium" : ""}>
+                        <TableCell className="tabular font-semibold">${order.totalAmount.toLocaleString()}</TableCell>
+                        <TableCell className="tabular text-sm">
+                          <div className={isOverdue(order) ? "text-destructive font-medium" : ""}>
                             {order.expectedDate}
                             {isOverdue(order) && <AlertCircle className="w-4 h-4 inline ml-1" />}
                           </div>
                         </TableCell>
-                        <TableCell className="font-mono text-sm">
+                        <TableCell className="tabular text-sm">
                           {order.trackingNumber ? (
                             <Badge variant="outline" className="cursor-pointer" title="Click para rastrear">
                               {order.trackingNumber}
                             </Badge>
                           ) : (
-                            <span className="text-slate-400">-</span>
+                            <span className="text-muted-foreground">-</span>
                           )}
                         </TableCell>
                         <TableCell>
@@ -824,7 +824,7 @@ export function PurchaseOrdersScreen() {
                                 Duplicar Orden
                               </DropdownMenuItem>
                               {!["delivered", "cancelled"].includes(order.status) && (
-                                <DropdownMenuItem className="text-red-600">
+                                <DropdownMenuItem className="text-destructive">
                                   <X className="w-4 h-4 mr-2" />
                                   Cancelar
                                 </DropdownMenuItem>

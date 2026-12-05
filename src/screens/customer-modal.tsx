@@ -80,7 +80,7 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
     <Dialog open={isOpen} onOpenChange={onClose}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
-          <DialogTitle className="text-xl font-semibold text-slate-800">
+          <DialogTitle className="text-xl font-semibold text-foreground">
             {customer ? "Editar Cliente" : "Nuevo Cliente"}
           </DialogTitle>
         </DialogHeader>
@@ -274,7 +274,7 @@ export function CustomerModal({ customer, isOpen, onClose }: CustomerModalProps)
             <X className="w-4 h-4 mr-2" />
             Cancelar
           </Button>
-          <Button onClick={handleSave} className="bg-green-500 hover:bg-green-600">
+          <Button onClick={handleSave} className="bg-primary hover:bg-primary/90">
             <Save className="w-4 h-4 mr-2" />
             {customer ? "Actualizar" : "Crear"} Cliente
           </Button>

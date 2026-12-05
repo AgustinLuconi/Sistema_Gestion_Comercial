@@ -362,7 +362,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                     </div>
                     <div className="flex justify-between">
                       <span className="text-muted-foreground">Precio de Venta:</span>
-                      <span className="font-semibold text-green-600 dark:text-green-400">
+                      <span className="font-semibold text-success">
                         ${calculations.salePrice.toLocaleString("es-AR", { minimumFractionDigits: 2 })}
                       </span>
                     </div>
@@ -440,7 +440,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                   {Number.parseInt(formData.stock) <= Number.parseInt(formData.minStock) ? (
                     <Badge variant="destructive">Stock Bajo - Requiere Reposición</Badge>
                   ) : (
-                    <Badge className="bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900 dark:text-green-200">
+                    <Badge className="bg-success-soft text-success hover:bg-success-soft">
                       Stock Normal
                     </Badge>
                   )}
@@ -454,7 +454,7 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
             <Button type="button" variant="outline" onClick={onClose}>
               Cancelar
             </Button>
-            <Button type="submit" className="bg-green-500 hover:bg-green-600">
+            <Button type="submit" className="bg-primary hover:bg-primary/90">
               {product ? "Actualizar Producto" : "Crear Producto"}
             </Button>
           </div>
