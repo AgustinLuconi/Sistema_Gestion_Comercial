@@ -1,0 +1,8 @@
+# Nunca versionar secretos ni artefactos de la prueba
+.env
+certs/
+cache/
+.venv/
+.venv314/
+*.xml
+__pycache__/

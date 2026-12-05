@@ -1,0 +1,517 @@
+import { useState } from "react"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { Switch } from "@/components/ui/switch"
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
+import { Textarea } from "@/components/ui/textarea"
+import { Badge } from "@/components/ui/badge"
+import { Separator } from "@/components/ui/separator"
+import {
+  Settings,
+  Building,
+  Users,
+  Bell,
+  DollarSign,
+  Database,
+  Shield,
+  Download,
+  Upload,
+  Save,
+  AlertTriangle,
+  Check,
+  Mail,
+  Smartphone,
+} from "lucide-react"
+
+export function SettingsScreen() {
+  const [settings, setSettings] = useState({
+    // Configuración de empresa
+    companyName: "Mi Empresa S.A.",
+    companyAddress: "Av. Principal 123, Ciudad",
+    companyPhone: "+1-800-555-0123",
+    companyEmail: "info@miempresa.com",
+    taxId: "RFC123456789",
+
+    // Configuración de sistema
+    currency: "MXN",
+    taxRate: "16",
+    lowStockThreshold: "5",
+    autoReorder: true,
+
+    // Notificaciones
+    emailNotifications: true,
+    smsNotifications: false,
+    lowStockAlerts: true,
+    orderStatusUpdates: true,
+
+    // Backup
+    autoBackup: true,
+    backupFrequency: "daily",
+
+    // Usuarios
+    maxUsers: "10",
+    sessionTimeout: "30",
+  })
+
+  const handleSettingChange = (key: string, value: string | boolean) => {
+    setSettings((prev) => ({
+      ...prev,
+      [key]: value,
+    }))
+  }
+
+  const handleSave = () => {
+    console.log("Saving settings:", settings)
+    // Aquí guardarías la configuración
+  }
+
+  const handleExport = () => {
+    console.log("Exporting data...")
+    // Lógica de exportación
+  }
+
+  const handleImport = () => {
+    console.log("Importing data...")
+    // Lógica de importación
+  }
+
+  return (
+    <div className="p-6 space-y-6 overflow-auto h-full">
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold text-slate-800">Configuración</h1>
+        <Button onClick={handleSave} className="bg-green-500 hover:bg-green-600">
+          <Save className="w-4 h-4 mr-2" />
+          Guardar Cambios
+        </Button>
+      </div>
+
+      <Tabs defaultValue="company" className="space-y-6">
+        <TabsList className="grid w-full grid-cols-6">
+          <TabsTrigger value="company">Empresa</TabsTrigger>
+          <TabsTrigger value="system">Sistema</TabsTrigger>
+          <TabsTrigger value="users">Usuarios</TabsTrigger>
+          <TabsTrigger value="notifications">Notificaciones</TabsTrigger>
+          <TabsTrigger value="backup">Backup</TabsTrigger>
+          <TabsTrigger value="security">Seguridad</TabsTrigger>
+        </TabsList>
+
+        {/* Configuración de Empresa */}
+        <TabsContent value="company" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Building className="w-5 h-5" />
+                Información de la Empresa
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="companyName">Nombre de la Empresa</Label>
+                  <Input
+                    id="companyName"
+                    value={settings.companyName}
+                    onChange={(e) => handleSettingChange("companyName", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="taxId">RFC/Tax ID</Label>
+                  <Input
+                    id="taxId"
+                    value={settings.taxId}
+                    onChange={(e) => handleSettingChange("taxId", e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <div>
+                <Label htmlFor="companyAddress">Dirección</Label>
+                <Textarea
+                  id="companyAddress"
+                  value={settings.companyAddress}
+                  onChange={(e) => handleSettingChange("companyAddress", e.target.value)}
+                  rows={2}
+                />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="companyPhone">Teléfono</Label>
+                  <Input
+                    id="companyPhone"
+                    value={settings.companyPhone}
+                    onChange={(e) => handleSettingChange("companyPhone", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="companyEmail">Email</Label>
+                  <Input
+                    id="companyEmail"
+                    type="email"
+                    value={settings.companyEmail}
+                    onChange={(e) => handleSettingChange("companyEmail", e.target.value)}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Configuración del Sistema */}
+        <TabsContent value="system" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <DollarSign className="w-5 h-5" />
+                  Configuración Financiera
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="currency">Moneda</Label>
+                  <Select value={settings.currency} onValueChange={(value) => handleSettingChange("currency", value)}>
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="MXN">Peso Mexicano (MXN)</SelectItem>
+                      <SelectItem value="USD">Dólar Americano (USD)</SelectItem>
+                      <SelectItem value="EUR">Euro (EUR)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div>
+                  <Label htmlFor="taxRate">Tasa de IVA (%)</Label>
+                  <Input
+                    id="taxRate"
+                    type="number"
+                    value={settings.taxRate}
+                    onChange={(e) => handleSettingChange("taxRate", e.target.value)}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Settings className="w-5 h-5" />
+                  Configuración de Inventario
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label htmlFor="lowStockThreshold">Umbral de Stock Bajo</Label>
+                  <Input
+                    id="lowStockThreshold"
+                    type="number"
+                    value={settings.lowStockThreshold}
+                    onChange={(e) => handleSettingChange("lowStockThreshold", e.target.value)}
+                  />
+                  <p className="text-xs text-slate-600 mt-1">Cantidad mínima antes de mostrar alerta</p>
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label>Reorden Automático</Label>
+                    <p className="text-xs text-slate-600">Crear órdenes automáticamente cuando el stock esté bajo</p>
+                  </div>
+                  <Switch
+                    checked={settings.autoReorder}
+                    onCheckedChange={(checked) => handleSettingChange("autoReorder", checked)}
+                  />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Gestión de Usuarios */}
+        <TabsContent value="users" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Users className="w-5 h-5" />
+                Configuración de Usuarios
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <Label htmlFor="maxUsers">Máximo de Usuarios</Label>
+                  <Input
+                    id="maxUsers"
+                    type="number"
+                    value={settings.maxUsers}
+                    onChange={(e) => handleSettingChange("maxUsers", e.target.value)}
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="sessionTimeout">Tiempo de Sesión (minutos)</Label>
+                  <Input
+                    id="sessionTimeout"
+                    type="number"
+                    value={settings.sessionTimeout}
+                    onChange={(e) => handleSettingChange("sessionTimeout", e.target.value)}
+                  />
+                </div>
+              </div>
+
+              <Separator />
+
+              <div>
+                <h3 className="font-semibold text-slate-800 mb-3">Usuarios Activos</h3>
+                <div className="space-y-2">
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center">
+                        <span className="text-sm font-semibold text-green-600">AD</span>
+                      </div>
+                      <div>
+                        <p className="font-medium">Admin Principal</p>
+                        <p className="text-sm text-slate-600">admin@empresa.com</p>
+                      </div>
+                    </div>
+                    <Badge className="bg-green-100 text-green-800 hover:bg-green-100">Administrador</Badge>
+                  </div>
+                  <div className="flex items-center justify-between p-3 border rounded-lg">
+                    <div className="flex items-center gap-3">
+                      <div className="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center">
+                        <span className="text-sm font-semibold text-blue-600">JD</span>
+                      </div>
+                      <div>
+                        <p className="font-medium">Juan Pérez</p>
+                        <p className="text-sm text-slate-600">juan@empresa.com</p>
+                      </div>
+                    </div>
+                    <Badge variant="outline">Operador</Badge>
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Notificaciones */}
+        <TabsContent value="notifications" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Bell className="w-5 h-5" />
+                Configuración de Notificaciones
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Mail className="w-5 h-5 text-slate-600" />
+                    <div>
+                      <Label>Notificaciones por Email</Label>
+                      <p className="text-xs text-slate-600">Recibir alertas por correo electrónico</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.emailNotifications}
+                    onCheckedChange={(checked) => handleSettingChange("emailNotifications", checked)}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Smartphone className="w-5 h-5 text-slate-600" />
+                    <div>
+                      <Label>Notificaciones SMS</Label>
+                      <p className="text-xs text-slate-600">Recibir alertas por mensaje de texto</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.smsNotifications}
+                    onCheckedChange={(checked) => handleSettingChange("smsNotifications", checked)}
+                  />
+                </div>
+
+                <Separator />
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <AlertTriangle className="w-5 h-5 text-red-500" />
+                    <div>
+                      <Label>Alertas de Stock Bajo</Label>
+                      <p className="text-xs text-slate-600">Notificar cuando los productos tengan stock bajo</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.lowStockAlerts}
+                    onCheckedChange={(checked) => handleSettingChange("lowStockAlerts", checked)}
+                  />
+                </div>
+
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <Check className="w-5 h-5 text-green-500" />
+                    <div>
+                      <Label>Actualizaciones de Órdenes</Label>
+                      <p className="text-xs text-slate-600">Notificar cambios en el estado de las órdenes</p>
+                    </div>
+                  </div>
+                  <Switch
+                    checked={settings.orderStatusUpdates}
+                    onCheckedChange={(checked) => handleSettingChange("orderStatusUpdates", checked)}
+                  />
+                </div>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        {/* Backup y Exportación */}
+        <TabsContent value="backup" className="space-y-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Database className="w-5 h-5" />
+                  Backup Automático
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div className="flex items-center justify-between">
+                  <div>
+                    <Label>Backup Automático</Label>
+                    <p className="text-xs text-slate-600">Crear copias de seguridad automáticamente</p>
+                  </div>
+                  <Switch
+                    checked={settings.autoBackup}
+                    onCheckedChange={(checked) => handleSettingChange("autoBackup", checked)}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="backupFrequency">Frecuencia de Backup</Label>
+                  <Select
+                    value={settings.backupFrequency}
+                    onValueChange={(value) => handleSettingChange("backupFrequency", value)}
+                  >
+                    <SelectTrigger>
+                      <SelectValue />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="daily">Diario</SelectItem>
+                      <SelectItem value="weekly">Semanal</SelectItem>
+                      <SelectItem value="monthly">Mensual</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+
+                <div className="pt-4">
+                  <p className="text-sm text-slate-600 mb-2">Último backup: 15/01/2024 - 14:30</p>
+                  <Button variant="outline" className="w-full bg-transparent">
+                    <Database className="w-4 h-4 mr-2" />
+                    Crear Backup Ahora
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-lg flex items-center gap-2">
+                  <Upload className="w-5 h-5" />
+                  Importar/Exportar Datos
+                </CardTitle>
+              </CardHeader>
+              <CardContent className="space-y-4">
+                <div>
+                  <Label>Exportar Datos</Label>
+                  <p className="text-xs text-slate-600 mb-3">Descargar todos los datos en formato Excel</p>
+                  <Button onClick={handleExport} variant="outline" className="w-full bg-transparent">
+                    <Download className="w-4 h-4 mr-2" />
+                    Exportar Datos
+                  </Button>
+                </div>
+
+                <Separator />
+
+                <div>
+                  <Label>Importar Datos</Label>
+                  <p className="text-xs text-slate-600 mb-3">Cargar datos desde archivo Excel</p>
+                  <Button onClick={handleImport} variant="outline" className="w-full bg-transparent">
+                    <Upload className="w-4 h-4 mr-2" />
+                    Importar Datos
+                  </Button>
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </TabsContent>
+
+        {/* Seguridad */}
+        <TabsContent value="security" className="space-y-6">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-lg flex items-center gap-2">
+                <Shield className="w-5 h-5" />
+                Configuración de Seguridad
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-6">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-slate-800">Políticas de Contraseña</h3>
+                  <div className="space-y-2 text-sm">
+                    <div className="flex items-center gap-2">
+                      <Check className="w-4 h-4 text-green-500" />
+                      <span>Mínimo 8 caracteres</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-4 h-4 text-green-500" />
+                      <span>Al menos una mayúscula</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-4 h-4 text-green-500" />
+                      <span>Al menos un número</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                      <Check className="w-4 h-4 text-green-500" />
+                      <span>Al menos un carácter especial</span>
+                    </div>
+                  </div>
+                </div>
+
+                <div className="space-y-4">
+                  <h3 className="font-semibold text-slate-800">Actividad Reciente</h3>
+                  <div className="space-y-2">
+                    <div className="text-sm p-2 bg-slate-50 rounded">
+                      <p className="font-medium">Inicio de sesión exitoso</p>
+                      <p className="text-slate-600">Hoy, 14:30 - IP: 192.168.1.100</p>
+                    </div>
+                    <div className="text-sm p-2 bg-slate-50 rounded">
+                      <p className="font-medium">Cambio de configuración</p>
+                      <p className="text-slate-600">Ayer, 16:45 - Usuario: Admin</p>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <Separator />
+
+              <div className="flex justify-between items-center">
+                <div>
+                  <h3 className="font-semibold text-slate-800">Autenticación de Dos Factores</h3>
+                  <p className="text-sm text-slate-600">Añade una capa extra de seguridad a tu cuenta</p>
+                </div>
+                <Button variant="outline">Configurar 2FA</Button>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
+    </div>
+  )
+}
