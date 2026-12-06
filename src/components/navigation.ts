@@ -11,6 +11,10 @@ import {
   type LucideIcon,
 } from "lucide-react"
 
+import type { components } from "@/api/schema"
+
+export type Permission = components["schemas"]["Permission"]
+
 export interface NavItem {
   to:
     | "/dashboard"
@@ -24,6 +28,8 @@ export interface NavItem {
     | "/configuracion"
   label: string
   icon: LucideIcon
+  /** Permiso que exige la pantalla; de aquí se derivan menú, buscador, enlaces y guardas. */
+  permission: Permission
 }
 
 export interface NavSection {
@@ -33,30 +39,30 @@ export interface NavSection {
 }
 
 export const navSections: NavSection[] = [
-  { items: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard }] },
+  { items: [{ to: "/dashboard", label: "Dashboard", icon: LayoutDashboard, permission: "reports.view" }] },
   {
     title: "Inventario",
     items: [
-      { to: "/productos", label: "Productos", icon: Package },
-      { to: "/ordenes-de-compra", label: "Órdenes de compra", icon: ShoppingCart },
-      { to: "/proveedores", label: "Proveedores", icon: Truck },
+      { to: "/productos", label: "Productos", icon: Package, permission: "catalog.manage" },
+      { to: "/ordenes-de-compra", label: "Órdenes de compra", icon: ShoppingCart, permission: "purchasing.manage" },
+      { to: "/proveedores", label: "Proveedores", icon: Truck, permission: "catalog.manage" },
     ],
   },
   {
     title: "Ventas",
     items: [
-      { to: "/caja", label: "Caja", icon: CreditCard },
-      { to: "/clientes", label: "Clientes", icon: Users },
-      { to: "/calculadora", label: "Calculadora de precios", icon: Calculator },
+      { to: "/caja", label: "Caja", icon: CreditCard, permission: "sales.create" },
+      { to: "/clientes", label: "Clientes", icon: Users, permission: "catalog.manage" },
+      { to: "/calculadora", label: "Calculadora de precios", icon: Calculator, permission: "catalog.manage" },
     ],
   },
   {
     title: "Análisis",
-    items: [{ to: "/reportes", label: "Reportes", icon: BarChart3 }],
+    items: [{ to: "/reportes", label: "Reportes", icon: BarChart3, permission: "reports.view" }],
   },
 ]
 
-export const settingsItem: NavItem = { to: "/configuracion", label: "Configuración", icon: Settings }
+export const settingsItem: NavItem = { to: "/configuracion", label: "Configuración", icon: Settings, permission: "settings.manage" }
 
 /** Sección y nombre de la pantalla para la ruta de navegación de la barra superior. */
 export function findNavItem(pathname: string): { section?: string; item?: NavItem } {
