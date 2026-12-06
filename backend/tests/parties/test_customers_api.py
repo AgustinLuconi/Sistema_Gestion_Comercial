@@ -418,3 +418,15 @@ async def test_hostile_input(api_client: httpx.AsyncClient, world: World) -> Non
     ]:
         r = await api_client.get(URL, params=params, headers=h)  # type: ignore[arg-type]
         assert r.status_code == expected, (params, r.status_code)
+
+
+@pytest.mark.parametrize("token", ["NaN", "Infinity", "1e400", '"NaN"', '"-1"', '"0.001"'])
+async def test_credit_limit_out_of_domain_is_422(
+    api_client: httpx.AsyncClient, world: World, token: str
+) -> None:
+    r = await api_client.post(
+        URL,
+        content=f'{{"name": "X", "credit_limit": {token}}}',
+        headers={**bearer(world.admin), "Content-Type": "application/json"},
+    )
+    assert r.status_code == 422, r.text

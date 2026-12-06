@@ -1,6 +1,6 @@
 """Consultas y escrituras de proveedores y clientes (siempre solo los no borrados)."""
 
-from typing import Any
+from typing import Any, Literal
 from uuid import UUID
 
 from sqlalchemy import Select, or_, select
@@ -13,6 +13,11 @@ from app.modules.parties.models import Customer, SortKey, Supplier
 
 SUPPLIER_TAX_ID_INDEX = "uq_suppliers_tenant_id_tax_id"
 CUSTOMER_DOCUMENT_INDEX = "uq_customers_tenant_id_doc_type_doc_number"
+
+
+# Bloqueo de fila opcional al leer: `share` (FOR SHARE) para que nadie la borre mientras se la
+# referencia; `update` (FOR UPDATE) para borrarla sin que nadie la referencie mientras tanto.
+RowLock = Literal["share", "update"]
 
 
 class DuplicateKey(Exception):
@@ -49,10 +54,11 @@ class SupplierRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def get(self, supplier_id: UUID) -> Supplier | None:
-        return await self.session.scalar(
-            select(Supplier).where(Supplier.id == supplier_id, Supplier.deleted_at.is_(None))
-        )
+    async def get(self, supplier_id: UUID, *, lock: RowLock | None = None) -> Supplier | None:
+        stmt = select(Supplier).where(Supplier.id == supplier_id, Supplier.deleted_at.is_(None))
+        if lock is not None:
+            stmt = stmt.with_for_update(read=lock == "share")
+        return await self.session.scalar(stmt)
 
     async def add(self, supplier: Supplier) -> None:
         self.session.add(supplier)

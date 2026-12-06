@@ -15,6 +15,7 @@ from app.modules.parties.repository import (
     SUPPLIER_TAX_ID_INDEX,
     CustomerRepository,
     DuplicateKey,
+    RowLock,
     SupplierRepository,
 )
 from app.modules.parties.schemas import (
@@ -66,9 +67,16 @@ def normalize_document(
 # --- Proveedores -------------------------------------------------------------------------------
 
 
-async def supplier_exists(uow: UnitOfWork, supplier_id: UUID) -> bool:
-    """Para otros módulos: el proveedor existe y no está borrado."""
-    return await SupplierRepository(uow.session).get(supplier_id) is not None
+async def supplier_exists(
+    uow: UnitOfWork, supplier_id: UUID, *, lock: RowLock | None = None
+) -> bool:
+    """Para otros módulos: el proveedor existe y no está borrado.
+
+    Con `lock`, además bloquea la fila hasta el fin de la transacción: `share` al referenciarlo
+    (así no se borra en el medio) y `update` antes de comprobar que nadie lo referencia y
+    borrarlo (así nadie lo referencia en el medio).
+    """
+    return await SupplierRepository(uow.session).get(supplier_id, lock=lock) is not None
 
 
 async def _get_supplier(repo: SupplierRepository, supplier_id: UUID) -> Supplier:

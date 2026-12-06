@@ -13,6 +13,7 @@ from sqlalchemy import (
     Index,
     Numeric,
     String,
+    UniqueConstraint,
     Uuid,
     func,
     text,
@@ -73,6 +74,8 @@ class Supplier(Base):
     __tablename__ = "suppliers"
     __table_args__ = (
         CheckConstraint(_in("status", Status), name="status"),
+        # Destino de la FK compuesta de `products` (migración 0005_catalog).
+        UniqueConstraint("tenant_id", "id", name="uq_suppliers_tenant_id_id"),
         Index(
             "uq_suppliers_tenant_id_tax_id",
             "tenant_id",

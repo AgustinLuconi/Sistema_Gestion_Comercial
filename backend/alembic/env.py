@@ -8,6 +8,7 @@ from alembic import context
 from app.core import audit as _audit_models  # noqa: F401 (registra audit_log)
 from app.core.config import get_settings
 from app.core.db import Base
+from app.modules.catalog import models as _catalog_models  # noqa: F401 (registra las tablas)
 from app.modules.identity import models as _identity_models  # noqa: F401 (registra las tablas)
 from app.modules.parties import models as _parties_models  # noqa: F401 (registra las tablas)
 

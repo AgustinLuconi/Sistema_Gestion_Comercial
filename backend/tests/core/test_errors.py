@@ -82,3 +82,50 @@ def test_code_must_be_a_stable_identifier(code: str) -> None:
 
 def test_create_app_registers_the_handlers() -> None:
     assert DomainError in create_app().exception_handlers
+
+
+def _validation_app() -> FastAPI:
+    from decimal import Decimal
+
+    from pydantic import BaseModel, Field
+
+    class Body(BaseModel):
+        amount: Decimal = Field(ge=0, allow_inf_nan=False)
+        ratio: float = Field(allow_inf_nan=False)
+
+    app = FastAPI()
+    register_error_handlers(app)
+
+    @app.post("/echo")
+    async def echo(body: Body) -> dict[str, str]:
+        return {"ok": "yes"}
+
+    return app
+
+
+@pytest.mark.parametrize("token", ["NaN", "Infinity", "-Infinity", "1e400"])
+async def test_non_finite_json_number_is_422_not_500(token: str) -> None:
+    """`json.loads` acepta `NaN`/`Infinity` (y `1e400` da `inf`): el 422 que repite esa entrada
+    no debe romper al serializarse como JSON (antes daba 500)."""
+    transport = httpx.ASGITransport(app=_validation_app(), raise_app_exceptions=False)
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(
+            "/echo",
+            content=f'{{"amount": {token}, "ratio": {token}}}',
+            headers={"Content-Type": "application/json"},
+        )
+    assert response.status_code == 422
+    detail = response.json()["detail"]
+    assert [error["loc"] for error in detail] == [["body", "amount"], ["body", "ratio"]]
+    assert all(isinstance(error["input"], str) for error in detail)
+
+
+async def test_validation_errors_keep_fastapi_shape() -> None:
+    transport = httpx.ASGITransport(app=_validation_app())
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post("/echo", json={"amount": "-1", "ratio": 1})
+    assert response.status_code == 422
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "amount"]
+    assert error["type"] == "greater_than_equal"
+    assert error["input"] == "-1"

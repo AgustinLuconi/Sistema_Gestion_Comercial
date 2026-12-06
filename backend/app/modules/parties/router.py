@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, Query, Response, status
 
 from app.core.pagination import Page, PageParams
 from app.core.permissions import Permission
+from app.modules.catalog import service as catalog_service
 from app.modules.identity.deps import Principal, UowDep, require
 from app.modules.parties import service
 from app.modules.parties.models import CustomerCategory, IvaCondition, SortKey, Status
@@ -75,7 +76,8 @@ async def update_supplier(
 async def delete_supplier(
     supplier_id: UUID, _: Annotated[Principal, Manage], uow: UowDep
 ) -> Response:
-    # La Task 5 agrega aquí, antes de borrar, `catalog.service.assert_supplier_unreferenced`.
+    # En la misma transacción: bloquea al proveedor y comprueba que ningún producto lo use.
+    await catalog_service.assert_supplier_unreferenced(uow, supplier_id)
     await service.delete_supplier(uow, supplier_id)
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
