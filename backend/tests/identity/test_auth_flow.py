@@ -270,6 +270,57 @@ async def test_sixth_attempt_is_throttled(
     assert (await login(client, "ana@shop.com")).status_code == 200
 
 
+@pytest.mark.parametrize(
+    "stored_hash",
+    [
+        "",
+        "x",
+        "$2b$12$R9h/cIPz0gi.URNNX3kh2OPST9/PgBkqquzi.Ss7KIUgO2t0jWMUW",
+        # Prefijo Argon2id correcto con el hash en base64 inválido: pwdlib lanza al verificar.
+        PASSWORD_HASH.rsplit("$", 1)[0] + "$!!!!",
+    ],
+    ids=["empty", "garbage", "bcrypt", "invalid-argon2id"],
+)
+async def test_corrupt_stored_hash_fails_like_wrong_password(
+    client: httpx.AsyncClient,
+    admin_db: AsyncSession,
+    caplog: pytest.LogCaptureFixture,
+    stored_hash: str,
+) -> None:
+    tenant = await make_tenant(admin_db, "Almacén Ana", "almacen-ana")
+    await make_member(admin_db, "ana@shop.com", [tenant])
+    broken = await make_member(admin_db, "rota@shop.com", [tenant])
+    await admin_db.execute(update(User).where(User.id == broken).values(password_hash=stored_hash))
+    await admin_db.commit()
+    caplog.set_level(logging.INFO)
+
+    wrong = await login(client, "ana@shop.com", "clave-equivocada")
+    for _ in range(5):
+        response = await login(client, "rota@shop.com")
+        # Mismo 401 que una contraseña errónea: ni 500 ni otra señal de que la cuenta existe.
+        assert response.status_code == wrong.status_code == 401
+        assert response.json() == wrong.json() == {"detail": "invalid_credentials"}
+
+    attempts = (
+        await admin_db.scalars(
+            select(LoginAttempt.succeeded).where(LoginAttempt.email == "rota@shop.com")
+        )
+    ).all()
+    assert attempts == [False] * 5, "cada intento queda registrado como fallo"
+    assert (await login(client, "rota@shop.com")).status_code == 429
+
+    corrupt_logs = [
+        record.getMessage()
+        for record in caplog.records
+        if "auth.corrupt_password_hash" in record.getMessage()
+    ]
+    assert corrupt_logs and all(f"user_id={broken}" in message for message in corrupt_logs)
+    for record in caplog.records:
+        assert "rota@shop.com" not in record.getMessage()
+        if stored_hash:
+            assert stored_hash not in record.getMessage()
+
+
 async def test_multiple_memberships_require_tenant_selection(
     client: httpx.AsyncClient, admin_db: AsyncSession
 ) -> None:
@@ -497,6 +548,42 @@ async def test_logout_revokes_refresh_token(
     # Sin cookie también responde 204: cerrar sesión es idempotente.
     client.cookies.clear()
     assert (await client.post(LOGOUT, headers=CSRF)).status_code == 204
+
+
+async def test_logout_during_refresh_leaves_no_live_token(
+    client: httpx.AsyncClient, admin_db: AsyncSession, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    tenant = await make_tenant(admin_db, "Almacén Ana", "almacen-ana")
+    await make_member(admin_db, "ana@shop.com", [tenant])
+    token = await login_token(client, "ana@shop.com")
+
+    # La rotación se detiene a mitad de camino (fila del token ya leída, hijo aún sin
+    # insertar) y en ese momento llega el logout de otra pestaña con el mismo token.
+    real_active_role = service._active_role
+    rotating = asyncio.Event()
+
+    async def paused(session: AsyncSession, user_id: uuid.UUID, tenant_id: uuid.UUID) -> Role:
+        rotating.set()
+        await asyncio.sleep(0.5)  # da tiempo a que el logout lance su UPDATE
+        return await real_active_role(session, user_id, tenant_id)
+
+    monkeypatch.setattr(service, "_active_role", paused)
+
+    async def logout_mid_rotation() -> httpx.Response:
+        await rotating.wait()
+        return await client.post(LOGOUT, headers={"Cookie": f"refresh_token={token}", **CSRF})
+
+    rotation, logout = await asyncio.gather(refresh(client, token), logout_mid_rotation())
+    monkeypatch.setattr(service, "_active_role", real_active_role)
+
+    assert rotation.status_code == 200
+    assert logout.status_code == 204
+    child = refresh_cookie(rotation).value
+    # Tras el logout no puede quedar ningún token vivo de la familia, tampoco el hijo.
+    assert (await refresh(client, child)).status_code == 401
+    rows = await family_rows(admin_db, token)
+    assert len(rows) == 2
+    assert all(revoked is not None for _, revoked in rows)
 
 
 async def test_login_logs_do_not_contain_password_or_full_email(

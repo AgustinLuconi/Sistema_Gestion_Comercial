@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
+from pwdlib.exceptions import PwdlibError
 from sqlalchemy import func, select, text, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -41,6 +42,7 @@ _USER_AGENT_MAX_LENGTH = 512
 # Hash Argon2id válido de una contraseña aleatoria que nadie conoce. Con un email inexistente
 # se verifica contra él: mismo trabajo y mismo tiempo de respuesta que con uno existente.
 _DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
+_ARGON2ID_PREFIX = "$argon2id$"
 
 
 class AuthError(Exception):
@@ -105,6 +107,27 @@ def mask_email(email: str) -> str:
     return f"{local[0]}***@{domain}"
 
 
+def _check_password(password: str, stored_hash: str | None) -> tuple[bool, bool]:
+    """Devuelve (coincide, hash_corrupto). Siempre hace exactamente una verificación Argon2id.
+
+    Sin usuario, o con un hash guardado que no es Argon2id bien formado, se verifica contra el
+    hash de relleno: mismo tiempo y mismo resultado (fallo) que una contraseña errónea, y nunca
+    llega a `verify_password` un hash que la haga lanzar.
+    """
+    if stored_hash is None:
+        verify_password(password, _DUMMY_PASSWORD_HASH)
+        return False, False
+    if not stored_hash.startswith(_ARGON2ID_PREFIX):
+        verify_password(password, _DUMMY_PASSWORD_HASH)
+        return False, True
+    try:
+        return verify_password(password, stored_hash), False
+    except PwdlibError:
+        # Prefijo correcto pero cuerpo inválido (por ejemplo, truncado).
+        verify_password(password, _DUMMY_PASSWORD_HASH)
+        return False, True
+
+
 async def authenticate(email: str, password: str, *, ip: str) -> User:
     """Verifica credenciales con límite de intentos fallidos por (email normalizado, ip).
 
@@ -135,9 +158,12 @@ async def authenticate(email: str, password: str, *, ip: str) -> User:
         authenticated: User | None = None
         if not throttled:
             user = await session.scalar(select(User).where(func.lower(User.email) == normalized))
-            hashed = user.password_hash if user is not None else _DUMMY_PASSWORD_HASH
             # Argon2 consume CPU: fuera del event loop.
-            matches = await asyncio.to_thread(verify_password, password, hashed)
+            matches, corrupt = await asyncio.to_thread(
+                _check_password, password, user.password_hash if user is not None else None
+            )
+            if corrupt and user is not None:
+                logger.error("auth.corrupt_password_hash user_id=%s", user.id)
             if matches and user is not None and user.is_active:
                 authenticated = user
                 user.last_login_at = now
@@ -276,7 +302,22 @@ async def login(
     return LoginResult(memberships=memberships, session=issued)
 
 
+async def _lock_family(session: AsyncSession, family_id: UUID) -> None:
+    """Serializa rotaciones y revocaciones de una misma familia hasta el fin de la transacción.
+
+    El candado de fila del token no alcanza: una revocación (`UPDATE ... WHERE family_id`) solo
+    ve las filas de su instantánea, así que un hijo insertado por una rotación en curso con otro
+    token de la familia quedaría vivo. Con este candado, la sentencia siguiente arranca después
+    de que la otra transacción confirme y su instantánea ya incluye al hijo.
+    """
+    await session.execute(
+        text("select pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+        {"key": f"family|{family_id}"},
+    )
+
+
 async def _revoke_family(session: AsyncSession, family_id: UUID, now: datetime) -> None:
+    await _lock_family(session, family_id)
     await session.execute(
         update(RefreshToken)
         .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
@@ -288,9 +329,11 @@ async def _revoke_family(session: AsyncSession, family_id: UUID, now: datetime) 
 async def rotate_refresh(refresh_plain: str) -> IssuedSession:
     """Canjea un refresh token por uno nuevo de la misma familia y un access token.
 
-    Atomicidad: la fila del token se bloquea con `SELECT ... FOR UPDATE` dentro de la misma
-    transacción que la marca como rotada e inserta el hijo. Dos peticiones simultáneas con el
-    mismo token se serializan en el candado; la segunda relee la fila ya rotada y no emite nada.
+    Atomicidad: la transacción toma el candado de la familia (`_lock_family`) y luego relee la
+    fila con `SELECT ... FOR UPDATE`; en esa misma transacción la marca como rotada e inserta el
+    hijo. Dos peticiones simultáneas con el mismo token se serializan; la segunda relee la fila
+    ya rotada y no emite nada. Una revocación concurrente de la familia (logout o reuso) también
+    espera el candado, así que no puede dejar vivo al hijo.
 
     Reuso de un token ya rotado: dentro de `refresh_reuse_grace_seconds` (dos pestañas que
     refrescan a la vez) solo se rechaza; fuera de la ventana se revoca toda la familia.
@@ -299,7 +342,7 @@ async def rotate_refresh(refresh_plain: str) -> IssuedSession:
     async with tenant_session() as session:
         owner = (
             await session.execute(
-                select(RefreshToken.user_id, RefreshToken.tenant_id).where(
+                select(RefreshToken.user_id, RefreshToken.tenant_id, RefreshToken.family_id).where(
                     RefreshToken.token_hash == token_hash
                 )
             )
@@ -307,13 +350,15 @@ async def rotate_refresh(refresh_plain: str) -> IssuedSession:
     if owner is None:
         logger.info("auth.refresh_rejected reason=unknown_token")
         raise InvalidRefresh
-    user_id, tenant_id = owner
+    user_id, tenant_id, family_id = owner
 
     grace = timedelta(seconds=get_settings().refresh_reuse_grace_seconds)
     rejection: str | None = None
     rotated: tuple[Role, str] | None = None
     # El contexto de usuario y comercio permite leer la membresía en la misma transacción.
     async with tenant_session(user_id=user_id, tenant_id=tenant_id) as session:
+        # Primero el candado de familia; la lectura siguiente ve todo lo confirmado antes.
+        await _lock_family(session, family_id)
         token = await session.scalar(
             select(RefreshToken).where(RefreshToken.token_hash == token_hash).with_for_update()
         )
@@ -362,16 +407,10 @@ async def rotate_refresh(refresh_plain: str) -> IssuedSession:
 async def revoke_refresh(refresh_plain: str) -> None:
     """Cierra la sesión: revoca toda la familia del token. Un token desconocido no hace nada."""
     token_hash = hash_refresh_token(refresh_plain)
-    family = (
-        select(RefreshToken.family_id)
-        .where(RefreshToken.token_hash == token_hash)
-        .scalar_subquery()
-    )
     async with tenant_session() as session:
-        await session.execute(
-            update(RefreshToken)
-            .where(RefreshToken.family_id == family, RefreshToken.revoked_at.is_(None))
-            .values(revoked_at=utcnow())
-            .execution_options(synchronize_session=False)
+        family_id = await session.scalar(
+            select(RefreshToken.family_id).where(RefreshToken.token_hash == token_hash)
         )
-    logger.info("auth.logout")
+        if family_id is not None:
+            await _revoke_family(session, family_id, utcnow())
+    logger.info("auth.logout family_id=%s", family_id)
