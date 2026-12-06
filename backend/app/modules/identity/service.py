@@ -1,4 +1,5 @@
-"""Autenticación: login con límite de intentos, selección de comercio y sesiones rotativas.
+"""Identidad: login con límite de intentos, selección de comercio, sesiones rotativas y
+gestión de los usuarios de un comercio.
 
 `users`, `refresh_tokens` y `login_attempts` no tienen RLS: se consultan antes de conocer el
 comercio. Las políticas de `memberships` y `tenants` no filtran por estado, así que cada
@@ -15,10 +16,13 @@ from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from uuid import UUID, uuid4
 
+from psycopg.errors import UniqueViolation
 from pwdlib.exceptions import PwdlibError
 from sqlalchemy import func, select, text, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import write_audit
 from app.core.clock import utcnow
 from app.core.config import get_settings
 from app.core.db import tenant_session
@@ -216,10 +220,11 @@ async def _inactive_membership_error(user_id: UUID) -> AuthError:
     return NotAMember()
 
 
-async def _active_role(session: AsyncSession, user_id: UUID, tenant_id: UUID) -> Role:
+async def active_role(session: AsyncSession, user_id: UUID, tenant_id: UUID) -> Role:
     """Rol del usuario en el comercio; exige usuario, membresía y comercio activos.
 
-    La sesión debe tener fijado `user_id` (la política de RLS deja ver sus membresías).
+    La sesión debe tener fijado `user_id` (la política de RLS deja ver sus membresías). La usan
+    el login, la rotación de refresh y `get_principal` en cada petición autenticada.
     """
     row = (
         await session.execute(
@@ -268,7 +273,7 @@ def _issue(*, user_id: UUID, tenant_id: UUID, role: Role, refresh_plain: str) ->
 async def start_session(user: User, tenant_id: UUID, *, user_agent: str | None) -> IssuedSession:
     """Abre una sesión (nueva familia de refresh tokens) en un comercio del usuario."""
     async with tenant_session(user_id=user.id) as session:
-        role = await _active_role(session, user.id, tenant_id)
+        role = await active_role(session, user.id, tenant_id)
         plain, row = _new_refresh_row(
             user_id=user.id,
             tenant_id=tenant_id,
@@ -377,7 +382,7 @@ async def rotate_refresh(refresh_plain: str) -> IssuedSession:
             rejection = "expired"
         else:
             try:
-                role = await _active_role(session, user_id, tenant_id)
+                role = await active_role(session, user_id, tenant_id)
             except AuthError:
                 # Membresía, comercio o usuario ya no activos: la sesión no revive aunque se
                 # reactiven después.
@@ -414,3 +419,213 @@ async def revoke_refresh(refresh_plain: str) -> None:
         if family_id is not None:
             await _revoke_family(session, family_id, utcnow())
     logger.info("auth.logout family_id=%s", family_id)
+
+
+# --- Usuarios del comercio --------------------------------------------------------------------
+#
+# Estas funciones reciben la sesión de la petición (`get_tenant_db`, con el comercio fijado) y
+# no confirman: la transacción la cierra la dependencia, con la auditoría incluida.
+
+_USERS_EMAIL_UNIQUE = "uq_users_lower_email"
+
+
+class UserManagementError(Exception):
+    """Base de los errores de gestión de usuarios (el router los traduce a respuestas HTTP)."""
+
+
+class EmailTaken(UserManagementError):
+    pass
+
+
+class MembershipNotFound(UserManagementError):
+    """No existe o es de otro comercio: no se distingue."""
+
+
+class LastOwner(UserManagementError):
+    pass
+
+
+class OwnerChangeForbidden(UserManagementError):
+    pass
+
+
+@dataclass(frozen=True)
+class TenantMember:
+    membership_id: UUID
+    user_id: UUID
+    email: str
+    role: Role
+    status: str
+
+
+async def _fetch_members(
+    session: AsyncSession, tenant_id: UUID, membership_id: UUID | None = None
+) -> list[TenantMember]:
+    # Filtro explícito por comercio: la política de RLS de `memberships` también deja ver las
+    # membresías propias del usuario en otros comercios.
+    query = (
+        select(Membership.id, Membership.user_id, User.email, Membership.role, Membership.status)
+        .join(User, User.id == Membership.user_id)
+        .where(Membership.tenant_id == tenant_id)
+    )
+    if membership_id is not None:
+        query = query.where(Membership.id == membership_id)
+    rows = await session.execute(query.order_by(User.email, Membership.id))
+    return [
+        TenantMember(membership_id, user_id, email, Role(role), status)
+        for membership_id, user_id, email, role, status in rows
+    ]
+
+
+async def list_tenant_members(session: AsyncSession, tenant_id: UUID) -> list[TenantMember]:
+    """Membresías del comercio (de cualquier estado), ordenadas por email."""
+    return await _fetch_members(session, tenant_id)
+
+
+async def get_profile(session: AsyncSession, *, user_id: UUID, tenant_id: UUID) -> tuple[str, str]:
+    """Email del usuario y nombre del comercio de la membresía (para `GET /me`)."""
+    row = (
+        await session.execute(
+            select(User.email, Tenant.name)
+            .select_from(Membership)
+            .join(User, User.id == Membership.user_id)
+            .join(Tenant, Tenant.id == Membership.tenant_id)
+            .where(Membership.user_id == user_id, Membership.tenant_id == tenant_id)
+        )
+    ).one()
+    return row[0], row[1]
+
+
+def _violates(exc: IntegrityError, constraint: str) -> bool:
+    orig = exc.orig
+    return isinstance(orig, UniqueViolation) and orig.diag.constraint_name == constraint
+
+
+async def create_tenant_user(
+    session: AsyncSession,
+    *,
+    tenant_id: UUID,
+    actor_user_id: UUID,
+    email: str,
+    password: str,
+    role: Role,
+) -> TenantMember:
+    """Crea el usuario y su membresía activa en el comercio, y lo audita (`user.created`).
+
+    El email es único en toda la plataforma (sin distinguir mayúsculas): uno que ya existe, en
+    este o en otro comercio, da `EmailTaken`.
+    """
+    normalized = normalize_email(email)
+    taken = await session.scalar(select(User.id).where(func.lower(User.email) == normalized))
+    if taken is not None:
+        raise EmailTaken
+    # Argon2 consume CPU: fuera del event loop.
+    password_hash = await asyncio.to_thread(hash_password, password)
+    user = User(email=normalized, password_hash=password_hash)
+    session.add(user)
+    try:
+        await session.flush()
+    except IntegrityError as exc:
+        # Alta simultánea con el mismo email: decide el índice único. La transacción queda
+        # abortada y la dependencia la descarta al propagarse el error.
+        if _violates(exc, _USERS_EMAIL_UNIQUE):
+            raise EmailTaken from None
+        raise
+    membership = Membership(tenant_id=tenant_id, user_id=user.id, role=role.value, status=_ACTIVE)
+    session.add(membership)
+    await session.flush()
+    await write_audit(
+        session,
+        tenant_id=tenant_id,
+        actor_user_id=actor_user_id,
+        action="user.created",
+        entity="membership",
+        entity_id=str(membership.id),
+        data={"user_id": str(user.id), "email": normalized, "role": role.value},
+    )
+    logger.info(
+        "users.created membership_id=%s tenant_id=%s email=%s",
+        membership.id,
+        tenant_id,
+        mask_email(normalized),
+    )
+    return TenantMember(membership.id, user.id, normalized, role, _ACTIVE)
+
+
+async def update_membership(
+    session: AsyncSession,
+    *,
+    tenant_id: UUID,
+    actor_user_id: UUID,
+    actor_role: Role,
+    membership_id: UUID,
+    role: Role | None,
+    status: str | None,
+) -> TenantMember:
+    """Cambia rol y/o estado de una membresía del comercio y lo audita (`user.updated`).
+
+    Regla del último dueño, a prueba de concurrencia: antes de leer la membresía se bloquean con
+    `SELECT ... FOR UPDATE` (en orden de id) todas las membresías de dueño activas del comercio.
+    Dos cambios simultáneos en el mismo comercio se serializan ahí: el segundo espera a que el
+    primero confirme y, al despertar, PostgreSQL reevalúa el filtro sobre las filas que el
+    primero modificó, así que solo cuenta los dueños que siguen activos. Como todos toman ese
+    candado primero y en el mismo orden, el candado de la fila destino no puede interbloquearse.
+    """
+    owner = Role.owner.value
+    active_owner_ids = set(
+        (
+            await session.scalars(
+                select(Membership.id)
+                .where(
+                    Membership.tenant_id == tenant_id,
+                    Membership.role == owner,
+                    Membership.status == _ACTIVE,
+                )
+                .order_by(Membership.id)
+                .with_for_update()
+            )
+        ).all()
+    )
+    membership = await session.scalar(
+        select(Membership)
+        .where(Membership.id == membership_id, Membership.tenant_id == tenant_id)
+        .with_for_update()
+    )
+    if membership is None:
+        raise MembershipNotFound
+    if membership.role == owner and actor_role is not Role.owner:
+        raise OwnerChangeForbidden
+
+    new_role = role.value if role is not None else membership.role
+    new_status = status if status is not None else membership.status
+    was_active_owner = membership.role == owner and membership.status == _ACTIVE
+    stays_active_owner = new_role == owner and new_status == _ACTIVE
+    if was_active_owner and not stays_active_owner and not active_owner_ids - {membership.id}:
+        raise LastOwner
+
+    changes: dict[str, dict[str, str]] = {}
+    if new_role != membership.role:
+        changes["role"] = {"old": membership.role, "new": new_role}
+    if new_status != membership.status:
+        changes["status"] = {"old": membership.status, "new": new_status}
+    if changes:
+        membership.role = new_role
+        membership.status = new_status
+        await session.flush()
+        await write_audit(
+            session,
+            tenant_id=tenant_id,
+            actor_user_id=actor_user_id,
+            action="user.updated",
+            entity="membership",
+            entity_id=str(membership.id),
+            data=dict(changes),
+        )
+        logger.info(
+            "users.updated membership_id=%s tenant_id=%s fields=%s",
+            membership.id,
+            tenant_id,
+            ",".join(sorted(changes)),
+        )
+    (member,) = await _fetch_members(session, tenant_id, membership.id)
+    return member

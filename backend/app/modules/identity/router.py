@@ -1,21 +1,33 @@
 from typing import Annotated
+from uuid import UUID
 
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 
 from app.core.config import get_settings
+from app.core.deps import Principal, TenantDB, get_principal, require
+from app.core.permissions import Permission, Role
 from app.modules.identity import service
 from app.modules.identity.schemas import (
     AccessTokenResponse,
+    CreateUserRequest,
     LoginRequest,
     LoginResponse,
     MembershipOut,
+    MeResponse,
+    MeTenant,
+    MeUser,
+    TenantMemberOut,
+    UpdateMembershipRequest,
 )
 
 REFRESH_COOKIE = "refresh_token"
 COOKIE_PATH = "/api/v1/auth"
 CSRF_HEADER_VALUE = "sistema-comercial"
 
-router = APIRouter(prefix="/auth", tags=["auth"])
+# `router` agrupa todo el módulo y es lo que monta `main`.
+router = APIRouter()
+auth_router = APIRouter(prefix="/auth", tags=["auth"])
+users_router = APIRouter(prefix="/users", tags=["users"])
 
 _ERRORS: dict[type[service.AuthError], tuple[int, str]] = {
     service.InvalidCredentials: (status.HTTP_401_UNAUTHORIZED, "invalid_credentials"),
@@ -53,7 +65,7 @@ def _set_refresh_cookie(response: Response, token: str) -> None:
     )
 
 
-@router.post("/login", response_model=LoginResponse)
+@auth_router.post("/login", response_model=LoginResponse)
 async def login(body: LoginRequest, request: Request, response: Response) -> LoginResponse:
     try:
         result = await service.login(
@@ -79,7 +91,7 @@ async def login(body: LoginRequest, request: Request, response: Response) -> Log
     )
 
 
-@router.post(
+@auth_router.post(
     "/refresh",
     response_model=AccessTokenResponse,
     dependencies=[Depends(require_csrf_header)],
@@ -100,7 +112,7 @@ async def refresh(
     return AccessTokenResponse(access_token=issued.access_token, expires_in=issued.expires_in)
 
 
-@router.post(
+@auth_router.post(
     "/logout",
     status_code=status.HTTP_204_NO_CONTENT,
     dependencies=[Depends(require_csrf_header)],
@@ -119,3 +131,89 @@ async def logout(
         httponly=True,
         samesite="strict",
     )
+
+
+@router.get("/me", response_model=MeResponse, tags=["me"])
+async def me(
+    principal: Annotated[Principal, Depends(get_principal)], session: TenantDB
+) -> MeResponse:
+    email, tenant_name = await service.get_profile(
+        session, user_id=principal.user_id, tenant_id=principal.tenant_id
+    )
+    return MeResponse(
+        user=MeUser(id=principal.user_id, email=email),
+        tenant=MeTenant(id=principal.tenant_id, name=tenant_name),
+        role=principal.role,
+        permissions=sorted(principal.permissions),
+    )
+
+
+_USER_ERRORS: dict[type[service.UserManagementError], tuple[int, str]] = {
+    service.EmailTaken: (status.HTTP_409_CONFLICT, "email_taken"),
+    service.MembershipNotFound: (status.HTTP_404_NOT_FOUND, "membership_not_found"),
+    service.LastOwner: (status.HTTP_409_CONFLICT, "last_owner"),
+    service.OwnerChangeForbidden: (status.HTTP_403_FORBIDDEN, "forbidden"),
+}
+
+
+def _user_http_error(exc: service.UserManagementError) -> HTTPException:
+    status_code, detail = _USER_ERRORS[type(exc)]
+    return HTTPException(status_code=status_code, detail=detail)
+
+
+def _member_out(member: service.TenantMember) -> TenantMemberOut:
+    return TenantMemberOut.model_validate(member, from_attributes=True)
+
+
+UserManager = Annotated[Principal, Depends(require(Permission.users_manage))]
+
+
+@users_router.get("", response_model=list[TenantMemberOut])
+async def list_users(principal: UserManager, session: TenantDB) -> list[TenantMemberOut]:
+    members = await service.list_tenant_members(session, principal.tenant_id)
+    return [_member_out(member) for member in members]
+
+
+@users_router.post("", response_model=TenantMemberOut, status_code=status.HTTP_201_CREATED)
+async def create_user(
+    body: CreateUserRequest, principal: UserManager, session: TenantDB
+) -> TenantMemberOut:
+    try:
+        member = await service.create_tenant_user(
+            session,
+            tenant_id=principal.tenant_id,
+            actor_user_id=principal.user_id,
+            email=body.email,
+            password=body.password,
+            role=Role(body.role),
+        )
+    except service.UserManagementError as exc:
+        raise _user_http_error(exc) from None
+    return _member_out(member)
+
+
+@users_router.patch("/{membership_id}", response_model=TenantMemberOut)
+async def update_user(
+    membership_id: UUID,
+    body: UpdateMembershipRequest,
+    principal: UserManager,
+    session: TenantDB,
+) -> TenantMemberOut:
+    try:
+        member = await service.update_membership(
+            session,
+            tenant_id=principal.tenant_id,
+            actor_user_id=principal.user_id,
+            actor_role=principal.role,
+            membership_id=membership_id,
+            role=Role(body.role) if body.role is not None else None,
+            status=body.status,
+        )
+    except service.UserManagementError as exc:
+        raise _user_http_error(exc) from None
+    return _member_out(member)
+
+
+# `include_router` copia las rutas al incluir: va después de declararlas.
+router.include_router(auth_router)
+router.include_router(users_router)

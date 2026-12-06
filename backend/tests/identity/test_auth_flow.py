@@ -498,7 +498,7 @@ async def test_concurrent_refresh_within_grace_does_not_kill_session(
     # atomicidad, ambas peticiones llegan aquí con el token sin rotar y las dos emiten un hijo.
     # Con el candado de fila, la segunda espera en la lectura y la primera sigue sola al
     # agotarse la espera.
-    real_active_role = service._active_role
+    real_active_role = service.active_role
     arrived: list[None] = []
     both_arrived = asyncio.Event()
 
@@ -510,7 +510,7 @@ async def test_concurrent_refresh_within_grace_does_not_kill_session(
             await asyncio.wait_for(both_arrived.wait(), timeout=0.5)
         return await real_active_role(session, user_id, tenant_id)
 
-    monkeypatch.setattr(service, "_active_role", rendezvous)
+    monkeypatch.setattr(service, "active_role", rendezvous)
 
     # Dos pestañas presentan el mismo token a la vez: solo una puede obtener un hijo válido.
     first, second = await asyncio.gather(refresh(client, old), refresh(client, old))
@@ -559,7 +559,7 @@ async def test_logout_during_refresh_leaves_no_live_token(
 
     # La rotación se detiene a mitad de camino (fila del token ya leída, hijo aún sin
     # insertar) y en ese momento llega el logout de otra pestaña con el mismo token.
-    real_active_role = service._active_role
+    real_active_role = service.active_role
     rotating = asyncio.Event()
 
     async def paused(session: AsyncSession, user_id: uuid.UUID, tenant_id: uuid.UUID) -> Role:
@@ -567,14 +567,14 @@ async def test_logout_during_refresh_leaves_no_live_token(
         await asyncio.sleep(0.5)  # da tiempo a que el logout lance su UPDATE
         return await real_active_role(session, user_id, tenant_id)
 
-    monkeypatch.setattr(service, "_active_role", paused)
+    monkeypatch.setattr(service, "active_role", paused)
 
     async def logout_mid_rotation() -> httpx.Response:
         await rotating.wait()
         return await client.post(LOGOUT, headers={"Cookie": f"refresh_token={token}", **CSRF})
 
     rotation, logout = await asyncio.gather(refresh(client, token), logout_mid_rotation())
-    monkeypatch.setattr(service, "_active_role", real_active_role)
+    monkeypatch.setattr(service, "active_role", real_active_role)
 
     assert rotation.status_code == 200
     assert logout.status_code == 204

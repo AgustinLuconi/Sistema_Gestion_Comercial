@@ -3,7 +3,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import Settings, get_settings
 from app.core.logging import configure_logging
-from app.modules.identity.router import router as auth_router
+from app.modules.identity.router import router as identity_router
 
 API_PREFIX = "/api/v1"
 
@@ -26,7 +26,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
-    app.include_router(auth_router, prefix=API_PREFIX)
+    app.include_router(identity_router, prefix=API_PREFIX)
 
     @app.get("/health")
     async def health() -> dict[str, str]:
