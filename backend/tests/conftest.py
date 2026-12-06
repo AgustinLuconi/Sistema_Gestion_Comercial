@@ -5,12 +5,11 @@ from pathlib import Path
 
 import pytest
 from alembic.config import Config
-from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
 from sqlalchemy.pool import NullPool
 
 from alembic import command
-from tests.db_guard import assert_test_database
+from tests.db_guard import assert_test_database, truncate_public_tables
 
 os.environ.setdefault("ENVIRONMENT", "test")
 os.environ.setdefault("COOKIE_SECURE", "false")
@@ -64,17 +63,6 @@ async def clean_db(migrated_db: None) -> None:
     engine = create_async_engine(url, poolclass=NullPool)
     try:
         async with engine.begin() as conn:
-            result = await conn.execute(
-                text(
-                    "select quote_ident(tablename) from pg_tables "
-                    "where schemaname = 'public' and tablename <> 'alembic_version' "
-                    "and tablename not like 'procrastinate\\_%'"
-                )
-            )
-            tables = list(result.scalars())
-            if tables:
-                await conn.execute(
-                    text(f"truncate table {', '.join(tables)} restart identity cascade")
-                )
+            await truncate_public_tables(conn)
     finally:
         await engine.dispose()

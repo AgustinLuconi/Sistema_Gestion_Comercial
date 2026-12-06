@@ -63,6 +63,15 @@ async def test_context_does_not_leak_between_sessions_on_same_connection(rls_pro
             await _insert(session, TENANT_A)
             assert await session.scalar(text("select count(*) from rls_probe")) == 1
             pid_a = await session.scalar(text("select pg_backend_pid()"))
+        async with engine.connect() as conn:
+            # Misma conexion fisica, sin pasar por tenant_session: no debe quedar contexto.
+            assert await conn.scalar(text("select pg_backend_pid()")) == pid_a
+            raw_leak = await conn.scalar(text("select current_setting('app.tenant_id', true)"))
+            raw_user = await conn.scalar(text("select current_setting('app.user_id', true)"))
+            raw_count = await conn.scalar(text("select count(*) from rls_probe"))
+        assert raw_leak in (None, "")
+        assert raw_user in (None, "")
+        assert raw_count == 0
         async with tenant_session(engine=engine) as session:
             pid_b = await session.scalar(text("select pg_backend_pid()"))
             leaked = await session.scalar(text("select current_setting('app.tenant_id', true)"))
