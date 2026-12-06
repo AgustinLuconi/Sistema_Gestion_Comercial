@@ -2,6 +2,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import Settings, get_settings
+from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.modules.identity.router import router as identity_router
 
@@ -26,6 +27,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_headers=["*"],
     )
 
+    register_error_handlers(app)
     app.include_router(identity_router, prefix=API_PREFIX)
 
     @app.get("/health")

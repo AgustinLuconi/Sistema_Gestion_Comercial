@@ -1,0 +1,84 @@
+"""Errores de dominio: código estable en `{"detail": code}` y estado HTTP según la subclase."""
+
+import httpx
+import pytest
+from fastapi import FastAPI
+
+from app.core.errors import (
+    BadRequest,
+    Conflict,
+    DomainError,
+    Invalid,
+    NotFound,
+    register_error_handlers,
+)
+from app.main import create_app
+
+
+class ProductNotFound(NotFound):
+    """Subclase de un módulo: hereda el estado de `NotFound`."""
+
+
+def _app() -> FastAPI:
+    app = FastAPI()
+    register_error_handlers(app)
+    errors: dict[str, DomainError] = {
+        "not-found": NotFound("thing_not_found"),
+        "conflict": Conflict("sku_taken"),
+        "invalid": Invalid("price_below_cost"),
+        "bad-request": BadRequest("hidden_field"),
+        "subclass": ProductNotFound("product_not_found"),
+        "base": DomainError("generic_error"),
+    }
+
+    @app.get("/raise/{kind}")
+    async def raise_error(kind: str) -> None:
+        raise errors[kind]
+
+    return app
+
+
+@pytest.fixture
+async def client() -> httpx.AsyncClient:
+    transport = httpx.ASGITransport(app=_app())
+    return httpx.AsyncClient(transport=transport, base_url="http://test")
+
+
+@pytest.mark.parametrize(
+    ("kind", "status", "code"),
+    [
+        ("not-found", 404, "thing_not_found"),
+        ("conflict", 409, "sku_taken"),
+        ("invalid", 422, "price_below_cost"),
+        ("bad-request", 400, "hidden_field"),
+        ("subclass", 404, "product_not_found"),
+        ("base", 400, "generic_error"),
+    ],
+)
+async def test_domain_errors_map_to_status_and_code(
+    client: httpx.AsyncClient, kind: str, status: int, code: str
+) -> None:
+    async with client:
+        response = await client.get(f"/raise/{kind}")
+
+    assert response.status_code == status
+    assert response.json() == {"detail": code}
+
+
+def test_error_keeps_its_code() -> None:
+    error = Conflict("sku_taken")
+
+    assert error.code == "sku_taken"
+    assert error.status_code == 409
+    assert isinstance(error, DomainError)
+
+
+@pytest.mark.parametrize("code", ["", "Sku taken", "costo 12.50 inválido", "sku-taken", "1abc"])
+def test_code_must_be_a_stable_identifier(code: str) -> None:
+    """El código es un identificador, no un mensaje: así no puede arrastrar valores."""
+    with pytest.raises(ValueError):
+        NotFound(code)
+
+
+def test_create_app_registers_the_handlers() -> None:
+    assert DomainError in create_app().exception_handlers

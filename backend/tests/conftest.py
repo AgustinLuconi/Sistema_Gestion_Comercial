@@ -26,6 +26,9 @@ os.environ.setdefault(
 )
 os.environ.setdefault("JWT_SECRET", "test-secret-only-for-tests-0123456789abcdef")
 
+# Después de fijar el entorno: importa `app.main`, que lee la configuración al cargarse.
+from tests.factories import api_client  # noqa: E402, F401  (fixture compartida)
+
 BACKEND_DIR = Path(__file__).resolve().parent.parent
 
 

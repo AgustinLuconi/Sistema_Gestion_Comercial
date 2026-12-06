@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.db import tenant_session
 from app.core.permissions import Permission, Role, permissions_for
 from app.core.security import InvalidTokenError, decode_access_token
+from app.core.uow import UnitOfWork, unit_of_work
 from app.modules.identity import service
 
 logger = logging.getLogger(__name__)
@@ -124,3 +125,18 @@ async def get_tenant_db(
 
 
 TenantDB = Annotated[AsyncSession, Depends(get_tenant_db, scope="function")]
+
+
+async def get_uow(
+    principal: Annotated[Principal, Depends(get_principal)],
+) -> AsyncIterator[UnitOfWork]:
+    """Unidad de trabajo con el comercio y el usuario del principal (ver `app.core.uow`).
+
+    El service confirma con `uow.commit()`; si no lo hace, o si hay un error, se revierte. Con
+    `UowDep` (alcance `function`) la transacción termina antes de enviar la respuesta.
+    """
+    async with unit_of_work(tenant_id=principal.tenant_id, user_id=principal.user_id) as uow:
+        yield uow
+
+
+UowDep = Annotated[UnitOfWork, Depends(get_uow, scope="function")]

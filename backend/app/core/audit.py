@@ -6,7 +6,10 @@ los permisos de la tabla están en la migración `0001_identity`.
 """
 
 import uuid
-from datetime import datetime
+from collections.abc import Iterable, Mapping
+from datetime import date, datetime
+from decimal import Decimal
+from enum import Enum
 from typing import Any
 from uuid import UUID
 
@@ -36,6 +39,34 @@ class AuditLog(Base):
     created_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), nullable=False, server_default=func.now()
     )
+
+
+def _json_value(value: Any) -> Any:
+    """Valor apto para JSONB. `Decimal` va como texto para no perder escala ni precisión."""
+    if isinstance(value, Enum):
+        value = value.value
+    if isinstance(value, Decimal | UUID):
+        return str(value)
+    if isinstance(value, datetime | date):
+        return value.isoformat()
+    return value
+
+
+def changed_fields(
+    old: Mapping[str, Any], new: Mapping[str, Any], fields: Iterable[str]
+) -> dict[str, dict[str, Any]]:
+    """Diff para `write_audit(data=...)`: `{"campo": {"old": ..., "new": ...}}` de lo que cambió.
+
+    Solo mira `fields` (así un dato que no debe ir al registro no entra por accidente). Cada
+    campo tiene que estar en los dos mapeos: un nombre mal escrito da `KeyError` en vez de
+    pasar como "sin cambios". Los `Decimal` se comparan por valor (`30` == `30.0000`).
+    """
+    diff: dict[str, dict[str, Any]] = {}
+    for field in fields:
+        before, after = old[field], new[field]
+        if before != after:
+            diff[field] = {"old": _json_value(before), "new": _json_value(after)}
+    return diff
 
 
 async def write_audit(
