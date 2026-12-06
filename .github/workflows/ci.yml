@@ -1,0 +1,99 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  backend:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: backend
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          # Valor de prueba: la base solo existe dentro del job.
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      # conftest.py usa 5440 por defecto (el puerto local de Compose); en CI el servicio escucha en 5432.
+      ENVIRONMENT: test
+      COOKIE_SECURE: "false"
+      DATABASE_URL: postgresql+psycopg://sc_app:sc_app_dev@localhost:5432/sistema_comercial_test
+      DATABASE_OWNER_URL: postgresql+psycopg://sc_owner:sc_owner_dev@localhost:5432/sistema_comercial_test
+      DATABASE_ADMIN_URL: postgresql+psycopg://sc_admin:sc_admin_dev@localhost:5432/sistema_comercial_test
+      JWT_SECRET: ci-only-fake-jwt-secret-0123456789abcdef
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crear roles y bases (igual que docker/db/init/01-roles.sql)
+        working-directory: .
+        env:
+          PGPASSWORD: ci-only-not-a-secret
+        run: psql -h localhost -p 5432 -U postgres -v ON_ERROR_STOP=1 -f docker/db/init/01-roles.sql
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Instalar dependencias
+        run: uv sync --frozen
+
+      - name: ruff check
+        run: uv run ruff check .
+
+      - name: ruff format
+        run: uv run ruff format --check .
+
+      - name: mypy
+        run: uv run mypy app
+
+      - name: pytest
+        run: uv run pytest
+
+      - name: El contrato OpenAPI versionado está al día
+        run: |
+          uv run python scripts/export_openapi.py
+          git diff --exit-code -- openapi.json
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # La versión de pnpm sale de `packageManager` en package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Instalar dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Los tipos de la API generados están al día
+        run: |
+          pnpm gen:api
+          git diff --exit-code -- src/api/schema.d.ts
+
+      - name: Tests
+        run: pnpm test
+
+      - name: Build
+        run: pnpm build

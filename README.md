@@ -2,7 +2,7 @@
 
 Sistema integral de gestión comercial para Argentina. Hoy es un frontend React con nueve pantallas que funcionan con datos de ejemplo. El objetivo es convertirlo en un producto **multi-comercio** con facturación electrónica de ARCA (ex AFIP) y cobros con Mercado Pago.
 
-> **Estado:** frontend funcional con datos de ejemplo. El backend está en etapa de diseño y planificación (ver [Documentación](#documentación)).
+> **Estado:** el backend de la etapa 0 está hecho (multi-comercio con aislamiento por Row-Level Security, usuarios, roles, login y CLI del operador) y el frontend tiene login con pantallas protegidas por permisos. El resto de las pantallas todavía usa datos de ejemplo hasta su etapa. Para trabajar en el proyecto, ver la [guía de desarrollo](docs/dev-setup.md).
 
 ## Pantallas
 
@@ -31,7 +31,7 @@ La interfaz incluye tema claro/oscuro y barra lateral de navegación.
 
 ## Puesta en marcha
 
-Requisitos: Node.js y [pnpm](https://pnpm.io/).
+Requisitos: Node.js y [pnpm](https://pnpm.io/). Para levantar también el backend (base, API, worker) seguí la [guía de desarrollo](docs/dev-setup.md); el login necesita la API en el puerto 8100.
 
 ```bash
 pnpm install
@@ -71,14 +71,13 @@ spikes/arca/       # Prueba descartable de facturación con ARCA
 
 ## Hoja de ruta
 
-0. **Frontend** con datos de ejemplo (hecho).
-1. **Etapa 0:** fundaciones del backend (multi-comercio, usuarios, roles, login).
-2. **Etapa 1:** catálogo, stock, proveedores y clientes conectados al backend.
-3. **Etapa 2:** ventas y caja (con ticket interno no fiscal).
-4. **Etapa 3:** compras, reportes, calculadora y configuración.
-5. **Etapa 4:** endurecimiento (copias de seguridad, monitoreo, auditoría).
-6. **Etapa 5:** facturación electrónica con ARCA, empezando por la prueba en homologación.
-7. **Etapa 6:** cobros con Mercado Pago.
+0. **Fundaciones** (hecho): backend multi-comercio (FastAPI, PostgreSQL con RLS), usuarios, roles, login, CLI del operador, CI, y frontend con login y pantallas protegidas por permisos. Ver [guía de desarrollo](docs/dev-setup.md).
+1. **Catálogo y terceros:** productos, stock, proveedores y clientes conectados al backend.
+2. **Ventas y Caja** (con ticket interno no fiscal).
+3. **Compras, reportes, calculadora y configuración.**
+4. **Endurecimiento:** copias de seguridad, monitoreo, auditoría.
+5. **Facturación electrónica con ARCA**, empezando por la prueba en homologación.
+6. **Cobros con Mercado Pago.**
 
 ARCA y Mercado Pago van al final de todo (decisión del 2026-12-05).
 
