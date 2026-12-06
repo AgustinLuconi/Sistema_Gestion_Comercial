@@ -5,6 +5,7 @@ from app.core.config import Settings, get_settings
 from app.core.errors import register_error_handlers
 from app.core.logging import configure_logging
 from app.modules.identity.router import router as identity_router
+from app.modules.parties.router import router as parties_router
 
 API_PREFIX = "/api/v1"
 
@@ -29,6 +30,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     register_error_handlers(app)
     app.include_router(identity_router, prefix=API_PREFIX)
+    app.include_router(parties_router, prefix=API_PREFIX)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

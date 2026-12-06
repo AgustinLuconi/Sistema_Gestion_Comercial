@@ -42,9 +42,11 @@ async def test_defaults(client: httpx.AsyncClient) -> None:
 
 async def test_accepts_limits(client: httpx.AsyncClient) -> None:
     async with client:
+        top = await client.get("/items", params={"page": 1_000_000})
         small = await client.get("/items", params={"page": 3, "page_size": 1})
         large = await client.get("/items", params={"page": 2, "page_size": 200})
 
+    assert top.json()["offset"] == 999_999 * 50
     assert small.json() == {"page": 3, "page_size": 1, "offset": 2}
     assert large.json() == {"page": 2, "page_size": 200, "offset": 200}
 
@@ -56,6 +58,8 @@ async def test_accepts_limits(client: httpx.AsyncClient) -> None:
         {"page_size": 201},
         {"page_size": 100000},
         {"page": 0},
+        {"page": 1_000_001},
+        {"page": 10**17},
         {"page": -1},
         {"page": "abc"},
     ],
@@ -67,7 +71,7 @@ async def test_out_of_range_gives_422(client: httpx.AsyncClient, query: dict[str
     assert response.status_code == 422
 
 
-@pytest.mark.parametrize(("page", "page_size"), [(0, 50), (1, 0), (1, 201)])
+@pytest.mark.parametrize(("page", "page_size"), [(0, 50), (1_000_001, 50), (1, 0), (1, 201)])
 def test_direct_construction_is_validated(page: int, page_size: int) -> None:
     with pytest.raises(ValueError):
         PageParams(page=page, page_size=page_size)

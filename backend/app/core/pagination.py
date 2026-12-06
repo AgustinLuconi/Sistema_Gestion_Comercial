@@ -21,19 +21,21 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 DEFAULT_PAGE_SIZE = 50
 MAX_PAGE_SIZE = 200
+# Cota de `page`: `(page - 1) * page_size` debe caber en un bigint (sin ella, 10**17 da 500).
+MAX_PAGE = 1_000_000
 
 
 @dataclass(frozen=True)
 class PageParams:
-    """Página pedida: `page` ≥ 1 y `1 ≤ page_size ≤ 200` (50 por defecto)."""
+    """Página pedida: `1 ≤ page ≤ 1 000 000` y `1 ≤ page_size ≤ 200` (50 por defecto)."""
 
-    page: Annotated[int, Query(ge=1)] = 1
+    page: Annotated[int, Query(ge=1, le=MAX_PAGE)] = 1
     page_size: Annotated[int, Query(ge=1, le=MAX_PAGE_SIZE)] = DEFAULT_PAGE_SIZE
 
     def __post_init__(self) -> None:
         # FastAPI ya valida la query; esto cubre la construcción directa (services, tests).
-        if self.page < 1:
-            raise ValueError("page debe ser >= 1")
+        if not 1 <= self.page <= MAX_PAGE:
+            raise ValueError(f"page debe estar entre 1 y {MAX_PAGE}")
         if not 1 <= self.page_size <= MAX_PAGE_SIZE:
             raise ValueError(f"page_size debe estar entre 1 y {MAX_PAGE_SIZE}")
 
