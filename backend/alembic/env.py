@@ -7,14 +7,22 @@ from sqlalchemy.ext.asyncio import create_async_engine
 from alembic import context
 from app.core.config import get_settings
 from app.core.db import Base
+from app.modules.identity import models as _identity_models  # noqa: F401 (registra las tablas)
 
 target_metadata = Base.metadata
+
+
+def _include_name(name: str | None, type_: str, parent_names: object) -> bool:
+    # Con `version_table_schema="public"` el autogenerate no reconoce su propia tabla de
+    # versiones y propone borrarla: se la excluye de la comparación.
+    return not (type_ == "table" and name == "alembic_version")
 
 
 def _configure(**kwargs: object) -> None:
     context.configure(
         target_metadata=target_metadata,
         compare_type=True,
+        include_name=_include_name,
         version_table_schema="public",
         **kwargs,  # type: ignore[arg-type]
     )

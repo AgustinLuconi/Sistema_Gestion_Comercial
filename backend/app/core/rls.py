@@ -4,7 +4,12 @@ from alembic import op
 
 _IDENTIFIER = re.compile(r"^[a-z_][a-z0-9_]*$")
 
-TENANT_CONDITION = "tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid"
+# Comercio y usuario del contexto de la transacción; NULL si no están fijados, de modo que
+# cualquier comparación contra ellos es falsa y la política no deja ver filas.
+CURRENT_TENANT_ID = "NULLIF(current_setting('app.tenant_id', true), '')::uuid"
+CURRENT_USER_ID = "NULLIF(current_setting('app.user_id', true), '')::uuid"
+
+TENANT_CONDITION = f"tenant_id = {CURRENT_TENANT_ID}"
 
 
 def tenant_rls_sql(table: str) -> list[str]:
