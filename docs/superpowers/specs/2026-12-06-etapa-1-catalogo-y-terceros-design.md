@@ -115,6 +115,10 @@ Todas las tablas llevan `tenant_id`, `ENABLE` y `FORCE ROW LEVEL SECURITY` con l
 - Categorías de producto en tabla propia; categorías de cliente y de proveedor como valores simples validados.
 - Paginación por página y tamaño (no por cursor); búsqueda con `ILIKE`, sin índices de texto hasta que haga falta.
 - Ganancias, IIBB y "otros" se guardan como porcentajes opcionales por producto, aunque no sean costos por producto en sentido estricto.
+- **Documento del cliente:** tipo y número son opcionales (un consumidor final puede no tener). Si hay número, es único por comercio entre los clientes no borrados (409 si se repite). El dígito verificador se valida solo para CUIT y CUIL; para DNI solo el formato. Un cliente "responsable inscripto" exige CUIT.
+- **Borrados con referencias:** no se puede borrar un proveedor que tenga productos no borrados (409; primero se reasignan o se borran). Un producto con stock se puede desactivar o borrar (lógico); su historial queda. "Con productos activos", para una categoría, significa productos no borrados, cualquiera sea su estado. No se registran movimientos sobre productos inactivos o borrados.
+- **Movimiento `initial`:** solo se acepta mientras el producto no tenga ningún movimiento; después, únicamente ajustes. Con el producto ya movido, un segundo `initial` devuelve 409.
+- **Condiciones de pago:** texto corto con longitud máxima (por ejemplo "Contado", "30 días"), sin lista cerrada, hasta que existan cuentas corrientes (etapa 2).
 
 ## 12. Queda a cargo de quien construye
 
