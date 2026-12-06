@@ -88,3 +88,25 @@ export function formatLongDate(value: string | Date = new Date()): string {
   const text = d.toLocaleDateString(LOCALE, { weekday: "long", day: "numeric", month: "long" })
   return text.charAt(0).toUpperCase() + text.slice(1)
 }
+
+const BUSINESS_TIME_ZONE = "America/Argentina/Buenos_Aires"
+const businessParts = new Intl.DateTimeFormat(LOCALE, {
+  timeZone: BUSINESS_TIME_ZONE,
+  year: "numeric",
+  month: "numeric",
+  day: "numeric",
+  hour: "2-digit",
+  minute: "2-digit",
+  hourCycle: "h23",
+})
+
+/**
+ * "10 mar 2026, 23:30" en la zona del comercio (America/Argentina/Buenos_Aires), sin depender de la zona
+ * del navegador. Para marcas de tiempo del servidor (`timestamptz`). Devuelve el texto original si no es una fecha.
+ */
+export function formatBusinessDateTime(value: string | Date): string {
+  const d = value instanceof Date ? value : new Date(value)
+  if (Number.isNaN(d.getTime())) return typeof value === "string" ? value : ""
+  const parts = Object.fromEntries(businessParts.formatToParts(d).map((p) => [p.type, p.value]))
+  return `${Number(parts.day)} ${MONTHS[Number(parts.month) - 1]} ${parts.year}, ${parts.hour}:${parts.minute}`
+}

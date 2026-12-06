@@ -1,148 +1,146 @@
 import type React from "react"
+import { useState } from "react"
+import { Calculator, DollarSign, Package, Percent, Settings2 } from "lucide-react"
 
-import { useState, useEffect } from "react"
+import { apiErrorCode, apiErrorMessage } from "@/api/errors"
+import { $api } from "@/api/query"
+import { NativeSelect } from "@/components/native-select"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
-import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Badge } from "@/components/ui/badge"
 import { Separator } from "@/components/ui/separator"
-import { Calculator, Package, DollarSign, Percent } from "lucide-react"
-import { formatCurrency, formatPercent } from "@/lib/format"
+import { Textarea } from "@/components/ui/textarea"
+import { useCategories, useSuppliers } from "@/hooks/use-catalog-lookups"
+import { formatMoneyText, formatQuantityText } from "@/lib/decimal-format"
+import { CategoryDialog } from "./category-dialog"
+import {
+  buildChanges,
+  buildCreate,
+  toForm,
+  previewPrice,
+  validate,
+  type FieldErrors,
+  type FormData,
+  type PercentField,
+} from "./product-form"
+import { MAX, type Product } from "./product-options"
 
-const categories = ["Computadoras", "Monitores", "Periféricos", "Impresoras", "Accesorios"]
-const suppliers = ["Dell Technologies", "Samsung Electronics", "Logitech International", "Corsair Gaming", "Canon Inc."]
+type CategoryOption = { id: string; name: string }
 
 interface ProductModalProps {
-  product?: any
+  /** `null` para un alta; el producto a editar en otro caso. */
+  product: Product | null
   isOpen: boolean
   onClose: () => void
+  /** Se llama tras guardar con éxito (la pantalla invalida la lista). */
+  onSaved: () => void
+  /** El producto ya no existe: la pantalla refresca la lista. */
+  onStale: () => void
 }
 
-export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
-  const [formData, setFormData] = useState({
-    name: "",
-    sku: "",
-    category: "",
-    supplier: "",
-    description: "",
-    costPrice: "",
-    stock: "",
-    minStock: "",
-    maxStock: "",
-    status: "active",
-  })
+const PERCENT_INPUTS: { field: PercentField; label: string; placeholder: string }[] = [
+  { field: "iva_pct", label: "IVA (%)", placeholder: "21" },
+  { field: "ganancias_pct", label: "Ganancias (%)", placeholder: "0" },
+  { field: "iibb_pct", label: "IIBB (%)", placeholder: "0" },
+  { field: "otros_pct", label: "Otros (%)", placeholder: "0" },
+]
 
-  const [taxData, setTaxData] = useState({
-    iva: "21",
-    ganancias: "0",
-    iibb: "0",
-    otros: "0",
-    markup: "35",
-  })
+export function ProductModal({ product, isOpen, onClose, onSaved, onStale }: ProductModalProps) {
+  const [form, setForm] = useState<FormData>(() => toForm(product))
+  const [fieldErrors, setFieldErrors] = useState<FieldErrors>({})
+  const [serverError, setServerError] = useState<string | null>(null)
+  const [categoriesOpen, setCategoriesOpen] = useState(false)
+  // Categoría recién creada: queda en el selector aunque la lista todavía no se haya refrescado.
+  const [createdCategory, setCreatedCategory] = useState<CategoryOption | null>(null)
 
-  const [calculations, setCalculations] = useState({
-    totalTaxes: 0,
-    salePrice: 0,
-    profit: 0,
-    profitMargin: 0,
-  })
+  const categories = useCategories()
+  const suppliers = useSuppliers()
+  const create = $api.useMutation("post", "/api/v1/products")
+  const update = $api.useMutation("patch", "/api/v1/products/{product_id}")
+  const saving = create.isPending || update.isPending
+  const isCreate = product === null
 
-  useEffect(() => {
-    if (product) {
-      setFormData({
-        name: product.name || "",
-        sku: product.sku || "",
-        category: product.category || "",
-        supplier: product.supplier || "",
-        description: product.description || "",
-        costPrice: product.costPrice?.toString() || "",
-        stock: product.stock?.toString() || "",
-        minStock: product.minStock?.toString() || "",
-        maxStock: product.maxStock?.toString() || "",
-        status: product.status || "active",
-      })
-    } else {
-      setFormData({
-        name: "",
-        sku: "",
-        category: "",
-        supplier: "",
-        description: "",
-        costPrice: "",
-        stock: "",
-        minStock: "",
-        maxStock: "",
-        status: "active",
-      })
-    }
-  }, [product])
+  const categoryOptions: CategoryOption[] = [...(categories.data?.items ?? [])]
+  if (createdCategory && !categoryOptions.some((c) => c.id === createdCategory.id)) categoryOptions.push(createdCategory)
 
-  useEffect(() => {
-    const costPrice = Number.parseFloat(formData.costPrice) || 0
-    const iva = Number.parseFloat(taxData.iva) || 0
-    const ganancias = Number.parseFloat(taxData.ganancias) || 0
-    const iibb = Number.parseFloat(taxData.iibb) || 0
-    const otros = Number.parseFloat(taxData.otros) || 0
-    const markup = Number.parseFloat(taxData.markup) || 0
-
-    const totalTaxes = iva + ganancias + iibb + otros
-    const taxAmount = (costPrice * totalTaxes) / 100
-    const costWithTaxes = costPrice + taxAmount
-    const salePrice = costWithTaxes * (1 + markup / 100)
-    const profit = salePrice - costPrice
-    const profitMargin = costPrice > 0 ? (profit / salePrice) * 100 : 0
-
-    setCalculations({
-      totalTaxes,
-      salePrice,
-      profit,
-      profitMargin,
-    })
-  }, [formData.costPrice, taxData])
-
-  const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+  const set = <K extends keyof FormData>(field: K, value: FormData[K]) => {
+    setForm((prev) => ({ ...prev, [field]: value }))
+    setFieldErrors((prev) => (field in prev ? { ...prev, [field]: undefined } : prev))
   }
 
-  const handleTaxChange = (field: string, value: string) => {
-    setTaxData((prev) => ({ ...prev, [field]: value }))
-  }
+  const preview = previewPrice(form)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log("Guardando producto:", { ...formData, ...taxData, ...calculations })
-    onClose()
+    if (saving) return
+    setServerError(null)
+    const errors = validate(form, isCreate)
+    setFieldErrors(errors)
+    if (Object.keys(errors).length > 0) return
+
+    const callbacks = {
+      onSuccess: () => {
+        onSaved()
+        onClose()
+      },
+      onError: (error: unknown) => {
+        const code = apiErrorCode(error)
+        const message = apiErrorMessage(code)
+        if (code === "sku_taken") setFieldErrors((prev) => ({ ...prev, sku: message }))
+        else if (code === "invalid_stock_range") setFieldErrors((prev) => ({ ...prev, min_stock: message }))
+        else setServerError(message)
+        if (code === "product_not_found") onStale()
+      },
+    }
+    if (!product) {
+      create.mutate({ body: buildCreate(form) }, callbacks)
+      return
+    }
+    const changes = buildChanges(product, form)
+    if (Object.keys(changes).length === 0) {
+      onClose()
+      return
+    }
+    update.mutate({ params: { path: { product_id: product.id } }, body: changes }, callbacks)
   }
 
-  const generateSKU = () => {
-    const prefix = formData.category.substring(0, 3).toUpperCase()
-    const random = Math.floor(Math.random() * 1000)
-      .toString()
-      .padStart(3, "0")
-    const sku = `${prefix}-${random}`
-    handleInputChange("sku", sku)
-  }
+  const fieldProps = (field: keyof FieldErrors) => ({
+    "aria-invalid": fieldErrors[field] ? (true as const) : undefined,
+    "aria-describedby": fieldErrors[field] ? `${field}-error` : undefined,
+  })
+  const errorText = (field: keyof FieldErrors) =>
+    fieldErrors[field] ? (
+      <p id={`${field}-error`} className="mt-1 text-sm text-destructive">
+        {fieldErrors[field]}
+      </p>
+    ) : null
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogContent className="max-w-4xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-foreground">
             {product ? "Editar producto" : "Nuevo producto"}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Nombre, SKU, categoría y costo son obligatorios.
+          </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+          {serverError && (
+            <div role="alert" className="rounded-lg border border-destructive/50 p-3 text-sm text-destructive">
+              {serverError}
+            </div>
+          )}
+
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            {/* Información básica */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-foreground">
-                  <Package className="w-5 h-5" />
+                  <Package aria-hidden className="w-5 h-5" />
                   Información básica
                 </CardTitle>
               </CardHeader>
@@ -153,66 +151,80 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                   </Label>
                   <Input
                     id="name"
-                    value={formData.name}
-                    onChange={(e) => handleInputChange("name", e.target.value)}
-                    placeholder="Ej: Laptop Dell XPS 13"
-                    required
+                    value={form.name}
+                    onChange={(e) => set("name", e.target.value)}
+                    maxLength={MAX.name}
+                    aria-required="true"
+                    {...fieldProps("name")}
                   />
+                  {errorText("name")}
                 </div>
 
                 <div>
                   <Label htmlFor="sku" className="text-foreground">
                     SKU *
                   </Label>
-                  <div className="flex gap-2">
-                    <Input
-                      id="sku"
-                      value={formData.sku}
-                      onChange={(e) => handleInputChange("sku", e.target.value)}
-                      placeholder="Ej: DELL-XPS13-001"
-                      required
-                    />
-                    <Button type="button" variant="outline" onClick={generateSKU}>
-                      Generar
-                    </Button>
-                  </div>
+                  <Input
+                    id="sku"
+                    value={form.sku}
+                    onChange={(e) => set("sku", e.target.value)}
+                    maxLength={MAX.sku}
+                    aria-required="true"
+                    {...fieldProps("sku")}
+                  />
+                  {errorText("sku")}
                 </div>
 
-                <div className="grid grid-cols-2 gap-4">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <Label htmlFor="category" className="text-foreground">
                       Categoría *
                     </Label>
-                    <Select value={formData.category} onValueChange={(value) => handleInputChange("category", value)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Seleccionar categoría" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {categories.map((category) => (
-                          <SelectItem key={category} value={category}>
-                            {category}
-                          </SelectItem>
+                    <div className="flex gap-2">
+                      <NativeSelect
+                        id="category"
+                        value={form.category_id}
+                        onChange={(e) => set("category_id", e.target.value)}
+                        aria-required="true"
+                        {...fieldProps("category_id")}
+                      >
+                        <option value="">Seleccionar categoría</option>
+                        {categoryOptions.map((c) => (
+                          <option key={c.id} value={c.id}>
+                            {c.name}
+                          </option>
                         ))}
-                      </SelectContent>
-                    </Select>
+                      </NativeSelect>
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="icon"
+                        aria-label="Administrar categorías"
+                        title="Administrar categorías"
+                        onClick={() => setCategoriesOpen(true)}
+                      >
+                        <Settings2 aria-hidden className="w-4 h-4" />
+                      </Button>
+                    </div>
+                    {errorText("category_id")}
                   </div>
 
                   <div>
                     <Label htmlFor="supplier" className="text-foreground">
-                      Proveedor *
+                      Proveedor
                     </Label>
-                    <Select value={formData.supplier} onValueChange={(value) => handleInputChange("supplier", value)}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Seleccionar proveedor" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        {suppliers.map((supplier) => (
-                          <SelectItem key={supplier} value={supplier}>
-                            {supplier}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
+                    <NativeSelect
+                      id="supplier"
+                      value={form.supplier_id}
+                      onChange={(e) => set("supplier_id", e.target.value)}
+                    >
+                      <option value="">Sin proveedor</option>
+                      {(suppliers.data?.items ?? []).map((s) => (
+                        <option key={s.id} value={s.id}>
+                          {s.name}
+                        </option>
+                      ))}
+                    </NativeSelect>
                   </div>
                 </div>
 
@@ -222,8 +234,9 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                   </Label>
                   <Textarea
                     id="description"
-                    value={formData.description}
-                    onChange={(e) => handleInputChange("description", e.target.value)}
+                    value={form.description}
+                    onChange={(e) => set("description", e.target.value)}
+                    maxLength={MAX.description}
                     placeholder="Descripción detallada del producto..."
                     rows={3}
                   />
@@ -233,233 +246,190 @@ export function ProductModal({ product, isOpen, onClose }: ProductModalProps) {
                   <Label htmlFor="status" className="text-foreground">
                     Estado
                   </Label>
-                  <Select value={formData.status} onValueChange={(value) => handleInputChange("status", value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="active">Activo</SelectItem>
-                      <SelectItem value="inactive">Inactivo</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <NativeSelect
+                    id="status"
+                    value={form.status}
+                    onChange={(e) => set("status", e.target.value as FormData["status"])}
+                  >
+                    <option value="active">Activo</option>
+                    <option value="inactive">Inactivo</option>
+                  </NativeSelect>
                 </div>
               </CardContent>
             </Card>
 
-            {/* Precios e Impuestos */}
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2 text-foreground">
-                  <Calculator className="w-5 h-5" />
+                  <Calculator aria-hidden className="w-5 h-5" />
                   Precios e impuestos
                 </CardTitle>
               </CardHeader>
               <CardContent className="space-y-4">
                 <div>
-                  <Label htmlFor="costPrice" className="text-foreground">
+                  <Label htmlFor="cost" className="text-foreground">
                     Precio de costo *
                   </Label>
                   <div className="relative">
-                    <DollarSign className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                    <DollarSign aria-hidden className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                     <Input
-                      id="costPrice"
-                      type="number"
-                      value={formData.costPrice}
-                      onChange={(e) => handleInputChange("costPrice", e.target.value)}
+                      id="cost"
+                      inputMode="decimal"
+                      value={form.cost}
+                      onChange={(e) => set("cost", e.target.value)}
                       placeholder="0.00"
                       className="pl-10"
-                      required
+                      aria-required="true"
+                      {...fieldProps("cost")}
                     />
                   </div>
+                  {errorText("cost")}
                 </div>
 
                 <Separator />
 
                 <div className="space-y-3">
                   <h4 className="font-medium text-foreground flex items-center gap-2">
-                    <Percent className="w-4 h-4" />
+                    <Percent aria-hidden className="w-4 h-4" />
                     Impuestos
                   </h4>
-
                   <div className="grid grid-cols-2 gap-3">
-                    <div>
-                      <Label htmlFor="iva" className="text-sm text-foreground">
-                        IVA (%)
-                      </Label>
-                      <Input
-                        id="iva"
-                        type="number"
-                        value={taxData.iva}
-                        onChange={(e) => handleTaxChange("iva", e.target.value)}
-                        placeholder="21"
-                        step="0.01"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="ganancias" className="text-sm text-foreground">
-                        Ganancias (%)
-                      </Label>
-                      <Input
-                        id="ganancias"
-                        type="number"
-                        value={taxData.ganancias}
-                        onChange={(e) => handleTaxChange("ganancias", e.target.value)}
-                        placeholder="0"
-                        step="0.01"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="iibb" className="text-sm text-foreground">
-                        IIBB (%)
-                      </Label>
-                      <Input
-                        id="iibb"
-                        type="number"
-                        value={taxData.iibb}
-                        onChange={(e) => handleTaxChange("iibb", e.target.value)}
-                        placeholder="0"
-                        step="0.01"
-                      />
-                    </div>
-                    <div>
-                      <Label htmlFor="otros" className="text-sm text-foreground">
-                        Otros (%)
-                      </Label>
-                      <Input
-                        id="otros"
-                        type="number"
-                        value={taxData.otros}
-                        onChange={(e) => handleTaxChange("otros", e.target.value)}
-                        placeholder="0"
-                        step="0.01"
-                      />
-                    </div>
+                    {PERCENT_INPUTS.map(({ field, label, placeholder }) => (
+                      <div key={field}>
+                        <Label htmlFor={field} className="text-sm text-foreground">
+                          {label}
+                        </Label>
+                        <Input
+                          id={field}
+                          inputMode="decimal"
+                          value={form[field]}
+                          onChange={(e) => set(field, e.target.value)}
+                          placeholder={placeholder}
+                          {...fieldProps(field)}
+                        />
+                        {errorText(field)}
+                      </div>
+                    ))}
                   </div>
                 </div>
 
                 <Separator />
 
                 <div>
-                  <Label htmlFor="markup" className="text-foreground">
+                  <Label htmlFor="markup_pct" className="text-foreground">
                     Margen de ganancia (%)
                   </Label>
                   <Input
-                    id="markup"
-                    type="number"
-                    value={taxData.markup}
-                    onChange={(e) => handleTaxChange("markup", e.target.value)}
+                    id="markup_pct"
+                    inputMode="decimal"
+                    value={form.markup_pct}
+                    onChange={(e) => set("markup_pct", e.target.value)}
                     placeholder="35"
-                    step="0.01"
+                    {...fieldProps("markup_pct")}
                   />
+                  {errorText("markup_pct")}
                 </div>
 
-                {/* Cálculos automáticos */}
-                <div className="bg-muted/50 p-4 rounded-lg space-y-2">
-                  <h4 className="font-medium text-foreground">Cálculos automáticos</h4>
-                  <div className="space-y-1 text-sm">
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Total impuestos:</span>
-                      <span className="font-medium text-foreground">{formatPercent(calculations.totalTaxes, 2)}</span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Precio de venta:</span>
-                      <span className="font-semibold text-success">
-                        {formatCurrency(calculations.salePrice, { decimals: 2 })}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Ganancia:</span>
-                      <span className="font-medium text-foreground">
-                        {formatCurrency(calculations.profit, { decimals: 2 })}
-                      </span>
-                    </div>
-                    <div className="flex justify-between">
-                      <span className="text-muted-foreground">Margen real:</span>
-                      <span className="font-medium text-foreground">{formatPercent(calculations.profitMargin, 2)}</span>
-                    </div>
+                <div className="bg-muted/50 p-4 rounded-lg space-y-1 text-sm">
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-muted-foreground">Precio de venta estimado:</span>
+                    <output aria-label="Precio de venta estimado" className="font-semibold text-success">
+                      {preview === null ? "—" : formatMoneyText(preview, 4)}
+                    </output>
                   </div>
+                  <p className="text-xs text-muted-foreground">
+                    {preview === null
+                      ? "Estimado: revisá los valores ingresados para ver el precio. "
+                      : ""}
+                    El precio de venta definitivo lo calcula el servidor al guardar.
+                  </p>
                 </div>
               </CardContent>
             </Card>
           </div>
 
-          {/* Inventario */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
-                <Package className="w-5 h-5" />
+                <Package aria-hidden className="w-5 h-5" />
                 Control de inventario
               </CardTitle>
             </CardHeader>
             <CardContent>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+                {product === null ? (
+                  <div>
+                    <Label htmlFor="initial_stock" className="text-foreground">
+                      Stock inicial
+                    </Label>
+                    <Input
+                      id="initial_stock"
+                      inputMode="decimal"
+                      value={form.initial_stock}
+                      onChange={(e) => set("initial_stock", e.target.value)}
+                      placeholder="0"
+                      {...fieldProps("initial_stock")}
+                    />
+                    {errorText("initial_stock")}
+                  </div>
+                ) : (
+                  <div>
+                    <p className="text-sm font-medium text-foreground">Stock actual</p>
+                    <p className="mt-2 text-foreground">{formatQuantityText(product.stock_quantity)}</p>
+                    <p className="text-xs text-muted-foreground">Se modifica con “Ajustar stock”.</p>
+                  </div>
+                )}
                 <div>
-                  <Label htmlFor="stock" className="text-foreground">
-                    Stock actual *
+                  <Label htmlFor="min_stock" className="text-foreground">
+                    Stock mínimo
                   </Label>
                   <Input
-                    id="stock"
-                    type="number"
-                    value={formData.stock}
-                    onChange={(e) => handleInputChange("stock", e.target.value)}
-                    placeholder="0"
-                    min="0"
-                    required
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="minStock" className="text-foreground">
-                    Stock mínimo *
-                  </Label>
-                  <Input
-                    id="minStock"
-                    type="number"
-                    value={formData.minStock}
-                    onChange={(e) => handleInputChange("minStock", e.target.value)}
+                    id="min_stock"
+                    inputMode="decimal"
+                    value={form.min_stock}
+                    onChange={(e) => set("min_stock", e.target.value)}
                     placeholder="5"
-                    min="0"
-                    required
+                    {...fieldProps("min_stock")}
                   />
+                  {errorText("min_stock")}
                 </div>
                 <div>
-                  <Label htmlFor="maxStock" className="text-foreground">
+                  <Label htmlFor="max_stock" className="text-foreground">
                     Stock máximo
                   </Label>
                   <Input
-                    id="maxStock"
-                    type="number"
-                    value={formData.maxStock}
-                    onChange={(e) => handleInputChange("maxStock", e.target.value)}
+                    id="max_stock"
+                    inputMode="decimal"
+                    value={form.max_stock}
+                    onChange={(e) => set("max_stock", e.target.value)}
                     placeholder="100"
-                    min="0"
+                    {...fieldProps("max_stock")}
                   />
+                  {errorText("max_stock")}
                 </div>
               </div>
-
-              {formData.stock && formData.minStock && (
-                <div className="mt-4">
-                  {Number.parseInt(formData.stock) <= Number.parseInt(formData.minStock) ? (
-                    <Badge variant="destructive">Stock bajo - requiere reposición</Badge>
-                  ) : (
-                    <Badge className="bg-success-soft text-success hover:bg-success-soft">
-                      Stock normal
-                    </Badge>
-                  )}
-                </div>
-              )}
             </CardContent>
           </Card>
 
-          {/* Botones */}
           <div className="flex justify-end gap-3">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
               Cancelar
             </Button>
-            <Button type="submit" className="bg-primary hover:bg-primary/90">
-              {product ? "Actualizar producto" : "Crear producto"}
+            <Button type="submit" className="bg-primary hover:bg-primary/90" disabled={saving}>
+              {product ? "Guardar cambios" : "Crear producto"}
             </Button>
           </div>
         </form>
+
+        <CategoryDialog
+          open={categoriesOpen}
+          onClose={() => setCategoriesOpen(false)}
+          onCreated={(category) => {
+            setCreatedCategory(category)
+            set("category_id", category.id)
+          }}
+          onDeleted={(id) => setForm((prev) => (prev.category_id === id ? { ...prev, category_id: "" } : prev))}
+        />
       </DialogContent>
     </Dialog>
   )
