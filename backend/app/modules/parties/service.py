@@ -3,10 +3,11 @@
 from typing import Any
 from uuid import UUID
 
-from app.core.audit import changed_fields, write_audit
+from app.core.audit import audit_event, changed_fields
 from app.core.clock import utcnow
 from app.core.errors import Conflict, Invalid, NotFound
 from app.core.pagination import Page, PageParams
+from app.core.persistence import DuplicateKey, RowLock
 from app.core.uow import UnitOfWork
 from app.modules.parties.documents import digits_only, is_valid_cuit, is_valid_dni
 from app.modules.parties.models import Customer, DocType, IvaCondition, SortKey, Supplier
@@ -14,8 +15,6 @@ from app.modules.parties.repository import (
     CUSTOMER_DOCUMENT_INDEX,
     SUPPLIER_TAX_ID_INDEX,
     CustomerRepository,
-    DuplicateKey,
-    RowLock,
     SupplierRepository,
 )
 from app.modules.parties.schemas import (
@@ -129,14 +128,7 @@ async def create_supplier(uow: UnitOfWork, data: SupplierCreate) -> Supplier:
         await SupplierRepository(uow.session).add(supplier)
     except DuplicateKey as exc:
         raise _supplier_conflict(exc) from exc
-    await write_audit(
-        uow.session,
-        tenant_id=uow.tenant_id,
-        actor_user_id=uow.user_id,
-        action="supplier.created",
-        entity="supplier",
-        entity_id=str(supplier.id),
-    )
+    await audit_event(uow, "supplier.created", "supplier", supplier.id)
     await uow.commit()
     return supplier
 
@@ -156,14 +148,7 @@ async def update_supplier(uow: UnitOfWork, supplier_id: UUID, data: SupplierUpda
 async def delete_supplier(uow: UnitOfWork, supplier_id: UUID) -> None:
     supplier = await _get_supplier(SupplierRepository(uow.session), supplier_id, lock="update")
     supplier.deleted_at = utcnow()
-    await write_audit(
-        uow.session,
-        tenant_id=uow.tenant_id,
-        actor_user_id=uow.user_id,
-        action="supplier.deleted",
-        entity="supplier",
-        entity_id=str(supplier_id),
-    )
+    await audit_event(uow, "supplier.deleted", "supplier", supplier_id)
     await uow.commit()
 
 
@@ -215,14 +200,7 @@ async def create_customer(uow: UnitOfWork, data: CustomerCreate) -> Customer:
     except DuplicateKey as exc:
         assert exc.index == CUSTOMER_DOCUMENT_INDEX
         raise Conflict("customer_document_taken") from exc
-    await write_audit(
-        uow.session,
-        tenant_id=uow.tenant_id,
-        actor_user_id=uow.user_id,
-        action="customer.created",
-        entity="customer",
-        entity_id=str(customer.id),
-    )
+    await audit_event(uow, "customer.created", "customer", customer.id)
     await uow.commit()
     return customer
 
@@ -247,14 +225,7 @@ async def update_customer(uow: UnitOfWork, customer_id: UUID, data: CustomerUpda
 async def delete_customer(uow: UnitOfWork, customer_id: UUID) -> None:
     customer = await _get_customer(CustomerRepository(uow.session), customer_id, lock="update")
     customer.deleted_at = utcnow()
-    await write_audit(
-        uow.session,
-        tenant_id=uow.tenant_id,
-        actor_user_id=uow.user_id,
-        action="customer.deleted",
-        entity="customer",
-        entity_id=str(customer_id),
-    )
+    await audit_event(uow, "customer.deleted", "customer", customer_id)
     await uow.commit()
 
 
@@ -285,14 +256,12 @@ async def _apply_patch(
             raise Conflict("customer_document_taken") from exc
         # Solo se copian valores de `audited`; del resto se registra únicamente el nombre.
         tracked = [f for f in audited if f in new]
-        await write_audit(
-            uow.session,
-            tenant_id=uow.tenant_id,
-            actor_user_id=uow.user_id,
-            action=f"{entity}.updated",
-            entity=entity,
-            entity_id=str(row.id),
-            data={
+        await audit_event(
+            uow,
+            f"{entity}.updated",
+            entity,
+            row.id,
+            {
                 "changed": sorted(new),
                 "diff": changed_fields(
                     {f: old[f] for f in tracked}, {f: new[f] for f in tracked}, tracked

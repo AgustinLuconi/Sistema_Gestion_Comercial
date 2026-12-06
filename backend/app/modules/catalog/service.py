@@ -8,11 +8,12 @@ from decimal import Decimal
 from typing import Any
 from uuid import UUID
 
-from app.core.audit import changed_fields, write_audit
+from app.core.audit import audit_event, changed_fields
 from app.core.clock import utcnow
 from app.core.errors import BadRequest, Conflict, Invalid, NotFound
 from app.core.pagination import Page, PageParams
 from app.core.permissions import Permission
+from app.core.persistence import DuplicateKey
 from app.core.uow import UnitOfWork
 from app.modules.catalog.models import (
     MONEY_DIGITS,
@@ -28,7 +29,7 @@ from app.modules.catalog.models import (
     StockLevel,
 )
 from app.modules.catalog.pricing import compute_sale_price
-from app.modules.catalog.repository import CategoryRepository, DuplicateKey, ProductRepository
+from app.modules.catalog.repository import CategoryRepository, ProductRepository
 from app.modules.catalog.schemas import (
     CategoryCreate,
     CategoryOut,
@@ -116,7 +117,7 @@ async def create_category(uow: UnitOfWork, data: CategoryCreate) -> Category:
         await CategoryRepository(uow.session).add(category)
     except DuplicateKey as exc:
         raise _category_conflict(exc) from exc
-    await _audit(uow, "category.created", "category", category.id)
+    await audit_event(uow, "category.created", "category", category.id)
     await uow.commit()
     return category
 
@@ -134,7 +135,7 @@ async def update_category(uow: UnitOfWork, category_id: UUID, data: CategoryUpda
             await repo.flush()
         except DuplicateKey as exc:
             raise _category_conflict(exc) from exc
-        await _audit(
+        await audit_event(
             uow,
             "category.updated",
             "category",
@@ -152,7 +153,7 @@ async def delete_category(uow: UnitOfWork, category_id: UUID) -> None:
     if await ProductRepository(uow.session).any_in_category(category_id):
         raise Conflict("category_in_use")
     category.deleted_at = utcnow()
-    await _audit(uow, "category.deleted", "category", category_id)
+    await audit_event(uow, "category.deleted", "category", category_id)
     await uow.commit()
 
 
@@ -242,7 +243,7 @@ async def create_product(uow: UnitOfWork, data: ProductCreate) -> Product:
         await ProductRepository(uow.session).add(product)
     except DuplicateKey as exc:
         raise Conflict("sku_taken") from exc
-    await _audit(uow, "product.created", "product", product.id)
+    await audit_event(uow, "product.created", "product", product.id)
     await uow.commit()
     return product
 
@@ -287,7 +288,7 @@ async def _audit_product_changes(
 ) -> None:
     price_fields = [f for f in _PRICE_AUDITED if f in new]
     if price_fields:
-        await _audit(
+        await audit_event(
             uow,
             "product.price_changed",
             "product",
@@ -299,7 +300,7 @@ async def _audit_product_changes(
     other = sorted(set(new) - set(_PRICE_AUDITED))
     if other:
         tracked = [f for f in _UPDATE_AUDITED if f in new]
-        await _audit(
+        await audit_event(
             uow,
             "product.updated",
             "product",
@@ -316,7 +317,7 @@ async def _audit_product_changes(
 async def delete_product(uow: UnitOfWork, product_id: UUID) -> None:
     product = await _get_product(ProductRepository(uow.session), product_id, lock="update")
     product.deleted_at = utcnow()
-    await _audit(uow, "product.deleted", "product", product_id)
+    await audit_event(uow, "product.deleted", "product", product_id)
     await uow.commit()
 
 
@@ -363,20 +364,3 @@ async def assert_supplier_unreferenced(uow: UnitOfWork, supplier_id: UUID) -> No
     await supplier_exists(uow, supplier_id, lock="update")
     if await ProductRepository(uow.session).any_from_supplier(supplier_id):
         raise Conflict("supplier_in_use")
-
-
-# --- Común -------------------------------------------------------------------------------------
-
-
-async def _audit(
-    uow: UnitOfWork, action: str, entity: str, entity_id: UUID, data: dict[str, Any] | None = None
-) -> None:
-    await write_audit(
-        uow.session,
-        tenant_id=uow.tenant_id,
-        actor_user_id=uow.user_id,
-        action=action,
-        entity=entity,
-        entity_id=str(entity_id),
-        data=data,
-    )

@@ -11,7 +11,8 @@ backend/app/
     uow.py              # UnitOfWork, unit_of_work
     errors.py           # DomainError y subclases, register_error_handlers
     pagination.py       # PageParams, Page, paginate, total_count, escape_like
-    audit.py            # AuditLog, write_audit, changed_fields
+    audit.py            # AuditLog, write_audit, audit_event, changed_fields
+    persistence.py      # RowLock, with_row_lock, DuplicateKey, flush_unique
   modules/<modulo>/
     models.py           # tablas (SQLAlchemy)
     schemas.py          # entrada y salida de la API (Pydantic)
@@ -59,7 +60,9 @@ async def delete_supplier(uow: UnitOfWork, supplier_id: UUID) -> None:
     await uow.commit()
 ```
 
-Para auditar cambios: `write_audit(..., data=changed_fields(old, new, ["cost", "markup"]))` guarda `{"cost": {"old": "100.0000", "new": "120.0000"}}` solo con lo que cambió (`Decimal` como texto). `write_audit` escribe en la misma transacción: si la operación se revierte, el registro también.
+Bloqueos y claves duplicadas: un repositorio lee con `with_row_lock(stmt, lock)` (`"share"` para referenciar una fila sin que se borre en el medio, `"update"` para cambiarla o borrarla) y escribe con `flush_unique(session, {INDICE_UNICO, ...})`, que traduce la violación de esos índices a `DuplicateKey(index)`; el service la convierte en `Conflict("<codigo>")`.
+
+Para auditar cambios: `audit_event(uow, "product.price_changed", "product", product.id, data)` (atajo de `write_audit` con el comercio y el usuario de la unidad de trabajo); `data=changed_fields(old, new, ["cost", "markup"])` guarda `{"cost": {"old": "100.0000", "new": "120.0000"}}` solo con lo que cambió (`Decimal` como texto). `write_audit` escribe en la misma transacción: si la operación se revierte, el registro también.
 
 Fuera de HTTP (CLI, worker, tests) se usa el context manager directamente: `async with unit_of_work(tenant_id=..., user_id=...) as uow: ...`.
 

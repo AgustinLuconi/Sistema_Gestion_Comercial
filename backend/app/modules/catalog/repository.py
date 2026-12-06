@@ -1,14 +1,14 @@
 """Consultas y escrituras de categorías y productos (siempre solo los no borrados)."""
 
 from decimal import Decimal
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import Select, exists, func, or_, select
-from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.pagination import PageParams, escape_like, paginate, total_count
+from app.core.persistence import RowLock, flush_unique, with_row_lock
 from app.modules.catalog.models import (
     CATEGORY_NAME_INDEX,
     PRODUCT_SKU_INDEX,
@@ -19,9 +19,7 @@ from app.modules.catalog.models import (
     StockLevel,
 )
 
-# Bloqueo de fila opcional: `share` (FOR SHARE) para referenciarla sin que se borre en el medio;
-# `update` (FOR UPDATE) para borrarla o cambiar su saldo sin que nadie la toque en el medio.
-RowLock = Literal["share", "update"]
+_UNIQUE_INDEXES = frozenset({CATEGORY_NAME_INDEX, PRODUCT_SKU_INDEX})
 
 _PRODUCT_SORT_COLUMNS: dict[str, Any] = {
     "name": Product.name,
@@ -34,32 +32,12 @@ _PRODUCT_SORT_COLUMNS: dict[str, Any] = {
 }
 
 
-class DuplicateKey(Exception):
-    """Violación de un índice único; `index` es el nombre del índice."""
-
-    def __init__(self, index: str) -> None:
-        super().__init__(index)
-        self.index = index
-
-
 async def _flush(session: AsyncSession) -> None:
-    """`flush` que traduce la violación de un índice único conocido a `DuplicateKey`."""
-    try:
-        await session.flush()
-    except IntegrityError as exc:
-        diag = getattr(exc.orig, "diag", None)
-        name = getattr(diag, "constraint_name", None)
-        if name in (CATEGORY_NAME_INDEX, PRODUCT_SKU_INDEX):
-            raise DuplicateKey(name) from exc
-        raise
+    await flush_unique(session, _UNIQUE_INDEXES)
 
 
 def _contains(column: Any, q: str) -> Any:
     return column.ilike(f"%{escape_like(q)}%", escape="\\")
-
-
-def _locked[T: Select[Any]](stmt: T, lock: RowLock | None) -> T:
-    return stmt if lock is None else stmt.with_for_update(read=lock == "share")
 
 
 def _order[T: Select[Any]](stmt: T, column: Any, descending: bool, tiebreak: Any) -> T:
@@ -72,7 +50,7 @@ class CategoryRepository:
 
     async def get(self, category_id: UUID, *, lock: RowLock | None = None) -> Category | None:
         stmt = select(Category).where(Category.id == category_id, Category.deleted_at.is_(None))
-        return await self.session.scalar(_locked(stmt, lock))
+        return await self.session.scalar(with_row_lock(stmt, lock))
 
     async def add(self, category: Category) -> None:
         self.session.add(category)
@@ -99,7 +77,7 @@ class ProductRepository:
 
     async def get(self, product_id: UUID, *, lock: RowLock | None = None) -> Product | None:
         stmt = select(Product).where(Product.id == product_id, Product.deleted_at.is_(None))
-        return await self.session.scalar(_locked(stmt, lock))
+        return await self.session.scalar(with_row_lock(stmt, lock))
 
     async def add(self, product: Product) -> None:
         self.session.add(product)

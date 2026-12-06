@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
+from app.core.uow import UnitOfWork
 
 
 class AuditLog(Base):
@@ -97,3 +98,27 @@ async def write_audit(
     )
     # Inserta ya: una violación de RLS aparece aquí y no al confirmar.
     await session.flush()
+
+
+async def audit_event(
+    uow: UnitOfWork,
+    action: str,
+    entity: str,
+    entity_id: UUID,
+    data: dict[str, Any] | None = None,
+    *,
+    actor: UUID | None = None,
+) -> None:
+    """`write_audit` en la transacción de la unidad de trabajo, con su comercio.
+
+    El autor es `actor` o, si no se indica, el usuario de la unidad de trabajo.
+    """
+    await write_audit(
+        uow.session,
+        tenant_id=uow.tenant_id,
+        actor_user_id=actor if actor is not None else uow.user_id,
+        action=action,
+        entity=entity,
+        entity_id=str(entity_id),
+        data=data,
+    )
