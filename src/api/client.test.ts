@@ -206,3 +206,32 @@ test("un 403 con otro código, o sin JSON, no termina la sesión", async () => {
   expect(listener).not.toHaveBeenCalled()
   expect(tokenStore.get()).toBe("tok")
 })
+
+test("un refresh con 403 tenant_suspended o membership_disabled termina la sesión", async () => {
+  for (const code of ["tenant_suspended", "membership_disabled"]) {
+    tokenStore.set("old")
+    const listener = vi.fn()
+    const off = onSessionEnded(listener)
+    fetchMock.mockImplementation(async (input) =>
+      isRefresh(input) ? json(403, { detail: code }) : json(401, { detail: "expired" }),
+    )
+    const result = await api.GET("/api/v1/me")
+    off()
+    expect(result.response.status).toBe(401)
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(tokenStore.get()).toBeNull()
+  }
+})
+
+test("un refresh con 403 de otro código o sin JSON conserva el token", async () => {
+  for (const reply of [() => json(403, { detail: "forbidden" }), () => new Response("<html>", { status: 403 })]) {
+    tokenStore.set("old")
+    const listener = vi.fn()
+    const off = onSessionEnded(listener)
+    fetchMock.mockImplementation(async (input) => (isRefresh(input) ? reply() : json(401, {})))
+    await api.GET("/api/v1/me")
+    off()
+    expect(listener).not.toHaveBeenCalled()
+    expect(tokenStore.get()).toBe("old")
+  }
+})

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest"
 
 import vectors from "../../contracts/pricing-vectors.json"
-import { computeSalePrice } from "./pricing"
+import { computeSalePrice, computeSalePriceUnbounded } from "./pricing"
 
 type Vector = {
   name: string
@@ -16,16 +16,18 @@ type Vector = {
 
 describe("computeSalePrice", () => {
   it.each(vectors as Vector[])("coincide con el backend: $name", (v) => {
-    expect(
-      computeSalePrice({
+    const input = {
         cost: v.cost,
         markupPct: v.markup_pct,
         ivaPct: v.iva_pct,
         gananciasPct: v.ganancias_pct,
         iibbPct: v.iibb_pct,
         otrosPct: v.otros_pct,
-      }),
-    ).toBe(v.sale_price)
+    }
+    // La fórmula pura reproduce todos los vectores; con campos dentro de los límites del API, la validada también.
+    expect(computeSalePriceUnbounded(input)).toBe(v.sale_price)
+    const withinApiLimits = Number(v.markup_pct) < 1000 && [v.iva_pct, v.ganancias_pct, v.iibb_pct, v.otros_pct].every((p) => Number(p) < 1000)
+    if (withinApiLimits) expect(computeSalePrice(input)).toBe(v.sale_price)
   })
 
   const base = { cost: "100", markupPct: "35", ivaPct: "21", gananciasPct: "0", iibbPct: "0", otrosPct: "0" }
@@ -38,6 +40,39 @@ describe("computeSalePrice", () => {
     expect(computeSalePrice({ ...base, ivaPct: "x" })).toBe("0.0000")
     expect(computeSalePrice({ ...base, markupPct: "-5" })).toBe("0.0000")
     expect(computeSalePrice({ ...base, otrosPct: "" })).toBe("0.0000")
+  })
+
+  const price = (over: Partial<typeof base>) => computeSalePrice({ ...base, ...over })
+
+  it("acepta los literales que acepta el backend", () => {
+    expect(price({ cost: "1e3", markupPct: "0", ivaPct: "0" })).toBe("1000.0000")
+    expect(price({ cost: " 5 ", markupPct: "0", ivaPct: "0" })).toBe("5.0000")
+    expect(price({ cost: "+5", markupPct: "0", ivaPct: "0" })).toBe("5.0000")
+    expect(price({ cost: ".5", markupPct: "0", ivaPct: "0" })).toBe("0.5000")
+    expect(price({ cost: "5.", markupPct: "0", ivaPct: "0" })).toBe("5.0000")
+    expect(price({ cost: "0.50000", markupPct: "0", ivaPct: "0" })).toBe("0.5000")
+    expect(price({ cost: "9999999999.9999", markupPct: "0", ivaPct: "0" })).toBe("9999999999.9999")
+    expect(price({ markupPct: "999.9999", ivaPct: "0" })).toBe("1099.9999")
+  })
+
+  it.each(["0x10", "0b11", "0o7", "1_0", "1,5", "1e", "--1", "1 2"])("rechaza el literal %j", (v) => {
+    expect(price({ cost: v })).toBe("0.0000")
+    expect(price({ ivaPct: v })).toBe("0.0000")
+  })
+
+  it("rechaza lo que el backend rechaza con 422", () => {
+    expect(price({ cost: "0.00005" })).toBe("0.0000") // 5 decimales
+    expect(price({ cost: "12345678901" })).toBe("0.0000") // más de 10 enteros
+    expect(price({ cost: "123456789012345" })).toBe("0.0000") // 15 dígitos
+    expect(price({ markupPct: "1000" })).toBe("0.0000") // sobre el tope 999.9999
+    expect(price({ ivaPct: "1e3" })).toBe("0.0000")
+    expect(price({ ivaPct: "0.00005" })).toBe("0.0000")
+  })
+
+  it("borde x.xxxx5 redondea hacia arriba", () => {
+    // Empates exactos en el quinto decimal: half-up sube; half-even habría dejado 0.0004.
+    expect(price({ cost: "0.0003", markupPct: "50", ivaPct: "0" })).toBe("0.0005") // 0.00045 → 0.0005
+    expect(price({ cost: "0.0005", markupPct: "50", ivaPct: "0" })).toBe("0.0008") // 0.00075 → 0.0008
   })
 
   it("no altera la configuración global de Decimal", async () => {

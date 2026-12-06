@@ -46,6 +46,18 @@ function endSession(): void {
 /** Códigos 403 que significan que la sesión ya no es válida (comercio suspendido o acceso deshabilitado). */
 const SESSION_KILLING_403 = new Set(["tenant_suspended", "membership_disabled"])
 
+/** Lee el `detail` sobre un clon (tolera cuerpo no JSON) y dice si es un 403 que invalida la sesión. */
+async function hasSessionKilling403(response: Response): Promise<boolean> {
+  const detail = await response
+    .clone()
+    .json()
+    .then(
+      (body: { detail?: unknown }) => body?.detail,
+      () => undefined,
+    )
+  return typeof detail === "string" && SESSION_KILLING_403.has(detail)
+}
+
 let refreshInFlight: Promise<boolean> | null = null
 
 async function attemptRefresh(): Promise<boolean> {
@@ -68,6 +80,10 @@ async function attemptRefresh(): Promise<boolean> {
       } catch {
         return false // Cuerpo no JSON: respuesta inválida, se conserva el token.
       }
+    }
+    if (response.status === 403 && (await hasSessionKilling403(response))) {
+      endSession()
+      return false
     }
     if (response.status !== 401) return false
   }
@@ -98,11 +114,7 @@ const authMiddleware: Middleware = {
     const original = pending.get(id)
     pending.delete(id)
     if (response.status === 403 && !schemaPath.startsWith("/api/v1/auth/")) {
-      const detail = await response.clone().json().then(
-        (body: { detail?: unknown }) => body?.detail,
-        () => undefined,
-      )
-      if (typeof detail === "string" && SESSION_KILLING_403.has(detail)) endSession()
+      if (await hasSessionKilling403(response)) endSession()
       return response
     }
     if (response.status !== 401 || !original || schemaPath.startsWith("/api/v1/auth/")) {

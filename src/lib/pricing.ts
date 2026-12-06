@@ -17,29 +17,47 @@ export type PriceInput = {
   otrosPct: string
 }
 
-/** Entrada vacía, no numérica, negativa o no finita (NaN/Infinity) → `null`. */
-function parse(value: string): Decimal | null {
-  if (value.trim() === "") return null
-  try {
-    const d = new D(value.trim())
-    return d.isFinite() && !d.isNegative() ? d : null
-  } catch {
-    return null
-  }
+// Literal decimal (espacios alrededor, signo, `5.`, `.5`, exponente); sin 0x/0b/0o, comas, `_` ni letras.
+const DECIMAL_LITERAL = /^\s*[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?\s*$/
+
+// Mismos límites que `Money` y `Percentage` del backend (NUMERIC(14,4) y NUMERIC(7,4), tope 999.9999).
+type Limits = { intDigits: number; places: number; max?: Decimal }
+const UNBOUNDED: Limits = { intDigits: Infinity, places: Infinity }
+const MONEY: Limits = { intDigits: 10, places: 4 }
+const PERCENTAGE: Limits = { intDigits: 3, places: 4, max: new D("999.9999") }
+
+/** Sintaxis inválida, negativo, no finito o fuera de los límites del backend → `null`. */
+function parse(value: string, limits: Limits): Decimal | null {
+  if (!DECIMAL_LITERAL.test(value)) return null
+  const d = new D(value.trim())
+  if (!d.isFinite() || d.lt(0)) return null
+  if (d.decimalPlaces() > limits.places) return null
+  if (d.trunc().toFixed().length > limits.intDigits) return null
+  if (limits.max && d.gt(limits.max)) return null
+  return d.isZero() ? new D(0) : d
 }
 
 /**
  * precio = (costo + costo × (IVA + Ganancias + IIBB + Otros) / 100) × (1 + markup / 100),
  * con un solo redondeo ROUND_HALF_UP a 4 decimales (igual que `compute_sale_price` del backend).
- * Criterio: cualquier campo vacío, inválido, negativo o no finito devuelve "0.0000".
+ * Criterio: cualquier campo con sintaxis inválida, negativo, no finito o fuera de los límites del backend devuelve "0.0000".
  */
 export function computeSalePrice(input: PriceInput): string {
-  const cost = parse(input.cost)
-  const markup = parse(input.markupPct)
-  const iva = parse(input.ivaPct)
-  const ganancias = parse(input.gananciasPct)
-  const iibb = parse(input.iibbPct)
-  const otros = parse(input.otrosPct)
+  return calculate(input, false)
+}
+
+/** Solo la fórmula, sin los límites de campo del API: la usan los vectores compartidos (que incluyen porcentajes de 1000). */
+export function computeSalePriceUnbounded(input: PriceInput): string {
+  return calculate(input, true)
+}
+
+function calculate(input: PriceInput, unbounded: boolean): string {
+  const cost = parse(input.cost, unbounded ? UNBOUNDED : MONEY)
+  const markup = parse(input.markupPct, unbounded ? UNBOUNDED : PERCENTAGE)
+  const iva = parse(input.ivaPct, unbounded ? UNBOUNDED : PERCENTAGE)
+  const ganancias = parse(input.gananciasPct, unbounded ? UNBOUNDED : PERCENTAGE)
+  const iibb = parse(input.iibbPct, unbounded ? UNBOUNDED : PERCENTAGE)
+  const otros = parse(input.otrosPct, unbounded ? UNBOUNDED : PERCENTAGE)
   if (!cost || !markup || !iva || !ganancias || !iibb || !otros) return ZERO_PRICE
 
   const taxes = iva.plus(ganancias).plus(iibb).plus(otros)
