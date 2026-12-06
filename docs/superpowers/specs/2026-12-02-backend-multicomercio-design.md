@@ -1,6 +1,6 @@
 # Backend multi-comercio con facturación ARCA y cobros Mercado Pago — Diseño
 
-Fecha: 2026-12-02 · Estado: borrador para aprobación · Autor del pedido: Agustín
+Fecha: 2026-12-02 · Revisado: 2026-12-05 (orden de las etapas) · Autor del pedido: Agustín
 
 ## 1. Intención y por qué
 
@@ -33,7 +33,7 @@ Lo que se espera de esta etapa: un backend que reemplace los datos de ejemplo po
 - Impresión directa en ticketeras térmicas (la primera versión genera PDF/HTML imprimible desde el navegador).
 - Comprobantes distintos de A/B/C y sus notas (exportación, crédito fiscal, etc.).
 - Contabilidad completa, liquidación de sueldos, valuación avanzada de inventario.
-- **Cuenta corriente de clientes con cobranzas parciales** (el modelo guarda límite de crédito y condición, pero la lógica de saldos se agrega después de la etapa 4).
+- **Cuenta corriente de clientes con cobranzas parciales** (el modelo guarda límite de crédito y condición, pero la lógica de saldos se agrega después de la etapa 3).
 - Compras y ventas en moneda extranjera: las **órdenes de compra** guardan moneda y tipo de cambio ingresado a mano; las **ventas** son solo en pesos.
 
 ### Anti-metas (fracasos aunque "funcione")
@@ -54,6 +54,7 @@ Lo que se espera de esta etapa: un backend que reemplace los datos de ejemplo po
 - Backend: **Python + FastAPI** (opción 2 de las tres propuestas; se recomendó TypeScript, pero se eligió Python para usar `pyafipws`, la biblioteca más madura para ARCA).
 - Producto **multi-comercio**, con **roles** (cajero limitado a Caja; administrador con acceso a todo).
 - Facturación con **ARCA** y cobros con **Mercado Pago**.
+- **Orden de entrega (2026-12-05): ARCA y Mercado Pago van al final de todo.** Primero se construye y se usa el sistema completo (fundaciones, catálogo, ventas y caja, compras y reportes, endurecimiento) y después se le agrega la facturación electrónica y los cobros. Hasta entonces las ventas emiten un **ticket interno no fiscal**. Costo asumido: el punto más riesgoso (ARCA: biblioteca con poco mantenimiento y delegación manual por comercio) se descubre tarde; se mitiga porque la venta y el comprobante ya son entidades separadas y todo pasa por la interfaz `FiscalProvider` (secciones 7 y 8), de modo que un cambio de biblioteca no toca ventas ni caja.
 
 **Llamados del diseño (marcados para que Agustín los revise)**
 
@@ -79,7 +80,7 @@ Lo que se espera de esta etapa: un backend que reemplace los datos de ejemplo po
 | Ventajas | Un solo lenguaje; validaciones compartidas | Mejor opción para ARCA; ya lo usaste | Arranque rápido; auth y aislamiento nativos |
 | Costos | Riesgo concentrado en ARCA | Dos lenguajes; tipos duplicados | Menos control; lógica repartida |
 
-**Por qué se eligió la 2:** el punto más riesgoso y más específico del producto es ARCA, y es donde Python tiene mejor respaldo. **Costos asumidos y mitigaciones:** (a) tipos duplicados → el frontend consume tipos y cliente **generados desde el OpenAPI** del backend, nunca escritos a mano; (b) `pyafipws` es sincrónico y viene de código antiguo → se aísla detrás de una interfaz `FiscalProvider` y se valida con una prueba temprana (sección 13).
+**Por qué se eligió la 2:** el punto más riesgoso y más específico del producto es ARCA, y es donde Python tiene mejor respaldo. **Costos asumidos y mitigaciones:** (a) tipos duplicados → el frontend consume tipos y cliente **generados desde el OpenAPI** del backend, nunca escritos a mano; (b) `pyafipws` es sincrónico y viene de código antiguo → se aísla detrás de una interfaz `FiscalProvider` y se valida con una prueba en homologación (sección 13, etapa 5).
 
 ## 5. Arquitectura
 
@@ -162,9 +163,9 @@ Reglas que importan:
 
 **Servicios:** WSAA (autenticación, ticket de acceso con vigencia de aproximadamente 12 horas, que se cachea) y WSFEv1 (factura electrónica: consulta del último número autorizado y solicitud de CAE).
 
-**Modelo de acceso (a confirmar en la prueba temprana):** un certificado digital de la **plataforma** firma la autenticación, cada comercio **delega** el servicio de facturación a la plataforma en ARCA, y el CUIT del comercio viaja en cada solicitud. Alternativa si la delegación no resulta viable: que cada comercio suba su propio certificado (se guardaría cifrado). Entornos de **pruebas (homologación)** y **producción** usan certificados distintos.
+**Modelo de acceso (a confirmar en la prueba de la etapa 5):** un certificado digital de la **plataforma** firma la autenticación, cada comercio **delega** el servicio de facturación a la plataforma en ARCA, y el CUIT del comercio viaja en cada solicitud. Alternativa si la delegación no resulta viable: que cada comercio suba su propio certificado (se guardaría cifrado). Entornos de **pruebas (homologación)** y **producción** usan certificados distintos.
 
-**Elección del tipo de comprobante:** se deriva de la condición frente al IVA **del comercio emisor** y de la del **cliente receptor** según las reglas vigentes de ARCA (por ejemplo, un monotributista emite Factura C; un responsable inscripto emite A o B según el receptor). El cliente "Consumidor Final" se usa cuando la venta no identifica a nadie. La regla vive en un solo lugar, con pruebas, y se valida contra la normativa en la etapa 3.
+**Elección del tipo de comprobante:** se deriva de la condición frente al IVA **del comercio emisor** y de la del **cliente receptor** según las reglas vigentes de ARCA (por ejemplo, un monotributista emite Factura C; un responsable inscripto emite A o B según el receptor). El cliente "Consumidor Final" se usa cuando la venta no identifica a nadie. La regla vive en un solo lugar, con pruebas, y se valida contra la normativa en la etapa 5.
 
 **Nuevo requisito:** desde el **1 de diciembre de 2026** la condición frente al IVA del receptor es obligatoria en toda factura electrónica. Debe validarse contra el manual vigente de WSFEv1.
 
@@ -223,26 +224,27 @@ Reglas que importan:
 
 ## 13. Entrega por etapas
 
-Cada etapa produce algo usable y tiene su propio plan detallado.
+Cada etapa produce algo usable y tiene su propio plan detallado, que se escribe cuando se llega a ella. El orden refleja la decisión del 2026-12-05: **ARCA y Mercado Pago al final de todo**.
 
 | Etapa | Contenido | Resultado visible |
 |---|---|---|
-| **0. Fundaciones** | Estructura del backend, Docker Compose (api, worker, postgres), configuración, Alembic, autenticación, comercios, **RLS con sus pruebas**, integración continua, tipos generados | Login real; comercios aislados |
-| **0b. Prueba de ARCA** *(en paralelo, primero)* | Emitir una Factura C en **homologación** con `pyafipws` instalado desde GitHub; confirmar delegación, ticket, numeración, compatibilidad con la versión de Python y si admite la **condición IVA del receptor**. Criterio de salida: o funciona (con o sin parche) o se activa el plan de contingencia de la sección 8 | Decisión informada sobre el modelo de certificados y sobre la biblioteca |
+| **0. Fundaciones** | Estructura del backend, Docker Compose (api, worker, postgres), configuración, Alembic, autenticación, comercios, **RLS con sus pruebas**, integración continua, tipos generados, login y menú por rol en el frontend | Login real; comercios aislados; cada rol ve solo lo suyo |
 | **1. Catálogo y terceros** | Productos, stock (movimientos), proveedores, clientes con condición IVA | Pantallas Productos, Proveedores, Clientes con datos reales |
-| **2. Ventas y Caja** | Sesiones de caja, ventas, pagos en efectivo/transferencia, rol Cajero | Pantalla Caja operativa |
-| **3. Facturación ARCA** | Comprobantes sobre ventas, PDF con QR, reintentos, notas de crédito | Facturar en el momento |
-| **4. Mercado Pago** | OAuth por comercio, pagos, webhooks (con su propio diseño) | Cobrar con Mercado Pago |
-| **5. Compras, reportes, calculadora, configuración** | Órdenes de compra y recepción, reportes, calculadora de precios con IVA y percepciones, ajustes | Resto de las pantallas |
-| **6. Endurecimiento** | Copias de seguridad, monitoreo, límites, auditoría, revisión de seguridad | Listo para el primer comercio real |
+| **2. Ventas y Caja** | Sesiones de caja, ventas, pagos en efectivo/transferencia, ticket interno no fiscal, rol Cajero | Pantalla Caja operativa |
+| **3. Compras, reportes, calculadora y configuración** | Órdenes de compra y recepción, reportes, calculadora de precios con IVA y percepciones, ajustes | Resto de las pantallas con datos reales |
+| **4. Endurecimiento** | Copias de seguridad, monitoreo, límites, auditoría, revisión de seguridad | Sistema completo y seguro, listo para usarse sin facturación electrónica ni cobros online |
+| **5. ARCA** | **Prueba en homologación primero**: emitir una Factura C con `pyafipws` instalado desde GitHub; confirmar delegación, ticket, numeración, compatibilidad con la versión de Python y si admite la **condición IVA del receptor**; criterio de salida: o funciona (con o sin parche) o se activa el plan de contingencia de la sección 8. Después, diseño propio y facturación: comprobantes sobre ventas, PDF con QR, reintentos, notas de crédito | Facturar en el momento |
+| **6. Mercado Pago** | OAuth por comercio, pagos, webhooks (con su propio diseño) y una revisión de seguridad focalizada en secretos y webhooks | Cobrar con Mercado Pago |
 
-ARCA (etapa 3) y Mercado Pago (etapa 4) recibirán un diseño propio, más detallado, antes de construirse.
+Mientras las etapas 5 y 6 no existan: las tablas fiscales y de integraciones **no se crean**; el modelo de clientes ya guarda la condición frente al IVA (etapa 1) y las ventas ya se separan de sus comprobantes (etapa 2), para que agregar la facturación después no obligue a reescribir nada.
+
+ARCA (etapa 5) y Mercado Pago (etapa 6) recibirán un diseño propio, más detallado, antes de construirse.
 
 ## 14. Preguntas abiertas y pendientes
 
-**Resuelto por Agustín:** tiene CUIT con clave fiscal, por lo que la prueba de ARCA (etapa 0b) puede hacerse en el orden previsto. El nivel de clave fiscal que exige ARCA para gestionar certificados y delegaciones se confirma al empezar esa prueba.
+**Resuelto por Agustín:** tiene CUIT con clave fiscal, por lo que la prueba de ARCA (primer paso de la etapa 5) puede hacerse cuando llegue su turno. El nivel de clave fiscal que exige ARCA para gestionar certificados y delegaciones se confirma al empezar esa prueba.
 
-**Resuelto por Agustín:** ya tiene cuenta en Mercado Pago Developers. Antes de la etapa 4 solo falta crear la *aplicación* dentro de esa cuenta (necesaria para la conexión OAuth de los comercios).
+**Resuelto por Agustín:** ya tiene cuenta en Mercado Pago Developers. Antes de la etapa 6 solo falta crear la *aplicación* dentro de esa cuenta (necesaria para la conexión OAuth de los comercios).
 
 **Estado:** diseño **aprobado por Agustín** el 2026-12-02.
 

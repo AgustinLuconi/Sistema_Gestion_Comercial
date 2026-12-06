@@ -66,16 +66,21 @@ spikes/arca/       # Prueba descartable de facturación con ARCA
 ## Documentación
 
 - [Diseño del backend multi-comercio](docs/superpowers/specs/2026-12-02-backend-multicomercio-design.md): metas, decisiones y alcance. Prevé PostgreSQL, FastAPI, aislamiento por comercio, roles (administrador y cajero), facturación ARCA (A, B y C) y cobros con Mercado Pago.
-- [Plan de la etapa 0: fundaciones](docs/superpowers/plans/2026-12-02-etapa-0-fundaciones.md): backend con aislamiento por Row-Level Security, usuarios, roles y login.
-- [Prueba de ARCA](spikes/arca/README.md): script descartable para comprobar la emisión de facturas en el entorno de homologación con `pyafipws`. Las facturas de prueba no tienen valor fiscal.
+- [Plan de la etapa 0: fundaciones](docs/superpowers/plans/2026-12-02-etapa-0-fundaciones.md): backend con aislamiento por Row-Level Security, usuarios, roles y login (revisado el 2026-12-05 tras el rediseño del frontend).
+- [Prueba de ARCA](spikes/arca/README.md): script descartable para comprobar la emisión de facturas en el entorno de homologación con `pyafipws`. Las facturas de prueba no tienen valor fiscal. Queda para la etapa 5.
 
 ## Hoja de ruta
 
-1. **Frontend** con datos de ejemplo (actual).
-2. **Etapa 0:** fundaciones del backend (multi-comercio, usuarios, roles, login).
-3. **Etapa 0b:** prueba de ARCA en homologación.
-4. Catálogo, stock, compras, ventas y caja conectados al backend.
-5. Facturación ARCA y cobros con Mercado Pago.
+0. **Frontend** con datos de ejemplo (hecho).
+1. **Etapa 0:** fundaciones del backend (multi-comercio, usuarios, roles, login).
+2. **Etapa 1:** catálogo, stock, proveedores y clientes conectados al backend.
+3. **Etapa 2:** ventas y caja (con ticket interno no fiscal).
+4. **Etapa 3:** compras, reportes, calculadora y configuración.
+5. **Etapa 4:** endurecimiento (copias de seguridad, monitoreo, auditoría).
+6. **Etapa 5:** facturación electrónica con ARCA, empezando por la prueba en homologación.
+7. **Etapa 6:** cobros con Mercado Pago.
+
+ARCA y Mercado Pago van al final de todo (decisión del 2026-12-05).
 
 ## Seguridad
 

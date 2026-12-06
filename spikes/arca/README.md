@@ -1,4 +1,6 @@
-# Prueba de ARCA (etapa 0b) — código descartable
+# Prueba de ARCA (primer paso de la etapa 5) — código descartable
+
+> Se pospuso: ARCA y Mercado Pago se construyen al final de todo (decisión del 2026-12-05). Este spike queda listo para cuando llegue su turno.
 
 Objetivo: comprobar con el entorno de **homologación** (pruebas) de ARCA que `pyafipws` puede autenticarse y emitir una factura, antes de construir nada que dependa de esa biblioteca. Las facturas de prueba no tienen valor fiscal.
 
