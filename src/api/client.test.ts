@@ -108,3 +108,26 @@ test("does not try to refresh when an auth endpoint returns 401", async () => {
   expect(result.response.status).toBe(401)
   expect(callsTo(isRefresh)).toHaveLength(0)
 })
+
+const expectTokenKept = async (refreshReply: () => Promise<Response>) => {
+  tokenStore.set("old")
+  fetchMock.mockImplementation(async (input) =>
+    isRefresh(input) ? refreshReply() : json(401, { detail: "expired" }),
+  )
+  const result = await api.GET("/api/v1/me")
+  expect(result.response.status).toBe(401)
+  expect(tokenStore.get()).toBe("old")
+  expect(callsTo((i) => !isRefresh(i))).toHaveLength(1)
+}
+
+test("keeps the token when the refresh fetch rejects (network error)", async () => {
+  await expectTokenKept(() => Promise.reject(new TypeError("Failed to fetch")))
+})
+
+test("keeps the token when the refresh answers 500", async () => {
+  await expectTokenKept(async () => json(500, { detail: "boom" }))
+})
+
+test("keeps the token when the refresh answers 200 with a non-JSON body", async () => {
+  await expectTokenKept(async () => new Response("<html>oops</html>", { status: 200 }))
+})

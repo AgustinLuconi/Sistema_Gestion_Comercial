@@ -36,9 +36,13 @@ async function attemptRefresh(): Promise<boolean> {
       return false // Error de red: no sabemos si la sesión sigue viva, se conserva el token.
     }
     if (response.ok) {
-      const body = (await response.json()) as { access_token: string }
-      tokenStore.set(body.access_token)
-      return true
+      try {
+        const body = (await response.json()) as { access_token: string }
+        tokenStore.set(body.access_token)
+        return true
+      } catch {
+        return false // Cuerpo no JSON: respuesta inválida, se conserva el token.
+      }
     }
     if (response.status !== 401) return false
   }
