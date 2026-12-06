@@ -1,0 +1,47 @@
+[project]
+name = "sistema-comercial-backend"
+version = "0.1.0"
+description = "API del Sistema de Gestión Comercial"
+requires-python = ">=3.13"
+dependencies = [
+    "fastapi>=0.165",
+    "pydantic[email]>=2.14",
+    "pydantic-settings>=2.16",
+    "uvicorn[standard]>=0.55",
+    "sqlalchemy[asyncio]>=2.1",
+    "psycopg[binary,pool]>=3.3",
+    "alembic>=1.20",
+    "pyjwt>=2.15",
+    "pwdlib[argon2]>=0.4",
+    "procrastinate>=3.12",
+    "python-multipart>=0.0.34",
+]
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2",
+    "pytest-asyncio>=1.5",
+    "httpx>=0.29",
+    "ruff>=0.17",
+    "mypy>=2.4",
+]
+
+[tool.pytest.ini_options]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+testpaths = ["tests"]
+pythonpath = ["."]
+
+[tool.ruff]
+line-length = 100
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "ASYNC"]
+
+[tool.mypy]
+python_version = "3.13"
+files = ["app"]
+strict = true
+plugins = ["pydantic.mypy"]
