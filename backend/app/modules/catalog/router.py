@@ -8,7 +8,13 @@ from fastapi import APIRouter, Depends, Query, Request, Response, status
 from app.core.pagination import Page, PageParams
 from app.core.permissions import Permission
 from app.modules.catalog import service
-from app.modules.catalog.models import CategorySortKey, ProductSortKey, Status, StockLevel
+from app.modules.catalog.models import (
+    CategorySortKey,
+    Product,
+    ProductSortKey,
+    Status,
+    StockLevel,
+)
 from app.modules.catalog.schemas import (
     CategoryCreate,
     CategoryOut,
@@ -19,6 +25,7 @@ from app.modules.catalog.schemas import (
     ProductUpdate,
 )
 from app.modules.identity.deps import Principal, UowDep, require
+from app.modules.inventory import service as inventory_service
 
 # `q`: máximo 100 caracteres (acota el costo del `ILIKE`) y sin NUL, que PostgreSQL no admite.
 SearchQ = Annotated[str | None, Query(max_length=100, pattern=r"^[^\x00]*$")]
@@ -125,9 +132,17 @@ async def list_products(
 
 @products.post("", response_model=ProductFull, status_code=status.HTTP_201_CREATED)
 async def create_product(
-    body: ProductCreate, _: Annotated[Principal, Manage], uow: UowDep
+    body: ProductCreate, principal: Annotated[Principal, Manage], uow: UowDep
 ) -> ProductFull:
-    return ProductFull.model_validate(await service.create_product(uow, body))
+    # El stock inicial se registra con `inventory` dentro de la misma unidad de trabajo, antes
+    # de confirmar el alta: si el movimiento falla, el producto no queda creado.
+    async def record_initial_stock(product: Product) -> None:
+        await inventory_service.record_initial_stock(
+            uow, principal.user_id, product.id, body.initial_stock
+        )
+
+    product = await service.create_product(uow, body, after_insert=record_initial_stock)
+    return ProductFull.model_validate(product)
 
 
 @products.get("/{product_id}", response_model=ProductFull | ProductRestricted)

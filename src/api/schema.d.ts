@@ -183,6 +183,24 @@ export interface paths {
         patch: operations["update_product_api_v1_products__product_id__patch"];
         trace?: never;
     };
+    "/api/v1/products/{product_id}/stock-movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Movements */
+        get: operations["list_movements_api_v1_products__product_id__stock_movements_get"];
+        put?: never;
+        /** Record Movement */
+        post: operations["record_movement_api_v1_products__product_id__stock_movements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers": {
         parameters: {
             query?: never;
@@ -525,6 +543,12 @@ export interface components {
             /** Tenant Name */
             tenant_name: string;
         };
+        /**
+         * MovementKind
+         * @description Tipos de movimiento. Las etapas siguientes agregan compras y ventas.
+         * @enum {string}
+         */
+        MovementKind: "initial" | "adjustment_in" | "adjustment_out";
         /** Page[CategoryOut] */
         Page_CategoryOut_: {
             /** Items */
@@ -569,6 +593,17 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[StockMovementOut] */
+        Page_StockMovementOut_: {
+            /** Items */
+            items: components["schemas"]["StockMovementOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
         /** Page[SupplierOut] */
         Page_SupplierOut_: {
             /** Items */
@@ -606,6 +641,12 @@ export interface components {
              * @default 0.0000
              */
             iibb_pct: number | string;
+            /**
+             * Initial Stock
+             * @description Stock inicial. Si es mayor que cero, se registra un movimiento `initial` en la misma transacción que el alta.
+             * @default 0.000
+             */
+            initial_stock: number | string;
             /**
              * Iva Pct
              * @default 0.0000
@@ -766,6 +807,54 @@ export interface components {
          * @enum {string}
          */
         StockLevel: "en_stock" | "bajo" | "sin_stock";
+        /** StockMovementCreate */
+        StockMovementCreate: {
+            kind: components["schemas"]["MovementKind"];
+            /** Quantity */
+            quantity: number | string;
+            /** Reason */
+            reason?: string | null;
+        };
+        /** StockMovementOut */
+        StockMovementOut: {
+            /**
+             * Balance After
+             * @description Saldo del producto después del movimiento.
+             */
+            balance_after: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["MovementKind"];
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /**
+             * Quantity
+             * @description Con signo: negativa en las salidas.
+             */
+            quantity: string;
+            /** Reason */
+            reason: string | null;
+            /** Reference Id */
+            reference_id: string | null;
+            /** Reference Type */
+            reference_type: string | null;
+        };
         /** SupplierCreate */
         SupplierCreate: {
             /** Address */
@@ -1548,6 +1637,79 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductFull"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_movements_api_v1_products__product_id__stock_movements_get: {
+        parameters: {
+            query?: {
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_StockMovementOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    record_movement_api_v1_products__product_id__stock_movements_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                product_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockMovementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StockMovementOut"];
                 };
             };
             /** @description Validation Error */

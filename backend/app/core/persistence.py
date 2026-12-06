@@ -28,8 +28,16 @@ class DuplicateKey(Exception):
 
 
 def with_row_lock[T: Select[Any]](stmt: T, lock: RowLock | None) -> T:
-    """`stmt` con `FOR SHARE` o `FOR UPDATE` según `lock`; sin cambios si es `None`."""
-    return stmt if lock is None else stmt.with_for_update(read=lock == "share")
+    """`stmt` con `FOR SHARE` o `FOR UPDATE` según `lock`; sin cambios si es `None`.
+
+    Con bloqueo, además, `populate_existing`: si la fila ya estaba cargada en la sesión (leída
+    antes sin bloqueo), el ORM conservaría esa copia vieja aunque la consulta trajera la
+    vigente; así se reemplaza por la que se acaba de bloquear (sin esto, un saldo leído antes
+    de bloquear se pisaría con un cálculo hecho sobre el valor viejo).
+    """
+    if lock is None:
+        return stmt
+    return stmt.with_for_update(read=lock == "share").execution_options(populate_existing=True)
 
 
 def constraint_name(exc: IntegrityError) -> str | None:

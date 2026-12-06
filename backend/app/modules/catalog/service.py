@@ -3,7 +3,7 @@ confirma aquí; las funciones para otros módulos (`get_product_for_update`, `ap
 `assert_supplier_unreferenced`) no confirman: lo hace quien las llama.
 """
 
-from collections.abc import Collection, Iterable
+from collections.abc import Awaitable, Callable, Collection, Iterable
 from decimal import Decimal
 from typing import Any
 from uuid import UUID
@@ -53,6 +53,10 @@ _UPDATE_AUDITED = ("sku", "category_id", "supplier_id", "status", "min_stock", "
 HIDDEN_PRODUCT_FIELDS = frozenset(
     {*PRICE_INPUTS, "supplier_id", "min_stock", "max_stock", "stock_level"}
 )
+
+# Paso extra del alta de producto, en la misma transacción y antes de confirmar. Lo usa el router
+# para registrar el stock inicial en `inventory` sin que `catalog` dependa de ese módulo.
+ProductHook = Callable[[Product], Awaitable[object]]
 
 _MAX_MONEY = Decimal(10) ** (MONEY_DIGITS - MONEY_PLACES) - Decimal(1).scaleb(-MONEY_PLACES)
 _MAX_QTY = Decimal(10) ** (QTY_DIGITS - QTY_PLACES) - Decimal(1).scaleb(-QTY_PLACES)
@@ -228,8 +232,12 @@ async def get_product(
     return product_view(product, full=full)
 
 
-async def create_product(uow: UnitOfWork, data: ProductCreate) -> Product:
-    values = data.model_dump()
+async def create_product(
+    uow: UnitOfWork, data: ProductCreate, *, after_insert: ProductHook | None = None
+) -> Product:
+    """Da de alta el producto con saldo 0. `after_insert` corre antes de confirmar: si falla,
+    no queda nada (ni el producto ni su auditoría)."""
+    values = data.model_dump(exclude={"initial_stock"})
     await _check_category(uow, data.category_id)
     await _check_supplier(uow, data.supplier_id)
     _check_stock_range(data.min_stock, data.max_stock)
@@ -244,6 +252,8 @@ async def create_product(uow: UnitOfWork, data: ProductCreate) -> Product:
     except DuplicateKey as exc:
         raise Conflict("sku_taken") from exc
     await audit_event(uow, "product.created", "product", product.id)
+    if after_insert is not None:
+        await after_insert(product)
     await uow.commit()
     return product
 

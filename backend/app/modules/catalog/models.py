@@ -107,6 +107,8 @@ def _pct_column() -> Mapped[Decimal]:
 class Product(Base):
     __tablename__ = "products"
     __table_args__ = (
+        # Destino de la FK compuesta de `stock_movements` (migración `0006_inventory`).
+        UniqueConstraint("tenant_id", "id", name="uq_products_tenant_id_id"),
         CheckConstraint("status IN ('active', 'inactive')", name="status"),
         CheckConstraint("cost >= 0", name="cost_non_negative"),
         CheckConstraint("sale_price >= 0", name="sale_price_non_negative"),

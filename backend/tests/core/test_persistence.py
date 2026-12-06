@@ -40,3 +40,11 @@ def test_with_row_lock_adds_the_requested_clause() -> None:
     assert with_row_lock(stmt, None) is stmt
     assert str(with_row_lock(stmt, "update").compile(dialect=dialect)).endswith("FOR UPDATE")
     assert str(with_row_lock(stmt, "share").compile(dialect=dialect)).endswith("FOR SHARE")
+
+
+def test_locked_read_replaces_the_copy_loaded_in_the_session() -> None:
+    stmt = select(Category)
+    assert "populate_existing" not in with_row_lock(stmt, None).get_execution_options()
+    for lock in ("share", "update"):
+        options = with_row_lock(stmt, lock).get_execution_options()  # type: ignore[arg-type]
+        assert options["populate_existing"] is True

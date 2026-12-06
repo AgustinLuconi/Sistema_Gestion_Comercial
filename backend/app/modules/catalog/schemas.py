@@ -7,7 +7,7 @@ negativos y sin más dígitos de los que la columna guarda. Así nada fuera del 
 
 Las entradas rechazan campos desconocidos (`extra="forbid"`): `stock_quantity` y `sale_price`
 no se escriben por la API (el saldo cambia solo por movimientos; el precio lo calcula el
-backend).
+backend). El alta acepta `initial_stock`, que el router registra como movimiento `initial`.
 
 Salida de productos: `ProductFull` para quien tiene `catalog.manage`; `ProductRestricted` (sin
 costo, markup, porcentajes, stock mínimo/máximo ni proveedor) para quien solo tiene
@@ -175,6 +175,13 @@ class ProductCreate(_In):
     min_stock: Quantity | None = None
     max_stock: Quantity | None = None
     status: Status = Status.active
+    initial_stock: Annotated[
+        Quantity,
+        Field(
+            description="Stock inicial. Si es mayor que cero, se registra un movimiento "
+            "`initial` en la misma transacción que el alta."
+        ),
+    ] = Decimal("0.000")
 
 
 _NOT_NULL = frozenset(

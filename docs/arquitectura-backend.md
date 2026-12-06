@@ -27,6 +27,7 @@ backend/app/
 - `service.py`, `repository.py` y `models.py` de un módulo no importan el `router.py` de otro.
 - Los módulos se hablan por **funciones de service**, no por las tablas ni los repositorios del otro.
 - El **router** no tiene reglas; el **service** no tiene consultas SQLAlchemy; el **repositorio** no decide el commit.
+- Sin ciclos entre services: si `inventory.service` usa `catalog.service`, `catalog.service` no puede usar `inventory.service`. Una operación que necesita a los dos en sentido inverso (el alta de producto con stock inicial) se compone en el **router** con un paso extra que el service ejecuta antes de confirmar (`catalog.service.create_product(uow, body, after_insert=...)`), dentro de la misma unidad de trabajo.
 - Las dependencias de FastAPI ligadas a la identidad (`Principal`, `get_principal`, `require`, `UowDep`) viven en `app/modules/identity/deps.py`.
 
 ## Repository y Unit of Work
@@ -60,7 +61,7 @@ async def delete_supplier(uow: UnitOfWork, supplier_id: UUID) -> None:
     await uow.commit()
 ```
 
-Bloqueos y claves duplicadas: un repositorio lee con `with_row_lock(stmt, lock)` (`"share"` para referenciar una fila sin que se borre en el medio, `"update"` para cambiarla o borrarla) y escribe con `flush_unique(session, {INDICE_UNICO, ...})`, que traduce la violación de esos índices a `DuplicateKey(index)`; el service la convierte en `Conflict("<codigo>")`.
+Bloqueos y claves duplicadas: un repositorio lee con `with_row_lock(stmt, lock)` (`"share"` para referenciar una fila sin que se borre en el medio, `"update"` para cambiarla o borrarla; la lectura bloqueada reemplaza la copia que la sesión ya tuviera cargada) y escribe con `flush_unique(session, {INDICE_UNICO, ...})`, que traduce la violación de esos índices a `DuplicateKey(index)`; el service la convierte en `Conflict("<codigo>")`.
 
 Para auditar cambios: `audit_event(uow, "product.price_changed", "product", product.id, data)` (atajo de `write_audit` con el comercio y el usuario de la unidad de trabajo); `data=changed_fields(old, new, ["cost", "markup"])` guarda `{"cost": {"old": "100.0000", "new": "120.0000"}}` solo con lo que cambió (`Decimal` como texto). `write_audit` escribe en la misma transacción: si la operación se revierte, el registro también.
 
