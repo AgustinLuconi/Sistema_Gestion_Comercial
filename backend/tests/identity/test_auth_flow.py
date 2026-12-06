@@ -635,3 +635,18 @@ def test_error_mapping_accepts_subclasses() -> None:
     user_error = router._user_http_error(MembershipGone())
     assert (auth_error.status_code, auth_error.detail) == (401, "invalid_credentials")
     assert (user_error.status_code, user_error.detail) == (404, "membership_not_found")
+
+
+def test_error_mapping_without_entry_fails_explicitly() -> None:
+    """Un error sin mapeo falla con un mensaje claro, no con StopIteration en la corrutina."""
+
+    class UnmappedAuthError(service.AuthError):
+        pass
+
+    class UnmappedUserError(service.UserManagementError):
+        pass
+
+    with pytest.raises(LookupError, match="UnmappedAuthError"):
+        router._http_error(UnmappedAuthError())
+    with pytest.raises(LookupError, match="UnmappedUserError"):
+        router._user_http_error(UnmappedUserError())

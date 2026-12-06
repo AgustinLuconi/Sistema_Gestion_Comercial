@@ -1,3 +1,4 @@
+from collections.abc import Mapping
 from typing import Annotated
 from uuid import UUID
 
@@ -39,10 +40,21 @@ _ERRORS: dict[type[service.AuthError], tuple[int, str]] = {
 }
 
 
+def _mapped_error[E: Exception](errors: Mapping[type[E], tuple[int, str]], exc: E) -> HTTPException:
+    """Traduce `exc` con la entrada de su clase o, si no tiene, la de su base más cercana.
+
+    `LookupError` explícito si ninguna clase de su jerarquía está mapeada: es un error de
+    programación y debe verse como tal, no como un `StopIteration` dentro de la corrutina.
+    """
+    for cls in type(exc).__mro__:
+        if cls in errors:
+            status_code, detail = errors[cls]
+            return HTTPException(status_code=status_code, detail=detail)
+    raise LookupError(f"sin respuesta HTTP para {type(exc).__qualname__}")
+
+
 def _http_error(exc: service.AuthError) -> HTTPException:
-    # Por `isinstance`: una subclase de un error conocido se traduce como su base.
-    status_code, detail = next(v for cls, v in _ERRORS.items() if isinstance(exc, cls))
-    return HTTPException(status_code=status_code, detail=detail)
+    return _mapped_error(_ERRORS, exc)
 
 
 def require_csrf_header(
@@ -166,8 +178,7 @@ _USER_ERRORS: dict[type[service.UserManagementError], tuple[int, str]] = {
 
 
 def _user_http_error(exc: service.UserManagementError) -> HTTPException:
-    status_code, detail = next(v for cls, v in _USER_ERRORS.items() if isinstance(exc, cls))
-    return HTTPException(status_code=status_code, detail=detail)
+    return _mapped_error(_USER_ERRORS, exc)
 
 
 def _member_out(member: service.TenantMember) -> TenantMemberOut:

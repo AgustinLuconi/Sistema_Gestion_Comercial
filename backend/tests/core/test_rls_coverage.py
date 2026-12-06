@@ -26,23 +26,58 @@ RLS_REQUIRED_WITHOUT_TENANT_ID = {
     "tenants",
 }
 
-# Tablas cuyas políticas pueden filtrar por usuario además de por comercio: `tenants` y
-# `memberships` se consultan al iniciar sesión, antes de elegir comercio.
-USER_SCOPED_TABLES = {"tenants", "memberships"}
+# Expresión que guarda Postgres (deparse en `pg_policies`) para la condición de
+# `app.core.rls.tenant_rls_sql`. La comparación es exacta: una búsqueda de subcadena dejaba
+# pasar `true OR …`, `… IS NULL OR …` o la columna equivocada. Si una versión nueva de
+# Postgres la escribe distinto, `test_canonical_matches_postgres_deparse` lo marca.
+CANONICAL = "(tenant_id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid)"
+_CANONICAL_USER = "(user_id = (NULLIF(current_setting('app.user_id'::text, true), ''::text))::uuid)"
 
-TENANT_SETTING = "app.tenant_id"
-USER_SETTING = "app.user_id"
+# `tenants` y `memberships` (migración 0001) filtran también por usuario, para elegir comercio
+# al iniciar sesión: no admiten una regla genérica y se comparan contra esta foto exacta de
+# `{política: (permissive, cmd, qual, with_check)}`.
+EXACT_POLICIES: dict[str, dict[str, tuple[str, str, str | None, str | None]]] = {
+    "tenants": {
+        "tenant_select": (
+            "PERMISSIVE",
+            "SELECT",
+            "((id = (NULLIF(current_setting('app.tenant_id'::text, true), ''::text))::uuid) "
+            "OR (id IN ( SELECT m.tenant_id\n"
+            "   FROM memberships m\n"
+            "  WHERE (m.user_id = (NULLIF(current_setting('app.user_id'::text, true), "
+            "''::text))::uuid))))",
+            None,
+        ),
+    },
+    "memberships": {
+        "membership_select": (
+            "PERMISSIVE",
+            "SELECT",
+            f"({CANONICAL} OR {_CANONICAL_USER})",
+            None,
+        ),
+        "membership_insert": ("PERMISSIVE", "INSERT", None, CANONICAL),
+        "membership_update": ("PERMISSIVE", "UPDATE", CANONICAL, CANONICAL),
+        "membership_delete": ("PERMISSIVE", "DELETE", CANONICAL, None),
+    },
+}
+
+
+def _is_canonical(policy: dict[str, str | None]) -> bool:
+    """Política permisiva que solo deja ver y escribir filas del comercio del contexto."""
+    if policy["cmd"] == "INSERT":
+        return policy["qual"] is None and policy["with_check"] == CANONICAL
+    return policy["qual"] == CANONICAL and policy["with_check"] in (None, CANONICAL)
 
 
 async def rls_violations(conn: AsyncConnection | AsyncSession) -> dict[str, str]:
-    """Tablas de negocio con RLS incompleto o con alguna política que no filtra por contexto.
+    """Tablas de negocio con RLS incompleto o con alguna política que no filtra por comercio.
 
     Una tabla de negocio (con `tenant_id`, o `tenants`) necesita RLS activo y forzado, y:
-    - toda política (USING y WITH CHECK, cuando existen) referencia `app.tenant_id` (o
-      `app.user_id` en `tenants` y `memberships`): las políticas permisivas se combinan con
-      OR, así que una sola `USING (true)` anula el aislamiento aunque haya otra correcta;
-    - salvo en `tenants` y `memberships`, al menos una política tiene USING y WITH CHECK con
-      `app.tenant_id`.
+    - `tenants` y `memberships`: exactamente las políticas de `EXACT_POLICIES`;
+    - las demás: toda política PERMISSIVE con USING (y WITH CHECK, si lo tiene) igual a
+      `CANONICAL` (las permisivas se combinan con OR: una sola floja anula el aislamiento), y
+      al menos una `FOR ALL` con ambas expresiones. Las RESTRICTIVE solo pueden quitar filas.
     Devuelve `{tabla: motivo}`; vacío si todo está bien.
     """
     result = await conn.execute(
@@ -53,7 +88,8 @@ async def rls_violations(conn: AsyncConnection | AsyncSession) -> dict[str, str]
                    c.relforcerowsecurity,
                    coalesce(
                      (select json_agg(json_build_object(
-                               'name', p.policyname, 'qual', p.qual, 'with_check', p.with_check))
+                               'name', p.policyname, 'permissive', p.permissive, 'cmd', p.cmd,
+                               'qual', p.qual, 'with_check', p.with_check))
                         from pg_policies p
                        where p.schemaname = 'public' and p.tablename = c.relname),
                      '[]'::json) as policies
@@ -77,27 +113,24 @@ async def rls_violations(conn: AsyncConnection | AsyncSession) -> dict[str, str]
         if not (row.relrowsecurity and row.relforcerowsecurity):
             violations[name] = f"rowsecurity={row.relrowsecurity}, force={row.relforcerowsecurity}"
             continue
-        policies = row.policies
-        if not policies:
-            violations[name] = "sin políticas"
+        policies: list[dict[str, str | None]] = row.policies
+        if name in EXACT_POLICIES:
+            actual = {
+                str(p["name"]): (p["permissive"], p["cmd"], p["qual"], p["with_check"])
+                for p in policies
+            }
+            if actual != EXACT_POLICIES[name]:
+                violations[name] = f"políticas distintas de las esperadas: {actual}"
             continue
-        allowed: tuple[str, ...] = (
-            (TENANT_SETTING, USER_SETTING) if name in USER_SCOPED_TABLES else (TENANT_SETTING,)
-        )
-        loose = [
-            p["name"]
-            for p in policies
-            for expr in (p["qual"], p["with_check"])
-            if expr is not None and not any(setting in expr for setting in allowed)
-        ]
+        permissive = [p for p in policies if p["permissive"] == "PERMISSIVE"]
+        loose = sorted(str(p["name"]) for p in permissive if not _is_canonical(p))
         if loose:
-            violations[name] = f"políticas sin filtro de contexto: {sorted(set(loose))}"
-            continue
-        if name not in USER_SCOPED_TABLES and not any(
-            TENANT_SETTING in (p["qual"] or "") and TENANT_SETTING in (p["with_check"] or "")
-            for p in policies
+            violations[name] = f"políticas permisivas que no son la canónica: {loose}"
+        elif not any(
+            p["cmd"] == "ALL" and p["qual"] == CANONICAL and p["with_check"] == CANONICAL
+            for p in permissive
         ):
-            violations[name] = f"ninguna política con USING y WITH CHECK sobre {TENANT_SETTING}"
+            violations[name] = "ninguna política FOR ALL con USING y WITH CHECK canónicos"
     return violations
 
 
@@ -138,18 +171,58 @@ async def owner_tx(migrated_db: None) -> AsyncIterator[AsyncConnection]:
 
 
 _PROBE = "rls_probe"
+_TENANT = "nullif(current_setting('app.tenant_id', true), '')::uuid"
+
+
+def _tenant_policies() -> list[str]:
+    return [s for s in tenant_rls_sql(_PROBE) if s.startswith("CREATE")]
 
 
 async def _create_probe(conn: AsyncConnection, policies: list[str]) -> None:
-    await conn.execute(text(f"create table {_PROBE} (id int primary key, tenant_id uuid)"))
+    await conn.execute(text(f"create table {_PROBE} (id uuid primary key, tenant_id uuid)"))
     await conn.execute(text(f"alter table {_PROBE} enable row level security"))
     await conn.execute(text(f"alter table {_PROBE} force row level security"))
     for statement in policies:
         await conn.execute(text(statement))
 
 
-async def test_rls_check_accepts_tenant_isolation_policy(owner_tx: AsyncConnection) -> None:
-    await _create_probe(owner_tx, [s for s in tenant_rls_sql(_PROBE) if s.startswith("CREATE")])
+async def test_canonical_matches_postgres_deparse(owner_tx: AsyncConnection) -> None:
+    """`CANONICAL` es lo que Postgres guarda para la política de `tenant_rls_sql`."""
+    await _create_probe(owner_tx, _tenant_policies())
+    row = (
+        await owner_tx.execute(
+            text(
+                "select permissive, cmd, qual, with_check from pg_policies "
+                "where schemaname = 'public' and tablename = :t"
+            ),
+            {"t": _PROBE},
+        )
+    ).one()
+    assert tuple(row) == ("PERMISSIVE", "ALL", CANONICAL, CANONICAL)
+
+
+@pytest.mark.parametrize(
+    "extra",
+    [
+        pytest.param([], id="tenant-isolation"),
+        pytest.param(
+            [f"create policy ins on {_PROBE} for insert with check (tenant_id = {_TENANT})"],
+            id="plus-canonical-insert",
+        ),
+        pytest.param(
+            [f"create policy sel on {_PROBE} for select using (tenant_id = {_TENANT})"],
+            id="plus-canonical-select",
+        ),
+        pytest.param(
+            [f"create policy narrow on {_PROBE} as restrictive using (true)"],
+            id="plus-restrictive",
+        ),
+    ],
+)
+async def test_rls_check_accepts_tenant_isolation_policy(
+    owner_tx: AsyncConnection, extra: list[str]
+) -> None:
+    await _create_probe(owner_tx, [*_tenant_policies(), *extra])
     assert _PROBE not in await rls_violations(owner_tx)
 
 
@@ -162,20 +235,37 @@ async def test_rls_check_accepts_tenant_isolation_policy(owner_tx: AsyncConnecti
             id="using-and-check-true",
         ),
         pytest.param(
-            [
-                *(s for s in tenant_rls_sql(_PROBE) if s.startswith("CREATE")),
-                f"create policy open_read on {_PROBE} for select using (true)",
-            ],
+            [*_tenant_policies(), f"create policy open_read on {_PROBE} for select using (true)"],
             id="tenant-policy-plus-using-true",
         ),
         pytest.param(
-            [
-                f"create policy read_only on {_PROBE} for select "
-                "using (tenant_id = nullif(current_setting('app.tenant_id', true), '')::uuid)"
-            ],
+            [f"create policy read_only on {_PROBE} for select using (tenant_id = {_TENANT})"],
             id="no-with-check",
         ),
         pytest.param([], id="no-policies"),
+        pytest.param(
+            [
+                f"create policy p on {_PROBE} using (true or tenant_id = {_TENANT}) "
+                f"with check (tenant_id = {_TENANT})"
+            ],
+            id="or-true",
+        ),
+        pytest.param(
+            [
+                f"create policy p on {_PROBE} "
+                "using (current_setting('app.tenant_id', true) is null "
+                f"or tenant_id = {_TENANT}) with check (tenant_id = {_TENANT})"
+            ],
+            id="is-null-or",
+        ),
+        pytest.param(
+            [f"create policy p on {_PROBE} using (id = {_TENANT}) with check (id = {_TENANT})"],
+            id="wrong-column",
+        ),
+        pytest.param(
+            [f"create policy p on {_PROBE} using (tenant_id = {_TENANT}) with check (true)"],
+            id="check-true",
+        ),
     ],
 )
 async def test_rls_check_flags_loose_policies(
@@ -186,9 +276,19 @@ async def test_rls_check_flags_loose_policies(
 
 
 async def test_rls_check_flags_table_without_forced_rls(owner_tx: AsyncConnection) -> None:
-    await owner_tx.execute(text(f"create table {_PROBE} (id int primary key, tenant_id uuid)"))
+    await owner_tx.execute(text(f"create table {_PROBE} (id uuid primary key, tenant_id uuid)"))
     await owner_tx.execute(text(f"alter table {_PROBE} enable row level security"))
-    for statement in tenant_rls_sql(_PROBE):
-        if statement.startswith("CREATE"):
-            await owner_tx.execute(text(statement))
+    for statement in _tenant_policies():
+        await owner_tx.execute(text(statement))
     assert _PROBE in await rls_violations(owner_tx)
+
+
+async def test_rls_check_flags_changed_policy_on_exact_tables(owner_tx: AsyncConnection) -> None:
+    """Una política extra (aunque parezca correcta) en `memberships` rompe la foto exacta."""
+    await owner_tx.execute(
+        text(
+            "create policy membership_extra on memberships for select "
+            f"using (tenant_id = {_TENANT})"
+        )
+    )
+    assert "memberships" in await rls_violations(owner_tx)
