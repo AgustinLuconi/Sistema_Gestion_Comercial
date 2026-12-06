@@ -12,6 +12,7 @@ yarn-error.log*
 
 # env files
 .env*
+!.env.example
 
 # vercel
 .vercel
@@ -21,3 +22,10 @@ yarn-error.log*
 
 # local
 *.local
+
+# python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
