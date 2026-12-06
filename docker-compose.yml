@@ -1,5 +1,15 @@
 name: sistema-comercial
 
+x-backend-env: &backend-env
+  # Credenciales de desarrollo (las mismas que docker/db/init/01-roles.sql). La API y el worker
+  # usan sc_app (sin BYPASSRLS, no dueño); solo `migrate` necesita al dueño de las tablas.
+  ENVIRONMENT: development
+  DATABASE_URL: postgresql+psycopg://sc_app:sc_app_dev@db:5432/sistema_comercial
+  DATABASE_OWNER_URL: postgresql+psycopg://sc_owner:sc_owner_dev@db:5432/sistema_comercial
+  DATABASE_ADMIN_URL: postgresql+psycopg://sc_admin:sc_admin_dev@db:5432/sistema_comercial
+  JWT_SECRET: ${JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+  COOKIE_SECURE: "false"
+
 services:
   db:
     image: postgres:18-alpine
@@ -12,10 +22,46 @@ services:
       - sc_pgdata:/var/lib/postgresql
       - ./docker/db/init:/docker-entrypoint-initdb.d:ro
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      # -h 127.0.0.1: el servidor temporal del init solo escucha en el socket Unix, así que
+      # el healthcheck por TCP no da falso positivo antes de terminar el init.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
       interval: 5s
       timeout: 3s
       retries: 10
+
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      <<: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    ports:
+      - "8100:8000"
+    environment:
+      <<: *backend-env
+      # IP(s) de las que se acepta X-Forwarded-*; por defecto solo loopback (restringido).
+      FORWARDED_ALLOW_IPS: ${FORWARDED_ALLOW_IPS:-127.0.0.1}
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    build: ./backend
+    command: ["procrastinate", "--app=app.worker.procrastinate_app", "worker"]
+    environment:
+      <<: *backend-env
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
 
 volumes:
   sc_pgdata:
