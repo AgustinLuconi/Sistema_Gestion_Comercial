@@ -1,0 +1,158 @@
+import base64
+import json
+from datetime import timedelta
+from uuid import uuid4
+
+import jwt
+import pytest
+from pydantic import ValidationError
+
+from app.core import security
+from app.core.clock import utcnow
+from app.core.config import Settings
+from app.core.permissions import Role
+from app.core.security import (
+    AccessClaims,
+    InvalidTokenError,
+    create_access_token,
+    decode_access_token,
+    generate_refresh_token,
+    hash_password,
+    hash_refresh_token,
+    verify_password,
+)
+
+
+def test_hash_and_verify() -> None:
+    hashed = hash_password("correct horse battery staple")
+    assert verify_password("correct horse battery staple", hashed)
+
+
+def test_wrong_password_fails() -> None:
+    assert not verify_password("otra-clave", hash_password("la-clave"))
+
+
+def test_hash_is_argon2id() -> None:
+    assert hash_password("x").startswith("$argon2id$")
+
+
+def test_access_token_roundtrip() -> None:
+    user_id, tenant_id = uuid4(), uuid4()
+    token = create_access_token(user_id=user_id, tenant_id=tenant_id, role=Role.admin)
+    assert decode_access_token(token) == AccessClaims(
+        user_id=user_id, tenant_id=tenant_id, role=Role.admin
+    )
+
+
+def test_expired_token_rejected(monkeypatch: pytest.MonkeyPatch) -> None:
+    token = create_access_token(user_id=uuid4(), tenant_id=uuid4(), role=Role.owner)
+    monkeypatch.setattr(security, "utcnow", lambda: utcnow() + timedelta(minutes=16))
+    with pytest.raises(InvalidTokenError):
+        decode_access_token(token)
+
+
+def test_token_valid_just_before_expiry(monkeypatch: pytest.MonkeyPatch) -> None:
+    token = create_access_token(user_id=uuid4(), tenant_id=uuid4(), role=Role.owner)
+    monkeypatch.setattr(security, "utcnow", lambda: utcnow() + timedelta(minutes=14))
+    decode_access_token(token)
+
+
+def test_tampered_token_rejected() -> None:
+    token = create_access_token(user_id=uuid4(), tenant_id=uuid4(), role=Role.cashier)
+    header, payload, signature = token.split(".")
+    claims = json.loads(base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4)))
+    claims["role"] = "owner"
+    forged = base64.urlsafe_b64encode(json.dumps(claims).encode()).rstrip(b"=").decode()
+    with pytest.raises(InvalidTokenError):
+        decode_access_token(f"{header}.{forged}.{signature}")
+
+
+def test_wrong_secret_rejected() -> None:
+    now = utcnow()
+    token = jwt.encode(
+        {
+            "sub": str(uuid4()),
+            "tid": str(uuid4()),
+            "role": "owner",
+            "iat": now,
+            "exp": now + timedelta(minutes=15),
+        },
+        "x" * 40,
+        algorithm="HS256",
+    )
+    with pytest.raises(InvalidTokenError):
+        decode_access_token(token)
+
+
+def test_alg_none_token_rejected() -> None:
+    now = utcnow()
+    token = jwt.encode(
+        {
+            "sub": str(uuid4()),
+            "tid": str(uuid4()),
+            "role": "owner",
+            "iat": now,
+            "exp": now + timedelta(minutes=15),
+        },
+        key=None,  # type: ignore[arg-type]
+        algorithm="none",
+    )
+    with pytest.raises(InvalidTokenError):
+        decode_access_token(token)
+
+
+@pytest.mark.parametrize("missing", ["sub", "tid", "role", "iat", "exp"])
+def test_token_with_missing_claim_rejected(missing: str) -> None:
+    now = utcnow()
+    claims = {
+        "sub": str(uuid4()),
+        "tid": str(uuid4()),
+        "role": "owner",
+        "iat": now,
+        "exp": now + timedelta(minutes=15),
+    }
+    del claims[missing]
+    token = jwt.encode(claims, security.get_settings().jwt_secret.get_secret_value(), "HS256")
+    with pytest.raises(InvalidTokenError):
+        decode_access_token(token)
+
+
+def test_token_with_invalid_role_or_ids_rejected() -> None:
+    now = utcnow()
+    secret = security.get_settings().jwt_secret.get_secret_value()
+    base = {
+        "sub": str(uuid4()),
+        "tid": str(uuid4()),
+        "role": "owner",
+        "iat": now,
+        "exp": now + timedelta(minutes=15),
+    }
+    for override in ({"role": "root"}, {"sub": "no-es-uuid"}, {"tid": "no-es-uuid"}):
+        token = jwt.encode({**base, **override}, secret, "HS256")
+        with pytest.raises(InvalidTokenError):
+            decode_access_token(token)
+
+
+def test_refresh_token_hash_is_stable_and_plain_is_not_stored() -> None:
+    plain, hashed = generate_refresh_token()
+    assert hash_refresh_token(plain) == hashed
+    assert hashed != plain
+    assert len(plain) >= 43
+    assert len(hashed) == 64
+    other_plain, other_hash = generate_refresh_token()
+    assert other_plain != plain
+    assert other_hash != hashed
+
+
+def test_short_jwt_secret_rejected_outside_development() -> None:
+    kwargs = {
+        "database_url": "postgresql+psycopg://a:b@localhost/db",
+        "database_owner_url": "postgresql+psycopg://a:b@localhost/db",
+        "database_admin_url": "postgresql+psycopg://a:b@localhost/db",
+        "jwt_secret": "corto",
+    }
+    for env in ("test", "production"):
+        with pytest.raises(ValidationError):
+            Settings(environment=env, **kwargs)  # type: ignore[arg-type]
+    Settings(environment="development", **kwargs)  # type: ignore[arg-type]
+    Settings(environment="production", **{**kwargs, "jwt_secret": "s" * 32})  # type: ignore[arg-type]

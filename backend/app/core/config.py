@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -18,6 +18,12 @@ class Settings(BaseSettings):
     refresh_reuse_grace_seconds: int = 10
     cookie_secure: bool = True
     cors_origins: list[str] = []
+
+    @model_validator(mode="after")
+    def _require_strong_jwt_secret(self) -> "Settings":
+        if self.environment != "development" and len(self.jwt_secret.get_secret_value()) < 32:
+            raise ValueError("JWT_SECRET debe tener al menos 32 caracteres fuera de desarrollo")
+        return self
 
 
 @lru_cache
