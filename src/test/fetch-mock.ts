@@ -43,7 +43,10 @@ export function mockFetch(routes: Record<string, MockRoute>) {
     }
     const route = routes[key]
     const reply = toReply(typeof route === "function" ? await route(call) : route)
-    return Response.json(reply.body ?? null, { status: reply.status ?? 200 })
+    const status = reply.status ?? 200
+    // 204, 205 y 304 no admiten cuerpo (`Response.json` lanzaría).
+    if (status === 204 || status === 205 || status === 304) return new Response(null, { status })
+    return Response.json(reply.body ?? null, { status })
   })
   vi.stubGlobal("fetch", spy)
   return { calls, fetch: spy, restore: () => vi.unstubAllGlobals() }

@@ -1,92 +1,170 @@
 import type React from "react"
+import { useState } from "react"
+import { Building, CreditCard, Mail, MapPin, Phone, User } from "lucide-react"
 
-import { useState, useEffect } from "react"
+import { apiErrorCode, apiErrorMessage } from "@/api/errors"
+import type { components } from "@/api/schema"
+import { $api } from "@/api/query"
+import { NativeSelect } from "@/components/native-select"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Textarea } from "@/components/ui/textarea"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Building, User, Mail, Phone, MapPin, CreditCard } from "lucide-react"
 
-const categories = ["Tecnología", "Periféricos", "Impresión", "Electrónicos", "Accesorios"]
-const paymentTermsOptions = ["15 días", "30 días", "45 días", "60 días", "90 días"]
+export type Supplier = components["schemas"]["SupplierOut"]
+type SupplierCreate = components["schemas"]["SupplierCreate"]
+type SupplierUpdate = components["schemas"]["SupplierUpdate"]
 
-interface SupplierModalProps {
-  supplier?: any
-  isOpen: boolean
-  onClose: () => void
+type FormData = {
+  name: string
+  contact_name: string
+  email: string
+  phone: string
+  address: string
+  category: string
+  tax_id: string
+  payment_terms: string
+  website: string
+  notes: string
+  status: "active" | "inactive"
 }
 
-export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps) {
-  const [formData, setFormData] = useState({
-    name: "",
-    contact: "",
-    email: "",
-    phone: "",
-    address: "",
-    category: "",
-    paymentTerms: "30 días",
-    taxId: "",
-    website: "",
-    notes: "",
-    status: "active",
-  })
+const TEXT_FIELDS = [
+  "contact_name", "email", "phone", "address", "category", "tax_id", "payment_terms", "website", "notes",
+] as const
 
-  useEffect(() => {
-    if (supplier) {
-      setFormData({
-        name: supplier.name || "",
-        contact: supplier.contact || "",
-        email: supplier.email || "",
-        phone: supplier.phone || "",
-        address: supplier.address || "",
-        category: supplier.category || "",
-        paymentTerms: supplier.paymentTerms || "30 días",
-        taxId: supplier.taxId || "",
-        website: supplier.website || "",
-        notes: supplier.notes || "",
-        status: supplier.status || "active",
-      })
-    } else {
-      setFormData({
-        name: "",
-        contact: "",
-        email: "",
-        phone: "",
-        address: "",
-        category: "",
-        paymentTerms: "30 días",
-        taxId: "",
-        website: "",
-        notes: "",
-        status: "active",
-      })
-    }
-  }, [supplier])
+// Longitudes máximas de la API (parties/schemas.py).
+const MAX = {
+  name: 200, contact_name: 200, email: 254, phone: 50, address: 300, category: 100, tax_id: 20,
+  payment_terms: 200, website: 300, notes: 2000,
+} as const
 
-  const handleInputChange = (field: string, value: string) => {
-    setFormData((prev) => ({ ...prev, [field]: value }))
+const EMPTY: FormData = {
+  name: "", contact_name: "", email: "", phone: "", address: "", category: "", tax_id: "",
+  payment_terms: "", website: "", notes: "", status: "active",
+}
+
+const EMAIL_SHAPE = /^\S+@\S+\.\S+$/
+
+function toForm(supplier: Supplier | null): FormData {
+  if (!supplier) return EMPTY
+  return {
+    name: supplier.name,
+    contact_name: supplier.contact_name ?? "",
+    email: supplier.email ?? "",
+    phone: supplier.phone ?? "",
+    address: supplier.address ?? "",
+    category: supplier.category ?? "",
+    tax_id: supplier.tax_id ?? "",
+    payment_terms: supplier.payment_terms ?? "",
+    website: supplier.website ?? "",
+    notes: supplier.notes ?? "",
+    status: supplier.status,
   }
+}
+
+/** Texto recortado; vacío es `null` (la API trata el vacío como "sin valor"). */
+const orNull = (value: string): string | null => value.trim() || null
+
+function buildCreate(form: FormData): SupplierCreate {
+  return {
+    name: form.name.trim(),
+    contact_name: orNull(form.contact_name),
+    email: orNull(form.email),
+    phone: orNull(form.phone),
+    address: orNull(form.address),
+    category: orNull(form.category),
+    tax_id: orNull(form.tax_id),
+    payment_terms: orNull(form.payment_terms),
+    website: orNull(form.website),
+    notes: orNull(form.notes),
+    status: form.status,
+  }
+}
+
+/** Solo los campos cuyo valor normalizado difiere del proveedor original. */
+function buildChanges(supplier: Supplier, form: FormData): SupplierUpdate {
+  const next = buildCreate(form)
+  const changes: SupplierUpdate = {}
+  if (next.name !== supplier.name) changes.name = next.name
+  if (next.status !== supplier.status) changes.status = next.status
+  for (const field of TEXT_FIELDS) {
+    if (next[field] !== supplier[field]) changes[field] = next[field]
+  }
+  return changes
+}
+
+interface SupplierModalProps {
+  /** `null` para un alta; el proveedor a editar en otro caso. */
+  supplier: Supplier | null
+  isOpen: boolean
+  onClose: () => void
+  /** Se llama tras guardar con éxito (la pantalla invalida la lista). */
+  onSaved: () => void
+}
+
+export function SupplierModal({ supplier, isOpen, onClose, onSaved }: SupplierModalProps) {
+  const [form, setForm] = useState<FormData>(() => toForm(supplier))
+  const [fieldErrors, setFieldErrors] = useState<Partial<Record<"name" | "email", string>>>({})
+  const [serverError, setServerError] = useState<string | null>(null)
+
+  const create = $api.useMutation("post", "/api/v1/suppliers")
+  const update = $api.useMutation("patch", "/api/v1/suppliers/{supplier_id}")
+  const saving = create.isPending || update.isPending
+
+  const set = <K extends keyof FormData>(field: K, value: FormData[K]) =>
+    setForm((prev) => ({ ...prev, [field]: value }))
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
-    console.log("Guardando proveedor:", formData)
-    onClose()
+    if (saving) return
+    setServerError(null)
+    const errors: typeof fieldErrors = {}
+    if (!form.name.trim()) errors.name = "Ingresá el nombre del proveedor."
+    if (form.email.trim() && !EMAIL_SHAPE.test(form.email.trim())) errors.email = "Ingresá un email válido."
+    setFieldErrors(errors)
+    if (Object.keys(errors).length > 0) return
+
+    const callbacks = {
+      onSuccess: () => {
+        onSaved()
+        onClose()
+      },
+      onError: (error: unknown) => setServerError(apiErrorMessage(apiErrorCode(error))),
+    }
+    if (!supplier) {
+      create.mutate({ body: buildCreate(form) }, callbacks)
+      return
+    }
+    const changes = buildChanges(supplier, form)
+    if (Object.keys(changes).length === 0) {
+      onClose()
+      return
+    }
+    update.mutate({ params: { path: { supplier_id: supplier.id } }, body: changes }, callbacks)
   }
 
   return (
-    <Dialog open={isOpen} onOpenChange={onClose}>
+    <Dialog open={isOpen} onOpenChange={(open) => !open && !saving && onClose()}>
       <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="text-xl font-bold text-foreground">
-            {supplier ? "Editar Proveedor" : "Nuevo Proveedor"}
+            {supplier ? "Editar proveedor" : "Nuevo proveedor"}
           </DialogTitle>
+          <DialogDescription className="sr-only">
+            Solo el nombre es obligatorio; el resto de los datos se puede completar después.
+          </DialogDescription>
         </DialogHeader>
 
-        <form onSubmit={handleSubmit} className="space-y-6">
-          {/* Información de la empresa */}
+        <form onSubmit={handleSubmit} noValidate className="space-y-6">
+          {serverError && (
+            <div role="alert" className="rounded-lg border border-destructive/50 p-3 text-sm text-destructive">
+              {serverError}
+            </div>
+          )}
+
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
@@ -101,57 +179,60 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
                 </Label>
                 <Input
                   id="name"
-                  value={formData.name}
-                  onChange={(e) => handleInputChange("name", e.target.value)}
-                  placeholder="Ej: Dell Technologies"
-                  required
+                  value={form.name}
+                  onChange={(e) => set("name", e.target.value)}
+                  placeholder="Ej: Distribuidora Norte"
+                  maxLength={MAX.name}
+                  aria-required="true"
+                  aria-invalid={fieldErrors.name ? true : undefined}
+                  aria-describedby={fieldErrors.name ? "name-error" : undefined}
                 />
+                {fieldErrors.name && (
+                  <p id="name-error" className="mt-1 text-sm text-destructive">
+                    {fieldErrors.name}
+                  </p>
+                )}
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="category" className="text-foreground">
-                    Categoría *
+                    Categoría
                   </Label>
-                  <Select value={formData.category} onValueChange={(value) => handleInputChange("category", value)}>
-                    <SelectTrigger>
-                      <SelectValue placeholder="Seleccionar categoría" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      {categories.map((category) => (
-                        <SelectItem key={category} value={category}>
-                          {category}
-                        </SelectItem>
-                      ))}
-                    </SelectContent>
-                  </Select>
+                  <Input
+                    id="category"
+                    value={form.category}
+                    onChange={(e) => set("category", e.target.value)}
+                    placeholder="Ej: Bebidas"
+                    maxLength={MAX.category}
+                  />
                 </div>
 
                 <div>
                   <Label htmlFor="status" className="text-foreground">
                     Estado
                   </Label>
-                  <Select value={formData.status} onValueChange={(value) => handleInputChange("status", value)}>
-                    <SelectTrigger>
-                      <SelectValue />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="active">Activo</SelectItem>
-                      <SelectItem value="inactive">Inactivo</SelectItem>
-                    </SelectContent>
-                  </Select>
+                  <NativeSelect
+                    id="status"
+                    value={form.status}
+                    onChange={(e) => set("status", e.target.value as FormData["status"])}
+                  >
+                    <option value="active">Activo</option>
+                    <option value="inactive">Inactivo</option>
+                  </NativeSelect>
                 </div>
               </div>
 
               <div>
-                <Label htmlFor="taxId" className="text-foreground">
-                  CUIT/RUT
+                <Label htmlFor="tax_id" className="text-foreground">
+                  CUIT
                 </Label>
                 <Input
-                  id="taxId"
-                  value={formData.taxId}
-                  onChange={(e) => handleInputChange("taxId", e.target.value)}
+                  id="tax_id"
+                  value={form.tax_id}
+                  onChange={(e) => set("tax_id", e.target.value)}
                   placeholder="20-12345678-9"
+                  maxLength={MAX.tax_id}
                 />
               </div>
 
@@ -161,16 +242,15 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
                 </Label>
                 <Input
                   id="website"
-                  type="url"
-                  value={formData.website}
-                  onChange={(e) => handleInputChange("website", e.target.value)}
+                  value={form.website}
+                  onChange={(e) => set("website", e.target.value)}
                   placeholder="https://www.empresa.com"
+                  maxLength={MAX.website}
                 />
               </div>
             </CardContent>
           </Card>
 
-          {/* Información de contacto */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
@@ -180,50 +260,57 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="contact" className="text-foreground">
-                  Persona de contacto *
+                <Label htmlFor="contact_name" className="text-foreground">
+                  Persona de contacto
                 </Label>
                 <Input
-                  id="contact"
-                  value={formData.contact}
-                  onChange={(e) => handleInputChange("contact", e.target.value)}
+                  id="contact_name"
+                  value={form.contact_name}
+                  onChange={(e) => set("contact_name", e.target.value)}
                   placeholder="Ej: Juan Pérez"
-                  required
+                  maxLength={MAX.contact_name}
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
                   <Label htmlFor="email" className="text-foreground">
-                    Email *
+                    Email
                   </Label>
                   <div className="relative">
-                    <Mail className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                    <Mail aria-hidden className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                     <Input
                       id="email"
                       type="email"
-                      value={formData.email}
-                      onChange={(e) => handleInputChange("email", e.target.value)}
+                      value={form.email}
+                      onChange={(e) => set("email", e.target.value)}
                       placeholder="contacto@empresa.com"
                       className="pl-10"
-                      required
+                      maxLength={MAX.email}
+                      aria-invalid={fieldErrors.email ? true : undefined}
+                      aria-describedby={fieldErrors.email ? "email-error" : undefined}
                     />
                   </div>
+                  {fieldErrors.email && (
+                    <p id="email-error" className="mt-1 text-sm text-destructive">
+                      {fieldErrors.email}
+                    </p>
+                  )}
                 </div>
 
                 <div>
                   <Label htmlFor="phone" className="text-foreground">
-                    Teléfono *
+                    Teléfono
                   </Label>
                   <div className="relative">
-                    <Phone className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
+                    <Phone aria-hidden className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
                     <Input
                       id="phone"
-                      value={formData.phone}
-                      onChange={(e) => handleInputChange("phone", e.target.value)}
+                      value={form.phone}
+                      onChange={(e) => set("phone", e.target.value)}
                       placeholder="+54 11 1234-5678"
                       className="pl-10"
-                      required
+                      maxLength={MAX.phone}
                     />
                   </div>
                 </div>
@@ -231,25 +318,24 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
 
               <div>
                 <Label htmlFor="address" className="text-foreground">
-                  Dirección *
+                  Dirección
                 </Label>
                 <div className="relative">
-                  <MapPin className="absolute left-3 top-3 text-muted-foreground w-4 h-4" />
+                  <MapPin aria-hidden className="absolute left-3 top-3 text-muted-foreground w-4 h-4" />
                   <Textarea
                     id="address"
-                    value={formData.address}
-                    onChange={(e) => handleInputChange("address", e.target.value)}
+                    value={form.address}
+                    onChange={(e) => set("address", e.target.value)}
                     placeholder="Dirección completa..."
                     className="pl-10"
                     rows={2}
-                    required
+                    maxLength={MAX.address}
                   />
                 </div>
               </div>
             </CardContent>
           </Card>
 
-          {/* Términos comerciales */}
           <Card>
             <CardHeader>
               <CardTitle className="flex items-center gap-2 text-foreground">
@@ -259,24 +345,16 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
             </CardHeader>
             <CardContent className="space-y-4">
               <div>
-                <Label htmlFor="paymentTerms" className="text-foreground">
-                  Términos de Pago
+                <Label htmlFor="payment_terms" className="text-foreground">
+                  Términos de pago
                 </Label>
-                <Select
-                  value={formData.paymentTerms}
-                  onValueChange={(value) => handleInputChange("paymentTerms", value)}
-                >
-                  <SelectTrigger>
-                    <SelectValue />
-                  </SelectTrigger>
-                  <SelectContent>
-                    {paymentTermsOptions.map((term) => (
-                      <SelectItem key={term} value={term}>
-                        {term}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
+                <Input
+                  id="payment_terms"
+                  value={form.payment_terms}
+                  onChange={(e) => set("payment_terms", e.target.value)}
+                  placeholder="Ej: Contado, 30 días"
+                  maxLength={MAX.payment_terms}
+                />
               </div>
 
               <div>
@@ -285,22 +363,22 @@ export function SupplierModal({ supplier, isOpen, onClose }: SupplierModalProps)
                 </Label>
                 <Textarea
                   id="notes"
-                  value={formData.notes}
-                  onChange={(e) => handleInputChange("notes", e.target.value)}
+                  value={form.notes}
+                  onChange={(e) => set("notes", e.target.value)}
                   placeholder="Información adicional sobre el proveedor..."
                   rows={3}
+                  maxLength={MAX.notes}
                 />
               </div>
             </CardContent>
           </Card>
 
-          {/* Botones */}
           <div className="flex justify-end gap-3">
-            <Button type="button" variant="outline" onClick={onClose}>
+            <Button type="button" variant="outline" onClick={onClose} disabled={saving}>
               Cancelar
             </Button>
-            <Button type="submit" className="bg-primary hover:bg-primary/90">
-              {supplier ? "Actualizar Proveedor" : "Crear Proveedor"}
+            <Button type="submit" className="bg-primary hover:bg-primary/90" disabled={saving}>
+              {supplier ? "Guardar cambios" : "Crear proveedor"}
             </Button>
           </div>
         </form>

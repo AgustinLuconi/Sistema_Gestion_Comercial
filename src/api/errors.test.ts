@@ -1,6 +1,6 @@
 import { expect, it } from "vitest"
 
-import { apiErrorMessage } from "./errors"
+import { apiErrorCode, apiErrorMessage } from "./errors"
 
 // Códigos de error estables del backend (core, identity, catalog, parties, inventory).
 const CODES = [
@@ -29,4 +29,11 @@ it.each(CODES)("%s tiene mensaje propio", (code) => {
 it("desconocido o vacío da el genérico", () => {
   expect(apiErrorMessage("no_existe")).toBe(generic)
   expect(apiErrorMessage("")).toBe(generic)
+})
+
+it("apiErrorCode extrae solo un detail de texto", () => {
+  expect(apiErrorCode({ detail: "invalid_cuit" })).toBe("invalid_cuit")
+  expect(apiErrorCode({ detail: [{ msg: "x" }] })).toBeUndefined()
+  expect(apiErrorCode(undefined)).toBeUndefined()
+  expect(apiErrorCode("texto")).toBeUndefined()
 })

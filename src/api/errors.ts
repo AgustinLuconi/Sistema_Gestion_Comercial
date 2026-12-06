@@ -43,3 +43,10 @@ const GENERIC = "Ocurrió un error inesperado. Probá de nuevo en un momento."
 export function apiErrorMessage(code: string | undefined): string {
   return code !== undefined && Object.hasOwn(MESSAGES, code) ? MESSAGES[code] : GENERIC
 }
+
+/** Código estable de un cuerpo de error `{"detail": "<codigo>"}`; `undefined` si no tiene esa forma (p. ej. 422). */
+export function apiErrorCode(error: unknown): string | undefined {
+  if (typeof error !== "object" || error === null || !("detail" in error)) return undefined
+  const { detail } = error
+  return typeof detail === "string" ? detail : undefined
+}
