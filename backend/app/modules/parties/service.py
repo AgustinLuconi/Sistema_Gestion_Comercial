@@ -66,6 +66,10 @@ def normalize_document(
 
 # --- Proveedores -------------------------------------------------------------------------------
 
+# Edición y borrado leen la fila con FOR UPDATE: un PATCH o DELETE simultáneo espera. Así las
+# reglas que combinan lo enviado con lo guardado (documento del cliente) y el `old` de la
+# auditoría usan el valor vigente, y nada edita ni vuelve a borrar una fila ya borrada.
+
 
 async def supplier_exists(
     uow: UnitOfWork, supplier_id: UUID, *, lock: RowLock | None = None
@@ -79,8 +83,10 @@ async def supplier_exists(
     return await SupplierRepository(uow.session).get(supplier_id, lock=lock) is not None
 
 
-async def _get_supplier(repo: SupplierRepository, supplier_id: UUID) -> Supplier:
-    supplier = await repo.get(supplier_id)
+async def _get_supplier(
+    repo: SupplierRepository, supplier_id: UUID, *, lock: RowLock | None = None
+) -> Supplier:
+    supplier = await repo.get(supplier_id, lock=lock)
     if supplier is None:
         raise NotFound("supplier_not_found")
     return supplier
@@ -137,7 +143,7 @@ async def create_supplier(uow: UnitOfWork, data: SupplierCreate) -> Supplier:
 
 async def update_supplier(uow: UnitOfWork, supplier_id: UUID, data: SupplierUpdate) -> Supplier:
     repo = SupplierRepository(uow.session)
-    supplier = await _get_supplier(repo, supplier_id)
+    supplier = await _get_supplier(repo, supplier_id, lock="update")
     patch = data.model_dump(exclude_unset=True)
     if "tax_id" in patch:
         patch["tax_id"] = normalize_tax_id(patch["tax_id"])
@@ -148,7 +154,7 @@ async def update_supplier(uow: UnitOfWork, supplier_id: UUID, data: SupplierUpda
 
 
 async def delete_supplier(uow: UnitOfWork, supplier_id: UUID) -> None:
-    supplier = await _get_supplier(SupplierRepository(uow.session), supplier_id)
+    supplier = await _get_supplier(SupplierRepository(uow.session), supplier_id, lock="update")
     supplier.deleted_at = utcnow()
     await write_audit(
         uow.session,
@@ -164,8 +170,10 @@ async def delete_supplier(uow: UnitOfWork, supplier_id: UUID) -> None:
 # --- Clientes ----------------------------------------------------------------------------------
 
 
-async def _get_customer(repo: CustomerRepository, customer_id: UUID) -> Customer:
-    customer = await repo.get(customer_id)
+async def _get_customer(
+    repo: CustomerRepository, customer_id: UUID, *, lock: RowLock | None = None
+) -> Customer:
+    customer = await repo.get(customer_id, lock=lock)
     if customer is None:
         raise NotFound("customer_not_found")
     return customer
@@ -221,7 +229,7 @@ async def create_customer(uow: UnitOfWork, data: CustomerCreate) -> Customer:
 
 async def update_customer(uow: UnitOfWork, customer_id: UUID, data: CustomerUpdate) -> Customer:
     repo = CustomerRepository(uow.session)
-    customer = await _get_customer(repo, customer_id)
+    customer = await _get_customer(repo, customer_id, lock="update")
     patch = data.model_dump(exclude_unset=True)
     if patch.keys() & {"doc_type", "doc_number", "iva_condition"}:
         # Se valida el documento resultante, no solo lo enviado.
@@ -237,7 +245,7 @@ async def update_customer(uow: UnitOfWork, customer_id: UUID, data: CustomerUpda
 
 
 async def delete_customer(uow: UnitOfWork, customer_id: UUID) -> None:
-    customer = await _get_customer(CustomerRepository(uow.session), customer_id)
+    customer = await _get_customer(CustomerRepository(uow.session), customer_id, lock="update")
     customer.deleted_at = utcnow()
     await write_audit(
         uow.session,

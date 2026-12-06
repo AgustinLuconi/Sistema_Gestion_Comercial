@@ -123,7 +123,9 @@ async def create_category(uow: UnitOfWork, data: CategoryCreate) -> Category:
 
 async def update_category(uow: UnitOfWork, category_id: UUID, data: CategoryUpdate) -> Category:
     repo = CategoryRepository(uow.session)
-    category = await _get_category(repo, category_id)
+    # FOR UPDATE: otro PATCH o un DELETE simultáneo espera; así `old` es el valor vigente y no se
+    # edita una categoría que se borró en el medio (al re-leerla, ya no cumple el filtro).
+    category = await _get_category(repo, category_id, lock="update")
     if data.name is not None and data.name != category.name:
         old = category.name
         category.name = data.name
@@ -247,7 +249,10 @@ async def create_product(uow: UnitOfWork, data: ProductCreate) -> Product:
 
 async def update_product(uow: UnitOfWork, product_id: UUID, data: ProductUpdate) -> Product:
     repo = ProductRepository(uow.session)
-    product = await _get_product(repo, product_id)
+    # FOR UPDATE: el precio se calcula desde esta lectura y el ORM escribe solo lo que cambia;
+    # sin el bloqueo, dos PATCH simultáneos (costo y markup) guardarían un precio que no sale de
+    # la fórmula, auditarían un `old` viejo, y un PATCH podría editar un producto ya borrado.
+    product = await _get_product(repo, product_id, lock="update")
     patch = data.model_dump(exclude_unset=True)
     old = {field: getattr(product, field) for field in (*patch, "sale_price")}
     new = {field: value for field, value in patch.items() if value != old[field]}

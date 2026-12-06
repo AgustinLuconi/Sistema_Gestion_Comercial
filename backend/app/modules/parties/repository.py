@@ -97,10 +97,11 @@ class CustomerRepository:
     def __init__(self, session: AsyncSession) -> None:
         self.session = session
 
-    async def get(self, customer_id: UUID) -> Customer | None:
-        return await self.session.scalar(
-            select(Customer).where(Customer.id == customer_id, Customer.deleted_at.is_(None))
-        )
+    async def get(self, customer_id: UUID, *, lock: RowLock | None = None) -> Customer | None:
+        stmt = select(Customer).where(Customer.id == customer_id, Customer.deleted_at.is_(None))
+        if lock is not None:
+            stmt = stmt.with_for_update(read=lock == "share")
+        return await self.session.scalar(stmt)
 
     async def add(self, customer: Customer) -> None:
         self.session.add(customer)
