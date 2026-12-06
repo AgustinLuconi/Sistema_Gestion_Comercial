@@ -1,0 +1,102 @@
+[
+  {
+    "name": "iva 21 y markup 35",
+    "cost": "100",
+    "markup_pct": "35",
+    "iva_pct": "21",
+    "ganancias_pct": "0",
+    "iibb_pct": "0",
+    "otros_pct": "0",
+    "sale_price": "163.3500"
+  },
+  {
+    "name": "todo en cero",
+    "cost": "0",
+    "markup_pct": "0",
+    "iva_pct": "0",
+    "ganancias_pct": "0",
+    "iibb_pct": "0",
+    "otros_pct": "0",
+    "sale_price": "0.0000"
+  },
+  {
+    "name": "solo costo",
+    "cost": "250.5",
+    "markup_pct": "0",
+    "iva_pct": "0",
+    "ganancias_pct": "0",
+    "iibb_pct": "0",
+    "otros_pct": "0",
+    "sale_price": "250.5000"
+  },
+  {
+    "name": "cuatro impuestos y markup",
+    "cost": "1234.56",
+    "markup_pct": "30",
+    "iva_pct": "21",
+    "ganancias_pct": "3",
+    "iibb_pct": "3.5",
+    "otros_pct": "1.5",
+    "sale_price": "2070.3571"
+  },
+  {
+    "name": "empate exacto quinto decimal 5 (half-even daria otro)",
+    "cost": "0.0005",
+    "markup_pct": "150",
+    "iva_pct": "0",
+    "ganancias_pct": "0",
+    "iibb_pct": "0",
+    "otros_pct": "0",
+    "sale_price": "0.0013"
+  },
+  {
+    "name": "empate exacto con markup minimo",
+    "cost": "2.5",
+    "markup_pct": "0.002",
+    "iva_pct": "0",
+    "ganancias_pct": "0",
+    "iibb_pct": "0",
+    "otros_pct": "0",
+    "sale_price": "2.5001"
+  },
+  {
+    "name": "float da otro resultado (empate exacto)",
+    "cost": "583.78",
+    "markup_pct": "25",
+    "iva_pct": "27",
+    "ganancias_pct": "0",
+    "iibb_pct": "0",
+    "otros_pct": "0",
+    "sale_price": "926.7508"
+  },
+  {
+    "name": "sin redondeos intermedios",
+    "cost": "19.99",
+    "markup_pct": "33.3333",
+    "iva_pct": "10.5",
+    "ganancias_pct": "2.75",
+    "iibb_pct": "1.25",
+    "otros_pct": "0.5",
+    "sale_price": "30.6513"
+  },
+  {
+    "name": "costo maximo con markup e impuestos altos",
+    "cost": "9999999999.9999",
+    "markup_pct": "1000",
+    "iva_pct": "1000",
+    "ganancias_pct": "1000",
+    "iibb_pct": "1000",
+    "otros_pct": "1000",
+    "sale_price": "4509999999999.9549"
+  },
+  {
+    "name": "costo maximo sin recargos",
+    "cost": "9999999999.9999",
+    "markup_pct": "0",
+    "iva_pct": "0",
+    "ganancias_pct": "0",
+    "iibb_pct": "0",
+    "otros_pct": "0",
+    "sale_price": "9999999999.9999"
+  }
+]
