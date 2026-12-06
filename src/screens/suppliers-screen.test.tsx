@@ -367,3 +367,34 @@ it("no muestra calificación ni datos de ejemplo", async () => {
   }
   expect(screen.queryByRole("tab")).toBeNull()
 })
+
+it("borrar el único elemento de la última página vuelve a una página válida", async () => {
+  const all = Array.from({ length: 21 }, (_, i) => supplier(i + 1))
+  const removed = new Set<string>()
+  const { calls } = mockFetch({
+    "GET /api/v1/suppliers": (call: RecordedCall) => {
+      const n = Number(query(call).get("page") ?? "1")
+      const rest = all.filter((s) => !removed.has(s.id))
+      return { body: page(rest.slice((n - 1) * 20, n * 20), rest.length, n) }
+    },
+    "DELETE /api/v1/suppliers/00000000-0000-0000-0000-000000000021": () => {
+      removed.add("00000000-0000-0000-0000-000000000021")
+      return { status: 204 }
+    },
+  })
+  const user = userEvent.setup()
+  renderWithProviders(<SuppliersScreen />)
+  await screen.findByText("Proveedor 1")
+  await user.click(screen.getByRole("button", { name: "Página siguiente" }))
+  await screen.findByText("Proveedor 21")
+  await user.click(screen.getByRole("button", { name: "Acciones de Proveedor 21" }))
+  await user.click(await screen.findByRole("menuitem", { name: /Eliminar/ }))
+  await user.click(within(await screen.findByRole("alertdialog")).getByRole("button", { name: "Eliminar" }))
+
+  expect(await screen.findByText("Proveedor 20")).toBeTruthy()
+  expect(screen.queryByText("Todavía no hay proveedores")).toBeNull()
+  expect(query(last(listCalls(calls))).get("page")).toBe("1")
+  expect(screen.getByText("Proveedor 1")).toBeTruthy()
+  // Con 20 filas hay una sola página: la paginación es coherente.
+  expect(screen.getByText("Página 1 de 1")).toBeTruthy()
+})

@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useCallback, useState } from "react"
 import { keepPreviousData, useQueryClient } from "@tanstack/react-query"
 import { Edit, Filter, Mail, MapPin, MoreHorizontal, Phone, Plus, Search, Trash2, X } from "lucide-react"
 
@@ -24,6 +24,7 @@ import { Label } from "@/components/ui/label"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Skeleton } from "@/components/ui/skeleton"
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
+import { useClampedPage } from "@/hooks/use-clamped-page"
 import { useDebouncedValue } from "@/hooks/use-debounced-value"
 import { SupplierModal, type Supplier } from "./supplier-modal"
 
@@ -74,6 +75,8 @@ export function SuppliersScreen() {
     },
     { placeholderData: keepPreviousData },
   )
+  const setPage = useCallback((next: number) => setPageState({ key: filterKey, page: next }), [filterKey])
+  useClampedPage(page, list.data?.total, PAGE_SIZE, setPage)
   const remove = $api.useMutation("delete", "/api/v1/suppliers/{supplier_id}")
 
   const invalidate = () => queryClient.invalidateQueries({ queryKey: ["get", "/api/v1/suppliers"] })
@@ -97,7 +100,11 @@ export function SuppliersScreen() {
           setToDelete(null)
           void invalidate()
         },
-        onError: (error) => setDeleteError(apiErrorMessage(apiErrorCode(error))),
+        onError: (error) => {
+          const code = apiErrorCode(error)
+          setDeleteError(apiErrorMessage(code))
+          if (code === "supplier_not_found") void invalidate() // ya no existe: refresca la lista
+        },
       },
     )
   }
@@ -121,6 +128,14 @@ export function SuppliersScreen() {
           <Button variant="outline" onClick={() => void list.refetch()}>
             Reintentar
           </Button>
+        </div>
+      )
+    }
+    // Página vacía pero con filas en total: se está volviendo a una página válida (nunca "vacío" falso).
+    if (items.length === 0 && list.data.total > 0) {
+      return (
+        <div role="status" aria-label="Cargando proveedores" className="space-y-3 p-4">
+          <Skeleton className="h-12 w-full" />
         </div>
       )
     }
@@ -314,7 +329,7 @@ export function SuppliersScreen() {
             page={page}
             pageSize={PAGE_SIZE}
             total={list.data.total}
-            onPageChange={(next) => setPageState({ key: filterKey, page: next })}
+            onPageChange={setPage}
           />
         </div>
       )}
