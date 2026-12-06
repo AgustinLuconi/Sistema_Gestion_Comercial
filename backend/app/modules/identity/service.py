@@ -1,0 +1,377 @@
+"""Autenticación: login con límite de intentos, selección de comercio y sesiones rotativas.
+
+`users`, `refresh_tokens` y `login_attempts` no tienen RLS: se consultan antes de conocer el
+comercio. Las políticas de `memberships` y `tenants` no filtran por estado, así que cada
+consulta de este módulo exige por su cuenta membresía y comercio `active`.
+
+Todas las marcas de tiempo que se comparan salen de `utcnow` (nombre de este módulo, para que
+los tests puedan mover el reloj).
+"""
+
+import asyncio
+import logging
+import secrets
+from dataclasses import dataclass, field
+from datetime import datetime, timedelta
+from uuid import UUID, uuid4
+
+from sqlalchemy import func, select, text, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.clock import utcnow
+from app.core.config import get_settings
+from app.core.db import tenant_session
+from app.core.permissions import Role
+from app.core.security import (
+    create_access_token,
+    generate_refresh_token,
+    hash_password,
+    hash_refresh_token,
+    verify_password,
+)
+from app.modules.identity.models import LoginAttempt, Membership, RefreshToken, Tenant, User
+
+logger = logging.getLogger(__name__)
+
+MAX_FAILED_ATTEMPTS = 5
+ATTEMPT_WINDOW = timedelta(minutes=15)
+_ACTIVE = "active"
+_USER_AGENT_MAX_LENGTH = 512
+
+# Hash Argon2id válido de una contraseña aleatoria que nadie conoce. Con un email inexistente
+# se verifica contra él: mismo trabajo y mismo tiempo de respuesta que con uno existente.
+_DUMMY_PASSWORD_HASH = hash_password(secrets.token_urlsafe(32))
+
+
+class AuthError(Exception):
+    """Base de los errores de autenticación (el router los traduce a respuestas HTTP)."""
+
+
+class InvalidCredentials(AuthError):
+    pass
+
+
+class TooManyAttempts(AuthError):
+    pass
+
+
+class TenantSuspended(AuthError):
+    pass
+
+
+class MembershipDisabled(AuthError):
+    pass
+
+
+class NotAMember(AuthError):
+    """El usuario no pertenece al comercio pedido (o el comercio no existe: no se distingue)."""
+
+
+class InvalidRefresh(AuthError):
+    pass
+
+
+@dataclass(frozen=True)
+class MembershipInfo:
+    tenant_id: UUID
+    tenant_name: str
+    role: Role
+
+
+@dataclass(frozen=True)
+class IssuedSession:
+    access_token: str = field(repr=False)
+    expires_in: int
+    refresh_token: str = field(repr=False)
+
+
+@dataclass(frozen=True)
+class LoginResult:
+    """`session` es `None` cuando hay varias membresías activas y no se eligió comercio."""
+
+    memberships: list[MembershipInfo]
+    session: IssuedSession | None
+
+
+def normalize_email(raw: str) -> str:
+    return raw.strip().lower()
+
+
+def mask_email(email: str) -> str:
+    """`ana@shop.com` -> `a***@shop.com`: lo único que se registra de un email."""
+    local, at, domain = email.partition("@")
+    if not at or not local:
+        return "***"
+    return f"{local[0]}***@{domain}"
+
+
+async def authenticate(email: str, password: str, *, ip: str) -> User:
+    """Verifica credenciales con límite de intentos fallidos por (email normalizado, ip).
+
+    Email inexistente, contraseña errónea y usuario inactivo dan el mismo `InvalidCredentials`
+    y hacen el mismo trabajo (una verificación Argon2id). Cada intento verificado queda en
+    `login_attempts`; los bloqueados por el límite no se registran ni se verifican.
+    """
+    normalized = normalize_email(email)
+    async with tenant_session() as session:
+        # Serializa los intentos de la misma clave: sin el candado, N peticiones simultáneas
+        # pasarían todas el conteo antes de que se registre el primer fallo.
+        await session.execute(
+            text("select pg_advisory_xact_lock(hashtextextended(:key, 0))"),
+            {"key": f"login|{normalized}|{ip}"},
+        )
+        now = utcnow()
+        failures = await session.scalar(
+            select(func.count())
+            .select_from(LoginAttempt)
+            .where(
+                LoginAttempt.email == normalized,
+                LoginAttempt.ip == ip,
+                LoginAttempt.succeeded.is_(False),
+                LoginAttempt.created_at > now - ATTEMPT_WINDOW,
+            )
+        )
+        throttled = (failures or 0) >= MAX_FAILED_ATTEMPTS
+        authenticated: User | None = None
+        if not throttled:
+            user = await session.scalar(select(User).where(func.lower(User.email) == normalized))
+            hashed = user.password_hash if user is not None else _DUMMY_PASSWORD_HASH
+            # Argon2 consume CPU: fuera del event loop.
+            matches = await asyncio.to_thread(verify_password, password, hashed)
+            if matches and user is not None and user.is_active:
+                authenticated = user
+                user.last_login_at = now
+            session.add(
+                LoginAttempt(
+                    email=normalized, ip=ip, succeeded=authenticated is not None, created_at=now
+                )
+            )
+
+    if throttled:
+        logger.warning("auth.login_throttled email=%s", mask_email(normalized))
+        raise TooManyAttempts
+    if authenticated is None:
+        logger.info("auth.login_failed email=%s", mask_email(normalized))
+        raise InvalidCredentials
+    logger.info("auth.login_succeeded user_id=%s", authenticated.id)
+    return authenticated
+
+
+async def list_active_memberships(user_id: UUID) -> list[MembershipInfo]:
+    """Membresías activas del usuario en comercios activos, ordenadas por nombre de comercio."""
+    async with tenant_session(user_id=user_id) as session:
+        rows = await session.execute(
+            select(Membership.tenant_id, Tenant.name, Membership.role)
+            .join(Tenant, Tenant.id == Membership.tenant_id)
+            .where(
+                Membership.user_id == user_id,
+                Membership.status == _ACTIVE,
+                Tenant.status == _ACTIVE,
+            )
+            .order_by(Tenant.name, Tenant.id)
+        )
+        return [MembershipInfo(tenant_id, name, Role(role)) for tenant_id, name, role in rows]
+
+
+async def _inactive_membership_error(user_id: UUID) -> AuthError:
+    """Motivo por el que un usuario sin membresías activas no puede entrar a ningún comercio."""
+    async with tenant_session(user_id=user_id) as session:
+        rows = (
+            await session.execute(
+                select(Membership.status, Tenant.status)
+                .join(Tenant, Tenant.id == Membership.tenant_id)
+                .where(Membership.user_id == user_id)
+            )
+        ).all()
+    if any(tenant_status != _ACTIVE for _, tenant_status in rows):
+        return TenantSuspended()
+    if any(membership_status != _ACTIVE for membership_status, _ in rows):
+        return MembershipDisabled()
+    return NotAMember()
+
+
+async def _active_role(session: AsyncSession, user_id: UUID, tenant_id: UUID) -> Role:
+    """Rol del usuario en el comercio; exige usuario, membresía y comercio activos.
+
+    La sesión debe tener fijado `user_id` (la política de RLS deja ver sus membresías).
+    """
+    row = (
+        await session.execute(
+            select(Membership.role, Membership.status, Tenant.status, User.is_active)
+            .join(Tenant, Tenant.id == Membership.tenant_id)
+            .join(User, User.id == Membership.user_id)
+            .where(Membership.user_id == user_id, Membership.tenant_id == tenant_id)
+        )
+    ).one_or_none()
+    if row is None:
+        raise NotAMember
+    role, membership_status, tenant_status, user_is_active = row
+    if not user_is_active:
+        raise InvalidCredentials
+    if tenant_status != _ACTIVE:
+        raise TenantSuspended
+    if membership_status != _ACTIVE:
+        raise MembershipDisabled
+    return Role(role)
+
+
+def _new_refresh_row(
+    *, user_id: UUID, tenant_id: UUID, family_id: UUID, now: datetime, user_agent: str | None
+) -> tuple[str, RefreshToken]:
+    plain, token_hash = generate_refresh_token()
+    row = RefreshToken(
+        user_id=user_id,
+        tenant_id=tenant_id,
+        family_id=family_id,
+        token_hash=token_hash,
+        created_at=now,
+        expires_at=now + timedelta(days=get_settings().refresh_token_days),
+        user_agent=user_agent[:_USER_AGENT_MAX_LENGTH] if user_agent else None,
+    )
+    return plain, row
+
+
+def _issue(*, user_id: UUID, tenant_id: UUID, role: Role, refresh_plain: str) -> IssuedSession:
+    return IssuedSession(
+        access_token=create_access_token(user_id=user_id, tenant_id=tenant_id, role=role),
+        expires_in=get_settings().access_token_minutes * 60,
+        refresh_token=refresh_plain,
+    )
+
+
+async def start_session(user: User, tenant_id: UUID, *, user_agent: str | None) -> IssuedSession:
+    """Abre una sesión (nueva familia de refresh tokens) en un comercio del usuario."""
+    async with tenant_session(user_id=user.id) as session:
+        role = await _active_role(session, user.id, tenant_id)
+        plain, row = _new_refresh_row(
+            user_id=user.id,
+            tenant_id=tenant_id,
+            family_id=uuid4(),
+            now=utcnow(),
+            user_agent=user_agent,
+        )
+        session.add(row)
+    logger.info("auth.session_started user_id=%s tenant_id=%s", user.id, tenant_id)
+    return _issue(user_id=user.id, tenant_id=tenant_id, role=role, refresh_plain=plain)
+
+
+async def login(
+    email: str,
+    password: str,
+    *,
+    ip: str,
+    tenant_id: UUID | None,
+    user_agent: str | None,
+) -> LoginResult:
+    """Autentica y, si el comercio queda determinado (uno solo o elegido), abre la sesión."""
+    user = await authenticate(email, password, ip=ip)
+    memberships = await list_active_memberships(user.id)
+    if tenant_id is None:
+        if len(memberships) > 1:
+            return LoginResult(memberships=memberships, session=None)
+        if not memberships:
+            raise await _inactive_membership_error(user.id)
+        tenant_id = memberships[0].tenant_id
+    issued = await start_session(user, tenant_id, user_agent=user_agent)
+    return LoginResult(memberships=memberships, session=issued)
+
+
+async def _revoke_family(session: AsyncSession, family_id: UUID, now: datetime) -> None:
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=now)
+        .execution_options(synchronize_session=False)
+    )
+
+
+async def rotate_refresh(refresh_plain: str) -> IssuedSession:
+    """Canjea un refresh token por uno nuevo de la misma familia y un access token.
+
+    Atomicidad: la fila del token se bloquea con `SELECT ... FOR UPDATE` dentro de la misma
+    transacción que la marca como rotada e inserta el hijo. Dos peticiones simultáneas con el
+    mismo token se serializan en el candado; la segunda relee la fila ya rotada y no emite nada.
+
+    Reuso de un token ya rotado: dentro de `refresh_reuse_grace_seconds` (dos pestañas que
+    refrescan a la vez) solo se rechaza; fuera de la ventana se revoca toda la familia.
+    """
+    token_hash = hash_refresh_token(refresh_plain)
+    async with tenant_session() as session:
+        owner = (
+            await session.execute(
+                select(RefreshToken.user_id, RefreshToken.tenant_id).where(
+                    RefreshToken.token_hash == token_hash
+                )
+            )
+        ).one_or_none()
+    if owner is None:
+        logger.info("auth.refresh_rejected reason=unknown_token")
+        raise InvalidRefresh
+    user_id, tenant_id = owner
+
+    grace = timedelta(seconds=get_settings().refresh_reuse_grace_seconds)
+    rejection: str | None = None
+    rotated: tuple[Role, str] | None = None
+    # El contexto de usuario y comercio permite leer la membresía en la misma transacción.
+    async with tenant_session(user_id=user_id, tenant_id=tenant_id) as session:
+        token = await session.scalar(
+            select(RefreshToken).where(RefreshToken.token_hash == token_hash).with_for_update()
+        )
+        now = utcnow()
+        if token is None:
+            rejection = "unknown_token"
+        elif token.revoked_at is not None:
+            rejection = "revoked"
+        elif token.rotated_at is not None:
+            if now - token.rotated_at > grace:
+                await _revoke_family(session, token.family_id, now)
+                rejection = "reuse_detected_family_revoked"
+            else:
+                rejection = "reuse_within_grace"
+        elif token.expires_at <= now:
+            rejection = "expired"
+        else:
+            try:
+                role = await _active_role(session, user_id, tenant_id)
+            except AuthError:
+                # Membresía, comercio o usuario ya no activos: la sesión no revive aunque se
+                # reactiven después.
+                await _revoke_family(session, token.family_id, now)
+                rejection = "access_revoked_family_revoked"
+            else:
+                token.rotated_at = now
+                child_plain, child = _new_refresh_row(
+                    user_id=user_id,
+                    tenant_id=tenant_id,
+                    family_id=token.family_id,
+                    now=now,
+                    user_agent=token.user_agent,
+                )
+                session.add(child)
+                rotated = (role, child_plain)
+
+    if rotated is None:
+        family = token.family_id if token is not None else None
+        logger.warning("auth.refresh_rejected reason=%s family_id=%s", rejection, family)
+        raise InvalidRefresh
+    role, plain = rotated
+    logger.info("auth.session_refreshed user_id=%s tenant_id=%s", user_id, tenant_id)
+    return _issue(user_id=user_id, tenant_id=tenant_id, role=role, refresh_plain=plain)
+
+
+async def revoke_refresh(refresh_plain: str) -> None:
+    """Cierra la sesión: revoca toda la familia del token. Un token desconocido no hace nada."""
+    token_hash = hash_refresh_token(refresh_plain)
+    family = (
+        select(RefreshToken.family_id)
+        .where(RefreshToken.token_hash == token_hash)
+        .scalar_subquery()
+    )
+    async with tenant_session() as session:
+        await session.execute(
+            update(RefreshToken)
+            .where(RefreshToken.family_id == family, RefreshToken.revoked_at.is_(None))
+            .values(revoked_at=utcnow())
+            .execution_options(synchronize_session=False)
+        )
+    logger.info("auth.logout")
