@@ -174,3 +174,35 @@ export function buildChanges(product: Product, form: FormData): ProductUpdate {
   if (!sameDecimal(next.max_stock, product.max_stock)) changes.max_stock = next.max_stock
   return changes
 }
+
+// Mismo modo de redondeo que `pricing.ts` (ROUND_HALF_UP), con precisión de sobra y sin tocar la global.
+const D = Decimal.clone({ precision: 50, rounding: Decimal.ROUND_HALF_UP })
+
+export type PriceBreakdown = {
+  /** Precio de venta estimado, 4 decimales. */
+  price: string
+  /** precio − costo, 4 decimales. */
+  profit: string
+  /** ganancia / precio × 100, 2 decimales; `null` si el precio es 0. */
+  margin: string | null
+  /** IVA + Ganancias + IIBB + Otros, 2 decimales. */
+  totalTaxes: string
+}
+
+/** Cifras de la vista previa (sin `Number`); `null` con la misma condición que `previewPrice` (entrada inválida). */
+export function previewBreakdown(form: FormData): PriceBreakdown | null {
+  const price = previewPrice(form)
+  if (price === null) return null
+  const p = new D(price)
+  const profit = p.minus(new D(form.cost.trim()))
+  const taxes = [form.iva_pct, form.ganancias_pct, form.iibb_pct, form.otros_pct].reduce(
+    (sum, v) => sum.plus(new D(v.trim())),
+    new D(0),
+  )
+  return {
+    price,
+    profit: profit.toFixed(4),
+    margin: p.isZero() ? null : profit.div(p).times(100).toFixed(2),
+    totalTaxes: taxes.toFixed(2),
+  }
+}

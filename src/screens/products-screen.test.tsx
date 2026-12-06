@@ -341,7 +341,7 @@ describe("modal: vista previa del precio", () => {
     set(/^Ganancias/, v.ganancias_pct)
     set(/^IIBB/, v.iibb_pct)
     set(/^Otros/, v.otros_pct)
-    set(/^Margen/, v.markup_pct)
+    set(/^Margen de ganancia/, v.markup_pct)
   }
   const preview = (dialog: HTMLElement) => within(dialog).getByRole("status", { name: "Precio de venta estimado" })
 
@@ -368,7 +368,7 @@ describe("modal: vista previa del precio", () => {
     expect(preview(dialog).textContent).toBe("$163,3500")
     fireEvent.change(within(dialog).getByLabelText(/^IVA/), { target: { value: "10" } })
     expect(preview(dialog).textContent).toBe("$148,5000")
-    fireEvent.change(within(dialog).getByLabelText(/^Margen/), { target: { value: "0" } })
+    fireEvent.change(within(dialog).getByLabelText(/^Margen de ganancia/), { target: { value: "0" } })
     expect(preview(dialog).textContent).toBe("$110,0000")
   })
 
@@ -385,6 +385,52 @@ describe("modal: vista previa del precio", () => {
     expect(preview(dialog).textContent).toBe("—")
     expect(within(dialog).getByText(/Estimado: revisá los valores/)).toBeTruthy()
     expect(within(dialog).queryByText("$0,0000")).toBeNull()
+  })
+
+  it("muestra total de impuestos, ganancia y margen real exactos y los actualiza", async () => {
+    mockFetch({ ...lookupRoutes, [PRODUCTS]: page([product(1)]) })
+    const user = userEvent.setup()
+    renderWithProviders(<ProductsScreen />)
+    const dialog = await openCreate(user)
+    const out = (name: string) => within(dialog).getByRole("status", { name }).textContent
+    fill(dialog, vectors[0]) // costo 100, IVA 21, margen 35: precio 163,35
+    expect(out("Total impuestos")).toBe("21,00%")
+    expect(out("Ganancia")).toBe("$63,35") // 163,35 - 100
+    expect(out("Margen real")).toBe("38,78%") // 63,35 / 163,35 = 0,38781...
+    fireEvent.change(within(dialog).getByLabelText(/^IVA/), { target: { value: "10" } })
+    fireEvent.change(within(dialog).getByLabelText(/^Otros/), { target: { value: "2.5" } })
+    // precio = 100 * 1,125 * 1,35 = 151,875 -> 151,8750; ganancia 51,875 -> $51,875; margen 34,156...
+    expect(out("Precio de venta estimado")).toBe("$151,8750")
+    expect(out("Total impuestos")).toBe("12,50%")
+    expect(out("Ganancia")).toBe("$51,875")
+    expect(out("Margen real")).toBe("34,16%") // 51,875 / 151,875 = 0,341563...
+  })
+
+  it("con una entrada inválida las tres cifras muestran un guion", async () => {
+    mockFetch({ ...lookupRoutes, [PRODUCTS]: page([product(1)]) })
+    const user = userEvent.setup()
+    renderWithProviders(<ProductsScreen />)
+    const dialog = await openCreate(user)
+    for (const name of ["Total impuestos", "Ganancia", "Margen real"]) {
+      expect(within(dialog).getByRole("status", { name }).textContent).toBe("—")
+    }
+    fill(dialog, vectors[0])
+    fireEvent.change(within(dialog).getByLabelText(/^IVA/), { target: { value: "abc" } })
+    for (const name of ["Total impuestos", "Ganancia", "Margen real"]) {
+      expect(within(dialog).getByRole("status", { name }).textContent).toBe("—")
+    }
+  })
+
+  it("con precio 0 el margen real es un guion", async () => {
+    mockFetch({ ...lookupRoutes, [PRODUCTS]: page([product(1)]) })
+    const user = userEvent.setup()
+    renderWithProviders(<ProductsScreen />)
+    const dialog = await openCreate(user)
+    fill(dialog, vectors[1]) // todo en cero
+    expect(within(dialog).getByRole("status", { name: "Precio de venta estimado" }).textContent).toBe("$0,0000")
+    expect(within(dialog).getByRole("status", { name: "Ganancia" }).textContent).toBe("$0,00")
+    expect(within(dialog).getByRole("status", { name: "Margen real" }).textContent).toBe("—")
+    expect(within(dialog).getByRole("status", { name: "Total impuestos" }).textContent).toBe("0,00%")
   })
 
   it("aclara que el precio guardado lo calcula el servidor", async () => {
@@ -757,6 +803,47 @@ describe("categorías", () => {
     const select = within(screen.getByRole("dialog", { name: "Nuevo producto" })).getByLabelText(/^Categoría/) as HTMLSelectElement
     expect(select.value).toBe("10000000-0000-0000-0000-000000000003")
     expect(select.selectedOptions[0].textContent).toBe("Accesorios")
+  })
+
+  it("una categoría creada y luego borrada ya no aparece en el selector", async () => {
+    const NEW = "10000000-0000-0000-0000-000000000003"
+    let state: "base" | "created" | "deleted" = "base"
+    mockFetch({
+      [CATEGORIES]: () => ({
+        body: page(
+          [category(CAT1, "Computadoras"), ...(state === "created" ? [category(NEW, "Accesorios")] : [])],
+          1,
+          1,
+          200,
+        ),
+      }),
+      [SUPPLIERS]: lookupRoutes[SUPPLIERS],
+      [PRODUCTS]: page([product(1)]),
+      "POST /api/v1/categories": () => {
+        state = "created"
+        return { status: 201, body: category(NEW, "Accesorios") }
+      },
+      [`DELETE /api/v1/categories/${NEW}`]: () => {
+        state = "deleted"
+        return { status: 204 }
+      },
+    })
+    const user = userEvent.setup()
+    renderWithProviders(<ProductsScreen />)
+    const dialog = await openCreate(user)
+    await user.click(within(dialog).getByRole("button", { name: "Administrar categorías" }))
+    const catDialog = await screen.findByRole("dialog", { name: "Categorías" })
+    await user.type(within(catDialog).getByLabelText("Nueva categoría"), "Accesorios")
+    await user.click(within(catDialog).getByRole("button", { name: "Agregar" }))
+    await within(catDialog).findByText("Accesorios")
+    await user.click(within(catDialog).getByRole("button", { name: "Eliminar Accesorios" }))
+    await user.click(within(catDialog).getByRole("button", { name: "Confirmar eliminación de Accesorios" }))
+    await waitFor(() => expect(within(catDialog).queryByText("Accesorios")).toBeNull())
+    await user.click(within(catDialog).getByRole("button", { name: "Cerrar" }))
+    await waitFor(() => expect(screen.queryByRole("dialog", { name: "Categorías" })).toBeNull())
+    const select = within(screen.getByRole("dialog", { name: "Nuevo producto" })).getByLabelText(/^Categoría/) as HTMLSelectElement
+    expect(Array.from(select.options).map((o) => o.textContent)).toEqual(["Seleccionar categoría", "Computadoras"])
+    expect(select.value).toBe("")
   })
 
   it("renombrar una categoría envía PATCH y refresca también la lista de productos", async () => {

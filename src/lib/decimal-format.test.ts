@@ -26,3 +26,9 @@ it("muestra las fechas del servidor en la zona de Buenos Aires", () => {
   expect(formatBusinessDateTime("2026-03-10T03:00:00Z")).toBe("10 mar 2026, 00:00")
   expect(formatBusinessDateTime("basura")).toBe("basura")
 })
+
+it("formatea porcentajes de texto con 2 decimales", async () => {
+  const { formatPercentText } = await import("./decimal-format")
+  expect(formatPercentText("38.7818")).toBe("38,78%")
+  expect(formatPercentText("21")).toBe("21,00%")
+})

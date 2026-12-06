@@ -13,13 +13,13 @@ import { Label } from "@/components/ui/label"
 import { Separator } from "@/components/ui/separator"
 import { Textarea } from "@/components/ui/textarea"
 import { useCategories, useSuppliers } from "@/hooks/use-catalog-lookups"
-import { formatMoneyText, formatQuantityText } from "@/lib/decimal-format"
+import { formatMoneyText, formatPercentText, formatQuantityText } from "@/lib/decimal-format"
 import { CategoryDialog } from "./category-dialog"
 import {
   buildChanges,
   buildCreate,
   toForm,
-  previewPrice,
+  previewBreakdown,
   validate,
   type FieldErrors,
   type FormData,
@@ -70,7 +70,7 @@ export function ProductModal({ product, isOpen, onClose, onSaved, onStale }: Pro
     setFieldErrors((prev) => (field in prev ? { ...prev, [field]: undefined } : prev))
   }
 
-  const preview = previewPrice(form)
+  const preview = previewBreakdown(form)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -330,17 +330,36 @@ export function ProductModal({ product, isOpen, onClose, onSaved, onStale }: Pro
                   {errorText("markup_pct")}
                 </div>
 
-                <div className="bg-muted/50 p-4 rounded-lg space-y-1 text-sm">
-                  <div className="flex justify-between items-baseline">
-                    <span className="text-muted-foreground">Precio de venta estimado:</span>
-                    <output aria-label="Precio de venta estimado" className="font-semibold text-success">
-                      {preview === null ? "—" : formatMoneyText(preview, 4)}
-                    </output>
+                <div className="bg-muted/50 p-4 rounded-lg space-y-2">
+                  <h4 className="font-medium text-foreground">Cálculos automáticos (estimado)</h4>
+                  <div className="space-y-1 text-sm">
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Total impuestos:</span>
+                      <output aria-label="Total impuestos" className="font-medium text-foreground">
+                        {preview === null ? "—" : formatPercentText(preview.totalTaxes)}
+                      </output>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Precio de venta estimado:</span>
+                      <output aria-label="Precio de venta estimado" className="font-semibold text-success">
+                        {preview === null ? "—" : formatMoneyText(preview.price, 4)}
+                      </output>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Ganancia:</span>
+                      <output aria-label="Ganancia" className="font-medium text-foreground">
+                        {preview === null ? "—" : formatMoneyText(preview.profit)}
+                      </output>
+                    </div>
+                    <div className="flex justify-between">
+                      <span className="text-muted-foreground">Margen real:</span>
+                      <output aria-label="Margen real" className="font-medium text-foreground">
+                        {preview === null || preview.margin === null ? "—" : formatPercentText(preview.margin)}
+                      </output>
+                    </div>
                   </div>
                   <p className="text-xs text-muted-foreground">
-                    {preview === null
-                      ? "Estimado: revisá los valores ingresados para ver el precio. "
-                      : ""}
+                    {preview === null ? "Estimado: revisá los valores ingresados para ver el precio. " : ""}
                     El precio de venta definitivo lo calcula el servidor al guardar.
                   </p>
                 </div>
@@ -428,7 +447,10 @@ export function ProductModal({ product, isOpen, onClose, onSaved, onStale }: Pro
             setCreatedCategory(category)
             set("category_id", category.id)
           }}
-          onDeleted={(id) => setForm((prev) => (prev.category_id === id ? { ...prev, category_id: "" } : prev))}
+          onDeleted={(id) => {
+            setForm((prev) => (prev.category_id === id ? { ...prev, category_id: "" } : prev))
+            setCreatedCategory((c) => (c?.id === id ? null : c))
+          }}
         />
       </DialogContent>
     </Dialog>
