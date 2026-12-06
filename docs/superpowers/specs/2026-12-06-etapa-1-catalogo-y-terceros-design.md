@@ -16,7 +16,7 @@ Resultado visible: un administrador crea productos, proveedores y clientes reale
 - Stock como **libro de movimientos**: alta inicial y ajustes (entrada o salida con motivo); saldo por producto actualizado en la misma transacción.
 - Proveedores y clientes con ABM, búsqueda y filtros. Clientes con documento (CUIT, CUIL o DNI) validado, **condición frente al IVA**, límite de crédito y condiciones de pago.
 - Listados con búsqueda, filtros, orden y paginación en el servidor.
-- Permisos en el backend: lectura de productos y clientes con `catalog.read`; ABM con `catalog.manage`.
+- Permisos en el backend: lectura de productos y clientes con `catalog.read`; ABM con `catalog.manage`. **El cajero no ve costo ni márgenes** (sección 7).
 - Auditoría de cambios de costo, precio, markup, impuestos, ajustes de stock y borrados.
 - Las tres pantallas del frontend conectadas a la API, sin cambiar su diseño visual.
 - Infraestructura nueva: **Repository y Unit of Work** (sección 4) y un test de cobertura RLS más estricto.
@@ -81,7 +81,9 @@ Todas las tablas llevan `tenant_id`, `ENABLE` y `FORCE ROW LEVEL SECURITY` con l
 - Productos: filtros por categoría, proveedor, estado y nivel de stock (en stock, bajo, sin stock); la búsqueda `q` cubre nombre y SKU.
 - Stock: `POST /products/{id}/stock-movements` (ajuste o inicial) y `GET /products/{id}/stock-movements` (historial paginado).
 - Clientes: búsqueda `q` por nombre, documento, email; filtros por categoría, condición IVA y estado.
-- Permisos: lectura de productos y clientes con `catalog.read` (incluye al cajero, que la necesitará para Caja); todo lo que escribe y todo lo de proveedores con `catalog.manage`. Cada endpoint declara su permiso y tiene prueba por rol.
+- Permisos: lectura de productos y clientes con `catalog.read` (incluye al cajero, que la necesitará para Caja); todo lo que escribe, todo lo de proveedores y el historial de movimientos de stock con `catalog.manage`. Cada endpoint declara su permiso y tiene prueba por rol. **Decisión de Agustín:** el cajero no puede dar de alta ni editar clientes por ahora; se reevalúa en la etapa 2, cuando se vea cómo trabaja Caja.
+- **Vista restringida del producto (decisión de Agustín: el cajero no ve el costo).** Quien tiene `catalog.read` pero no `catalog.manage` recibe de `GET /products` y `GET /products/{id}` solo: id, nombre, SKU, categoría, descripción, precio de venta, saldo de stock y estado. **No recibe** costo, markup, porcentajes de impuestos, stock mínimo y máximo ni proveedor. Con `catalog.manage` se devuelve la vista completa. Son dos esquemas distintos, para que el contrato OpenAPI y el cliente tipado reflejen la diferencia y el frontend no dependa de campos opcionales.
+- **Sin fugas indirectas:** para el rol restringido, ordenar o filtrar por un campo oculto (costo, markup, proveedor, impuestos) se rechaza con 400, y los mensajes de error no revelan valores ocultos. La búsqueda `q` solo cubre nombre y SKU.
 - Los errores usan el formato ya existente del backend; los de conflicto (SKU o documento repetido) devuelven 409 con un código estable.
 
 ## 8. Frontend
@@ -89,6 +91,7 @@ Todas las tablas llevan `tenant_id`, `ENABLE` y `FORCE ROW LEVEL SECURITY` con l
 - Las pantallas Productos, Proveedores y Clientes y sus modales usan el cliente tipado (`$api`) en lugar de las constantes. El diseño visual no cambia.
 - Los filtros pasan del cliente al servidor; la búsqueda aplica un retardo corto antes de consultar.
 - El modal de producto conserva la vista previa del cálculo, con la misma fórmula (archivo de casos compartido).
+- Las pantallas de Productos y Clientes ya no aparecen para el cajero (reglas de la etapa 0); la vista restringida es lo que usará Caja en la etapa 2. Si el cajero entra a una URL de gestión, la guarda lo redirige.
 - El modal de cliente reemplaza el tipo A/B/C por la condición IVA y agrega tipo y número de documento.
 - Estados de carga, vacío y error en cada pantalla. Los datos se invalidan tras cada alta, cambio o borrado.
 - Las columnas que dependen de ventas (por ejemplo "total de compras") se ocultan hasta la etapa 2, en lugar de mostrar un valor falso.
@@ -96,7 +99,7 @@ Todas las tablas llevan `tenant_id`, `ENABLE` y `FORCE ROW LEVEL SECURITY` con l
 ## 9. Pruebas
 
 - **Aislamiento:** cada tabla nueva tiene prueba de que otro comercio no puede leer, escribir ni borrar sus filas. El test de cobertura RLS pasa a exigir que **cada política referencie `app.tenant_id`** (hoy una política `USING (true)` pasaría).
-- Permisos por rol en cada endpoint (cajero, administrador, dueño).
+- Permisos por rol en cada endpoint (cajero, administrador, dueño). Para el cajero, además: la respuesta de productos no contiene ningún campo oculto (se verifica el JSON completo, no solo el esquema), ordenar o filtrar por campos ocultos da 400, y alta, edición y borrado de clientes dan 403.
 - Concurrencia de stock: dos ajustes simultáneos sobre el mismo producto no pierden ninguno ni dejan saldo negativo.
 - La fórmula de precio contra la lista compartida de casos; el saldo siempre igual a la suma de movimientos.
 - Unicidad de SKU y documento (incluyendo registros borrados y comercios distintos).
