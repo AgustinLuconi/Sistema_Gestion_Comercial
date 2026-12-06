@@ -111,7 +111,8 @@ class AuditLog(Base):
     __table_args__ = (Index("ix_audit_log_tenant_id_created_at", "tenant_id", "created_at"),)
 
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    # NULL en acciones de plataforma (CLI del operador); sc_app nunca ve esas filas.
+    # Comercio del evento. La CLI del operador escribe tenant_id=tenant.id; la columna admite NULL,
+    # pero hoy ninguna acción lo deja vacío.
     tenant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("tenants.id"))
     actor_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
     action: Mapped[str] = mapped_column(Text, nullable=False)

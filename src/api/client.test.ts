@@ -159,3 +159,22 @@ test("does not notify session-ended listeners on network error, 500 or invalid b
   expect(listener).not.toHaveBeenCalled()
   expect(tokenStore.get()).toBe("old")
 })
+
+test("un listener que lanza no impide notificar a los demás ni rompe la petición", async () => {
+  tokenStore.set("old")
+  fetchMock.mockImplementation(async () => json(401, {}))
+  const consoleError = vi.spyOn(console, "error").mockImplementation(() => {})
+  const bad = vi.fn(() => {
+    throw new Error("boom")
+  })
+  const good = vi.fn()
+  const offBad = onSessionEnded(bad)
+  const offGood = onSessionEnded(good)
+  await expect(refreshSession()).resolves.toBe(false)
+  expect(bad).toHaveBeenCalledTimes(1)
+  expect(good).toHaveBeenCalledTimes(1)
+  expect(tokenStore.get()).toBeNull()
+  offBad()
+  offGood()
+  consoleError.mockRestore()
+})

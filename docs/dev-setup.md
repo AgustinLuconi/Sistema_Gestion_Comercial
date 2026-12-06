@@ -32,6 +32,15 @@ Solo la base, para trabajar con `uv` en el host: `docker compose up -d db`. Los 
 
 ## Backend
 
+Para correr el backend en el host (fuera de Compose) copiá la configuración y completá el secreto; con `JWT_SECRET` vacío el login falla con 500:
+
+```bash
+cp backend/.env.example backend/.env
+python -c "import secrets; print(secrets.token_urlsafe(48))"   # pegá el resultado en JWT_SECRET de backend/.env
+```
+
+`ENVIRONMENT` por defecto es `production` (falla cerrado: exige secreto de 32+ caracteres y oculta `/docs`); el `.env.example` lo fija en `development`.
+
 ```bash
 cd backend
 uv sync --frozen

@@ -193,3 +193,25 @@ def test_malformed_exp_raises_invalid_token_error(exp: object) -> None:
 def test_huge_integer_exp_is_accepted_only_with_valid_signature() -> None:
     # Un exp entero enorme pero bien tipado es válido: solo quien tiene el secreto puede firmarlo.
     decode_access_token(_token_with_exp(10**30))
+
+
+_SETTINGS_KWARGS = {
+    "database_url": "postgresql+psycopg://a:b@localhost/db",
+    "database_owner_url": "postgresql+psycopg://a:b@localhost/db",
+    "database_admin_url": "postgresql+psycopg://a:b@localhost/db",
+}
+
+
+def test_missing_environment_fails_closed_on_short_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    with pytest.raises(ValidationError):
+        Settings(_env_file=None, jwt_secret="corto", **_SETTINGS_KWARGS)  # type: ignore[call-arg,arg-type]
+
+
+def test_validation_error_does_not_leak_secret(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("ENVIRONMENT", raising=False)
+    secret = "super-secreto-corto"
+    with pytest.raises(ValidationError) as exc_info:
+        Settings(_env_file=None, jwt_secret=secret, **_SETTINGS_KWARGS)  # type: ignore[call-arg,arg-type]
+    assert secret not in str(exc_info.value)
+    assert secret not in repr(exc_info.value)

@@ -58,7 +58,14 @@ async function attemptRefresh(): Promise<boolean> {
   }
   // 401 en todos los intentos: la sesión terminó de verdad.
   tokenStore.set(null)
-  sessionEndedListeners.forEach((listener) => listener())
+  sessionEndedListeners.forEach((listener) => {
+    try {
+      listener()
+    } catch (error) {
+      // Un listener defectuoso no debe impedir avisar a los demás ni romper la petición.
+      console.error("onSessionEnded listener failed", error)
+    }
+  })
   return false
 }
 

@@ -67,6 +67,7 @@ spikes/arca/       # Prueba descartable de facturación con ARCA
 
 - [Diseño del backend multi-comercio](docs/superpowers/specs/2026-12-02-backend-multicomercio-design.md): metas, decisiones y alcance. Prevé PostgreSQL, FastAPI, aislamiento por comercio, roles (administrador y cajero), facturación ARCA (A, B y C) y cobros con Mercado Pago.
 - [Plan de la etapa 0: fundaciones](docs/superpowers/plans/2026-12-02-etapa-0-fundaciones.md): backend con aislamiento por Row-Level Security, usuarios, roles y login (revisado el 2026-12-05 tras el rediseño del frontend).
+- [Deuda técnica de la etapa 0](docs/deuda-tecnica-etapa-0.md): puntos diferidos a las etapas 1, 2 y 4, con el motivo de cada uno.
 - [Prueba de ARCA](spikes/arca/README.md): script descartable para comprobar la emisión de facturas en el entorno de homologación con `pyafipws`. Las facturas de prueba no tienen valor fiscal. Queda para la etapa 5.
 
 ## Hoja de ruta

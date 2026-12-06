@@ -6,9 +6,10 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore", hide_input_in_errors=True)
 
-    environment: Literal["development", "test", "production"] = "development"
+    # Falla cerrado: sin ENVIRONMENT se asume producción (guard del secreto JWT y /docs ocultos).
+    environment: Literal["development", "test", "production"] = "production"
     database_url: str
     database_owner_url: str
     database_admin_url: str
