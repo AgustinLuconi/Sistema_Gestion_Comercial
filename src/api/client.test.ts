@@ -1,0 +1,110 @@
+import { afterEach, beforeEach, expect, test, vi } from "vitest"
+import { api, refreshSession, tokenStore } from "./client"
+
+const fetchMock = vi.fn<(input: Request | string, init?: RequestInit) => Promise<Response>>()
+
+const json = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { "content-type": "application/json" } })
+
+const urlOf = (input: Request | string) => (typeof input === "string" ? input : input.url)
+const isRefresh = (input: Request | string) => urlOf(input).endsWith("/api/v1/auth/refresh")
+const callsTo = (pred: (input: Request | string) => boolean) =>
+  fetchMock.mock.calls.filter(([input]) => pred(input))
+
+beforeEach(() => {
+  fetchMock.mockReset()
+  vi.stubGlobal("fetch", fetchMock)
+  tokenStore.set(null)
+})
+afterEach(() => vi.unstubAllGlobals())
+
+test("attaches bearer token when set", async () => {
+  tokenStore.set("tok-1")
+  fetchMock.mockResolvedValueOnce(json(200, { ok: true }))
+  await api.GET("/api/v1/me")
+  const request = fetchMock.mock.calls[0][0] as Request
+  expect(request.headers.get("Authorization")).toBe("Bearer tok-1")
+})
+
+test("refreshes once on 401 and retries the request", async () => {
+  tokenStore.set("old")
+  fetchMock.mockImplementation(async (input) => {
+    if (isRefresh(input)) return json(200, { access_token: "new" })
+    const auth = (input as Request).headers.get("Authorization")
+    return auth === "Bearer new" ? json(200, { ok: true }) : json(401, { detail: "expired" })
+  })
+  const result = await api.GET("/api/v1/me")
+  expect(result.response.status).toBe(200)
+  expect(callsTo(isRefresh)).toHaveLength(1)
+  const refreshInit = callsTo(isRefresh)[0][1]
+  expect(refreshInit?.credentials).toBe("include")
+  expect((refreshInit?.headers as Record<string, string>)["X-Requested-By"]).toBe("sistema-comercial")
+  expect(tokenStore.get()).toBe("new")
+  expect(callsTo((i) => !isRefresh(i))).toHaveLength(2)
+})
+
+test("resends the body of a retried request", async () => {
+  tokenStore.set("old")
+  const bodies: string[] = []
+  fetchMock.mockImplementation(async (input) => {
+    if (isRefresh(input)) return json(200, { access_token: "new" })
+    const req = input as Request
+    bodies.push(await req.text())
+    return req.headers.get("Authorization") === "Bearer new" ? json(201, {}) : json(401, {})
+  })
+  const body = { email: "a@b.com", password: "x", role: "cashier" as const }
+  const result = await api.POST("/api/v1/users", { body })
+  expect(result.response.status).toBe(201)
+  expect(bodies).toHaveLength(2)
+  expect(JSON.parse(bodies[1])).toEqual(body)
+})
+
+test("does not loop if refresh fails", async () => {
+  tokenStore.set("old")
+  fetchMock.mockImplementation(async (input) =>
+    isRefresh(input) ? json(401, { detail: "no session" }) : json(401, { detail: "expired" }),
+  )
+  const result = await api.GET("/api/v1/me")
+  expect(result.response.status).toBe(401)
+  expect(tokenStore.get()).toBeNull()
+  // Máximo 2 intentos de refresh y una sola petición original (sin reintento).
+  expect(callsTo(isRefresh)).toHaveLength(2)
+  expect(callsTo((i) => !isRefresh(i))).toHaveLength(1)
+})
+
+test("retries the refresh once when the first refresh gets 401", async () => {
+  tokenStore.set("old")
+  let refreshes = 0
+  fetchMock.mockImplementation(async (input) => {
+    if (isRefresh(input)) return ++refreshes === 1 ? json(401, {}) : json(200, { access_token: "new" })
+    return (input as Request).headers.get("Authorization") === "Bearer new"
+      ? json(200, { ok: true })
+      : json(401, {})
+  })
+  const result = await api.GET("/api/v1/me")
+  expect(result.response.status).toBe(200)
+  expect(refreshes).toBe(2)
+})
+
+test("deduplicates concurrent refreshes", async () => {
+  tokenStore.set("old")
+  fetchMock.mockImplementation(async (input) => {
+    if (isRefresh(input)) return json(200, { access_token: "new" })
+    return (input as Request).headers.get("Authorization") === "Bearer new"
+      ? json(200, { ok: true })
+      : json(401, {})
+  })
+  const results = await Promise.all([api.GET("/api/v1/me"), api.GET("/api/v1/me"), refreshSession()])
+  expect(results[0].response.status).toBe(200)
+  expect(results[1].response.status).toBe(200)
+  expect(callsTo(isRefresh)).toHaveLength(1)
+})
+
+test("does not try to refresh when an auth endpoint returns 401", async () => {
+  fetchMock.mockResolvedValue(json(401, { detail: "bad credentials" }))
+  const result = await api.POST("/api/v1/auth/login", {
+    body: { email: "a@b.com", password: "x" },
+  })
+  expect(result.response.status).toBe(401)
+  expect(callsTo(isRefresh)).toHaveLength(0)
+})

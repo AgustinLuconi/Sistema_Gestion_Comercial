@@ -1,5 +1,5 @@
 import path from "node:path"
-import { defineConfig } from "vite"
+import { defineConfig } from "vitest/config"
 import react from "@vitejs/plugin-react"
 import tailwindcss from "@tailwindcss/vite"
 import { tanstackRouter } from "@tanstack/router-plugin/vite"
@@ -14,6 +14,7 @@ export default defineConfig({
   resolve: {
     alias: { "@": path.resolve(import.meta.dirname, "src") },
   },
-  server: { port: 3000 },
+  server: { port: 3000, proxy: { "/api": "http://localhost:8100" } },
   preview: { port: 3000 },
+  test: { environment: "node" },
 })
