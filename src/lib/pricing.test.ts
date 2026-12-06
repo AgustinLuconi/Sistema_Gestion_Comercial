@@ -69,6 +69,27 @@ describe("computeSalePrice", () => {
     expect(price({ ivaPct: "0.00005" })).toBe("0.0000")
   })
 
+  it("entradas con exponentes o longitudes enormes se rechazan sin colgarse", () => {
+    const hostile = ["1e99999999", "1e9999999", "1e-99999999", "-1e99999999", "9".repeat(100_000), " ".repeat(100_000)]
+    for (const v of hostile) {
+      for (const field of ["cost", "markupPct", "ivaPct", "gananciasPct", "iibbPct", "otrosPct"] as const) {
+        expect(price({ [field]: v })).toBe("0.0000")
+      }
+    }
+  })
+
+  it("bordes de 10 enteros y ceros a la izquierda, como pydantic", () => {
+    const zero = { markupPct: "0", ivaPct: "0" }
+    expect(price({ cost: "9999999999.0000", ...zero })).toBe("9999999999.0000")
+    expect(price({ cost: "10000000000", ...zero })).toBe("0.0000")
+    expect(price({ cost: "10000000000.0000", ...zero })).toBe("0.0000")
+    expect(price({ cost: "1e9", ...zero })).toBe("1000000000.0000")
+    expect(price({ cost: "1e10", ...zero })).toBe("0.0000")
+    expect(price({ cost: "0000000000001.5", ...zero })).toBe("1.5000")
+    expect(price({ cost: "1e-4", ...zero })).toBe("0.0001")
+    expect(price({ cost: "1e-5", ...zero })).toBe("0.0000")
+  })
+
   it("borde x.xxxx5 redondea hacia arriba", () => {
     // Empates exactos en el quinto decimal: half-up sube; half-even habría dejado 0.0004.
     expect(price({ cost: "0.0003", markupPct: "50", ivaPct: "0" })).toBe("0.0005") // 0.00045 → 0.0005

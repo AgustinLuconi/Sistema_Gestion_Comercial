@@ -26,13 +26,18 @@ const UNBOUNDED: Limits = { intDigits: Infinity, places: Infinity }
 const MONEY: Limits = { intDigits: 10, places: 4 }
 const PERCENTAGE: Limits = { intDigits: 3, places: 4, max: new D("999.9999") }
 
+// Tope holgado del texto de entrada (un valor válido del backend cabe en ~20 caracteres, más ceros a la
+// izquierda y espacios): evita regex y análisis sobre cadenas enormes pegadas en el campo.
+const MAX_INPUT_LENGTH = 100
+
 /** Sintaxis inválida, negativo, no finito o fuera de los límites del backend → `null`. */
 function parse(value: string, limits: Limits): Decimal | null {
-  if (!DECIMAL_LITERAL.test(value)) return null
+  if (value.length > MAX_INPUT_LENGTH || !DECIMAL_LITERAL.test(value)) return null
   const d = new D(value.trim())
   if (!d.isFinite() || d.lt(0)) return null
+  // Solo magnitudes (`d.e`, `decimalPlaces()`): nunca se materializa una cadena proporcional al exponente.
   if (d.decimalPlaces() > limits.places) return null
-  if (d.trunc().toFixed().length > limits.intDigits) return null
+  if (d.e + 1 > limits.intDigits) return null // d.e < 0 (valor < 1) → 0 o menos dígitos enteros: pasa
   if (limits.max && d.gt(limits.max)) return null
   return d.isZero() ? new D(0) : d
 }
