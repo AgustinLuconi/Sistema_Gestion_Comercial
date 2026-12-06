@@ -71,6 +71,19 @@ describe("access", () => {
     expect(canAccess(cashier, "/caja/123")).toBe(true)
   })
 
+  it("normaliza barra final, query y hash", () => {
+    for (const p of ["/caja/", "/caja?x=1", "/caja#h", "/caja/?x=1#h", "/caja//"]) {
+      expect(canAccess(cashier, p)).toBe(true)
+    }
+    expect(canAccess(cashier, "/cajas/")).toBe(false)
+  })
+
+  it("la raíz no queda vacía", () => {
+    expect(canAccess(owner, "/")).toBe(false)
+    expect(canAccess(owner, "/?x=1")).toBe(false)
+    expect(canAccess(owner, "")).toBe(false)
+  })
+
   it("no permissions: first allowed path is null and no sections", () => {
     expect(firstAllowedPath([])).toBeNull()
     expect(visibleSections([])).toEqual([])

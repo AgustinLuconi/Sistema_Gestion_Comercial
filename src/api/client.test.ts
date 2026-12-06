@@ -178,3 +178,31 @@ test("un listener que lanza no impide notificar a los demás ni rompe la petici�
   offGood()
   consoleError.mockRestore()
 })
+
+test("un 403 tenant_suspended o membership_disabled termina la sesión", async () => {
+  for (const code of ["tenant_suspended", "membership_disabled"]) {
+    tokenStore.set("tok")
+    const listener = vi.fn()
+    const off = onSessionEnded(listener)
+    fetchMock.mockResolvedValueOnce(json(403, { detail: code }))
+    const result = await api.GET("/api/v1/me")
+    off()
+    expect(result.response.status).toBe(403)
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(tokenStore.get()).toBeNull()
+    expect(callsTo(isRefresh)).toHaveLength(0)
+  }
+})
+
+test("un 403 con otro código, o sin JSON, no termina la sesión", async () => {
+  tokenStore.set("tok")
+  const listener = vi.fn()
+  const off = onSessionEnded(listener)
+  fetchMock.mockResolvedValueOnce(json(403, { detail: "forbidden" }))
+  await api.GET("/api/v1/me")
+  fetchMock.mockResolvedValueOnce(new Response("<html>", { status: 403 }))
+  await api.GET("/api/v1/me")
+  off()
+  expect(listener).not.toHaveBeenCalled()
+  expect(tokenStore.get()).toBe("tok")
+})

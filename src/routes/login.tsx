@@ -2,6 +2,7 @@ import { useState, type FormEvent } from "react"
 import { createFileRoute, redirect, useNavigate } from "@tanstack/react-router"
 import { Store } from "lucide-react"
 import { firstAllowedPath } from "@/auth/access"
+import { ROLE_LABELS } from "@/auth/roles"
 import type { LoginErrorCode, Membership } from "@/auth/session"
 import { useAuth } from "@/auth/use-auth"
 import { Button } from "@/components/ui/button"
@@ -82,7 +83,7 @@ function LoginPage() {
                 onClick={() => void submit(m.tenant_id)}
               >
                 <span className="truncate">{m.tenant_name}</span>
-                <span className="text-xs text-muted-foreground">{m.role}</span>
+                <span className="text-xs text-muted-foreground">{ROLE_LABELS[m.role]}</span>
               </Button>
             ))}
             {error && (

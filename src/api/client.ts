@@ -31,6 +31,21 @@ export function onSessionEnded(listener: () => void): () => void {
   }
 }
 
+/** Termina la sesión local: borra el token y avisa a los listeners (uno defectuoso no afecta a los demás). */
+function endSession(): void {
+  tokenStore.set(null)
+  sessionEndedListeners.forEach((listener) => {
+    try {
+      listener()
+    } catch (error) {
+      console.error("onSessionEnded listener failed", error)
+    }
+  })
+}
+
+/** Códigos 403 que significan que la sesión ya no es válida (comercio suspendido o acceso deshabilitado). */
+const SESSION_KILLING_403 = new Set(["tenant_suspended", "membership_disabled"])
+
 let refreshInFlight: Promise<boolean> | null = null
 
 async function attemptRefresh(): Promise<boolean> {
@@ -57,15 +72,7 @@ async function attemptRefresh(): Promise<boolean> {
     if (response.status !== 401) return false
   }
   // 401 en todos los intentos: la sesión terminó de verdad.
-  tokenStore.set(null)
-  sessionEndedListeners.forEach((listener) => {
-    try {
-      listener()
-    } catch (error) {
-      // Un listener defectuoso no debe impedir avisar a los demás ni romper la petición.
-      console.error("onSessionEnded listener failed", error)
-    }
-  })
+  endSession()
   return false
 }
 
@@ -90,6 +97,14 @@ const authMiddleware: Middleware = {
   async onResponse({ response, id, schemaPath, options }) {
     const original = pending.get(id)
     pending.delete(id)
+    if (response.status === 403 && !schemaPath.startsWith("/api/v1/auth/")) {
+      const detail = await response.clone().json().then(
+        (body: { detail?: unknown }) => body?.detail,
+        () => undefined,
+      )
+      if (typeof detail === "string" && SESSION_KILLING_403.has(detail)) endSession()
+      return response
+    }
     if (response.status !== 401 || !original || schemaPath.startsWith("/api/v1/auth/")) {
       return response
     }

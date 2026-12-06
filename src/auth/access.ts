@@ -13,9 +13,15 @@ function has(permissions: readonly Permission[], item: NavItem): boolean {
   return permissions.includes(item.permission)
 }
 
+/** Sin query ni hash ni barras finales; la raíz queda como "/". */
+function normalizePath(path: string): string {
+  const clean = path.split(/[?#]/, 1)[0].replace(/\/+$/, "")
+  return clean === "" ? "/" : clean
+}
+
 /** La coincidencia es por segmento (`/caja/1` sí, `/cajas` no); ver `matchesNavItem`. */
 export function canAccess(permissions: readonly Permission[], path: string): boolean {
-  const item = allItems.find((i) => matchesNavItem(i, path))
+  const item = allItems.find((i) => matchesNavItem(i, normalizePath(path)))
   return item !== undefined && has(permissions, item)
 }
 

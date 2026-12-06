@@ -1,10 +1,10 @@
+import { useState } from "react"
 import { Link } from "@tanstack/react-router"
 import { Store } from "lucide-react"
 import { canAccess, visibleSections } from "@/auth/access"
+import { ROLE_LABELS } from "@/auth/roles"
 import { useAuth } from "@/auth/use-auth"
 import { settingsItem, type NavItem } from "@/components/navigation"
-
-const ROLE_LABELS = { owner: "Dueño", admin: "Administrador", cashier: "Cajero" } as const
 
 const linkBase =
   "group flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
@@ -31,6 +31,7 @@ function NavLink({ item, onNavigate }: { item: NavItem; onNavigate?: () => void 
 export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
   const { me, logout } = useAuth()
   const permissions = me?.permissions ?? []
+  const [loggingOut, setLoggingOut] = useState(false)
   const tenantName = me?.tenant.name ?? ""
   return (
     <div className="flex h-full flex-col gap-6 px-4 py-5">
@@ -73,10 +74,15 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           </div>
           <button
             type="button"
-            onClick={() => void logout()}
+            disabled={loggingOut}
+            onClick={() => {
+              setLoggingOut(true)
+              // El estado vuelve solo si el logout falla; si sale bien la sesión se desmonta.
+              void logout().finally(() => setLoggingOut(false))
+            }}
             className="rounded-md px-2 py-1 text-left text-xs font-medium text-muted-foreground transition-colors hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sidebar-ring"
           >
-            Cerrar sesión
+            {loggingOut ? "Cerrando…" : "Cerrar sesión"}
           </button>
         </div>
       </div>
