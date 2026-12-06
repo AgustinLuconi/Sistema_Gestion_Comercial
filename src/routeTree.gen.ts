@@ -10,108 +10,124 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as CajaRouteImport } from './routes/caja'
-import { Route as CalculadoraRouteImport } from './routes/calculadora'
-import { Route as ClientesRouteImport } from './routes/clientes'
-import { Route as ConfiguracionRouteImport } from './routes/configuracion'
-import { Route as DashboardRouteImport } from './routes/dashboard'
-import { Route as OrdenesDeCompraRouteImport } from './routes/ordenes-de-compra'
-import { Route as ProductosRouteImport } from './routes/productos'
-import { Route as ProveedoresRouteImport } from './routes/proveedores'
-import { Route as ReportesRouteImport } from './routes/reportes'
+import { Route as AppRouteImport } from './routes/_app'
+import { Route as LoginRouteImport } from './routes/login'
+import { Route as AppCajaRouteImport } from './routes/_app/caja'
+import { Route as AppCalculadoraRouteImport } from './routes/_app/calculadora'
+import { Route as AppClientesRouteImport } from './routes/_app/clientes'
+import { Route as AppConfiguracionRouteImport } from './routes/_app/configuracion'
+import { Route as AppDashboardRouteImport } from './routes/_app/dashboard'
+import { Route as AppOrdenesDeCompraRouteImport } from './routes/_app/ordenes-de-compra'
+import { Route as AppProductosRouteImport } from './routes/_app/productos'
+import { Route as AppProveedoresRouteImport } from './routes/_app/proveedores'
+import { Route as AppReportesRouteImport } from './routes/_app/reportes'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const CajaRoute = CajaRouteImport.update({
+const AppRoute = AppRouteImport.update({
+  id: '/_app',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LoginRoute = LoginRouteImport.update({
+  id: '/login',
+  path: '/login',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AppCajaRoute = AppCajaRouteImport.update({
   id: '/caja',
   path: '/caja',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const CalculadoraRoute = CalculadoraRouteImport.update({
+const AppCalculadoraRoute = AppCalculadoraRouteImport.update({
   id: '/calculadora',
   path: '/calculadora',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ClientesRoute = ClientesRouteImport.update({
+const AppClientesRoute = AppClientesRouteImport.update({
   id: '/clientes',
   path: '/clientes',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ConfiguracionRoute = ConfiguracionRouteImport.update({
+const AppConfiguracionRoute = AppConfiguracionRouteImport.update({
   id: '/configuracion',
   path: '/configuracion',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const DashboardRoute = DashboardRouteImport.update({
+const AppDashboardRoute = AppDashboardRouteImport.update({
   id: '/dashboard',
   path: '/dashboard',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const OrdenesDeCompraRoute = OrdenesDeCompraRouteImport.update({
+const AppOrdenesDeCompraRoute = AppOrdenesDeCompraRouteImport.update({
   id: '/ordenes-de-compra',
   path: '/ordenes-de-compra',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ProductosRoute = ProductosRouteImport.update({
+const AppProductosRoute = AppProductosRouteImport.update({
   id: '/productos',
   path: '/productos',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ProveedoresRoute = ProveedoresRouteImport.update({
+const AppProveedoresRoute = AppProveedoresRouteImport.update({
   id: '/proveedores',
   path: '/proveedores',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
-const ReportesRoute = ReportesRouteImport.update({
+const AppReportesRoute = AppReportesRouteImport.update({
   id: '/reportes',
   path: '/reportes',
-  getParentRoute: () => rootRouteImport,
+  getParentRoute: () => AppRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/caja': typeof CajaRoute
-  '/calculadora': typeof CalculadoraRoute
-  '/clientes': typeof ClientesRoute
-  '/configuracion': typeof ConfiguracionRoute
-  '/dashboard': typeof DashboardRoute
-  '/ordenes-de-compra': typeof OrdenesDeCompraRoute
-  '/productos': typeof ProductosRoute
-  '/proveedores': typeof ProveedoresRoute
-  '/reportes': typeof ReportesRoute
+  '/login': typeof LoginRoute
+  '/caja': typeof AppCajaRoute
+  '/calculadora': typeof AppCalculadoraRoute
+  '/clientes': typeof AppClientesRoute
+  '/configuracion': typeof AppConfiguracionRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/ordenes-de-compra': typeof AppOrdenesDeCompraRoute
+  '/productos': typeof AppProductosRoute
+  '/proveedores': typeof AppProveedoresRoute
+  '/reportes': typeof AppReportesRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
-  '/caja': typeof CajaRoute
-  '/calculadora': typeof CalculadoraRoute
-  '/clientes': typeof ClientesRoute
-  '/configuracion': typeof ConfiguracionRoute
-  '/dashboard': typeof DashboardRoute
-  '/ordenes-de-compra': typeof OrdenesDeCompraRoute
-  '/productos': typeof ProductosRoute
-  '/proveedores': typeof ProveedoresRoute
-  '/reportes': typeof ReportesRoute
+  '/login': typeof LoginRoute
+  '/caja': typeof AppCajaRoute
+  '/calculadora': typeof AppCalculadoraRoute
+  '/clientes': typeof AppClientesRoute
+  '/configuracion': typeof AppConfiguracionRoute
+  '/dashboard': typeof AppDashboardRoute
+  '/ordenes-de-compra': typeof AppOrdenesDeCompraRoute
+  '/productos': typeof AppProductosRoute
+  '/proveedores': typeof AppProveedoresRoute
+  '/reportes': typeof AppReportesRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/caja': typeof CajaRoute
-  '/calculadora': typeof CalculadoraRoute
-  '/clientes': typeof ClientesRoute
-  '/configuracion': typeof ConfiguracionRoute
-  '/dashboard': typeof DashboardRoute
-  '/ordenes-de-compra': typeof OrdenesDeCompraRoute
-  '/productos': typeof ProductosRoute
-  '/proveedores': typeof ProveedoresRoute
-  '/reportes': typeof ReportesRoute
+  '/_app': typeof AppRouteWithChildren
+  '/login': typeof LoginRoute
+  '/_app/caja': typeof AppCajaRoute
+  '/_app/calculadora': typeof AppCalculadoraRoute
+  '/_app/clientes': typeof AppClientesRoute
+  '/_app/configuracion': typeof AppConfiguracionRoute
+  '/_app/dashboard': typeof AppDashboardRoute
+  '/_app/ordenes-de-compra': typeof AppOrdenesDeCompraRoute
+  '/_app/productos': typeof AppProductosRoute
+  '/_app/proveedores': typeof AppProveedoresRoute
+  '/_app/reportes': typeof AppReportesRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/login'
     | '/caja'
     | '/calculadora'
     | '/clientes'
@@ -124,6 +140,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/login'
     | '/caja'
     | '/calculadora'
     | '/clientes'
@@ -136,28 +153,23 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
-    | '/caja'
-    | '/calculadora'
-    | '/clientes'
-    | '/configuracion'
-    | '/dashboard'
-    | '/ordenes-de-compra'
-    | '/productos'
-    | '/proveedores'
-    | '/reportes'
+    | '/_app'
+    | '/login'
+    | '/_app/caja'
+    | '/_app/calculadora'
+    | '/_app/clientes'
+    | '/_app/configuracion'
+    | '/_app/dashboard'
+    | '/_app/ordenes-de-compra'
+    | '/_app/productos'
+    | '/_app/proveedores'
+    | '/_app/reportes'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  CajaRoute: typeof CajaRoute
-  CalculadoraRoute: typeof CalculadoraRoute
-  ClientesRoute: typeof ClientesRoute
-  ConfiguracionRoute: typeof ConfiguracionRoute
-  DashboardRoute: typeof DashboardRoute
-  OrdenesDeCompraRoute: typeof OrdenesDeCompraRoute
-  ProductosRoute: typeof ProductosRoute
-  ProveedoresRoute: typeof ProveedoresRoute
-  ReportesRoute: typeof ReportesRoute
+  AppRoute: typeof AppRouteWithChildren
+  LoginRoute: typeof LoginRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -169,83 +181,116 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/caja': {
-      id: '/caja'
+    '/_app': {
+      id: '/_app'
+      path: ''
+      fullPath: '/'
+      preLoaderRoute: typeof AppRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/login': {
+      id: '/login'
+      path: '/login'
+      fullPath: '/login'
+      preLoaderRoute: typeof LoginRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_app/caja': {
+      id: '/_app/caja'
       path: '/caja'
       fullPath: '/caja'
-      preLoaderRoute: typeof CajaRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppCajaRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/calculadora': {
-      id: '/calculadora'
+    '/_app/calculadora': {
+      id: '/_app/calculadora'
       path: '/calculadora'
       fullPath: '/calculadora'
-      preLoaderRoute: typeof CalculadoraRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppCalculadoraRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/clientes': {
-      id: '/clientes'
+    '/_app/clientes': {
+      id: '/_app/clientes'
       path: '/clientes'
       fullPath: '/clientes'
-      preLoaderRoute: typeof ClientesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppClientesRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/configuracion': {
-      id: '/configuracion'
+    '/_app/configuracion': {
+      id: '/_app/configuracion'
       path: '/configuracion'
       fullPath: '/configuracion'
-      preLoaderRoute: typeof ConfiguracionRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppConfiguracionRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/dashboard': {
-      id: '/dashboard'
+    '/_app/dashboard': {
+      id: '/_app/dashboard'
       path: '/dashboard'
       fullPath: '/dashboard'
-      preLoaderRoute: typeof DashboardRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppDashboardRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/ordenes-de-compra': {
-      id: '/ordenes-de-compra'
+    '/_app/ordenes-de-compra': {
+      id: '/_app/ordenes-de-compra'
       path: '/ordenes-de-compra'
       fullPath: '/ordenes-de-compra'
-      preLoaderRoute: typeof OrdenesDeCompraRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppOrdenesDeCompraRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/productos': {
-      id: '/productos'
+    '/_app/productos': {
+      id: '/_app/productos'
       path: '/productos'
       fullPath: '/productos'
-      preLoaderRoute: typeof ProductosRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppProductosRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/proveedores': {
-      id: '/proveedores'
+    '/_app/proveedores': {
+      id: '/_app/proveedores'
       path: '/proveedores'
       fullPath: '/proveedores'
-      preLoaderRoute: typeof ProveedoresRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppProveedoresRouteImport
+      parentRoute: typeof AppRoute
     }
-    '/reportes': {
-      id: '/reportes'
+    '/_app/reportes': {
+      id: '/_app/reportes'
       path: '/reportes'
       fullPath: '/reportes'
-      preLoaderRoute: typeof ReportesRouteImport
-      parentRoute: typeof rootRouteImport
+      preLoaderRoute: typeof AppReportesRouteImport
+      parentRoute: typeof AppRoute
     }
   }
 }
 
+interface AppRouteChildren {
+  AppCajaRoute: typeof AppCajaRoute
+  AppCalculadoraRoute: typeof AppCalculadoraRoute
+  AppClientesRoute: typeof AppClientesRoute
+  AppConfiguracionRoute: typeof AppConfiguracionRoute
+  AppDashboardRoute: typeof AppDashboardRoute
+  AppOrdenesDeCompraRoute: typeof AppOrdenesDeCompraRoute
+  AppProductosRoute: typeof AppProductosRoute
+  AppProveedoresRoute: typeof AppProveedoresRoute
+  AppReportesRoute: typeof AppReportesRoute
+}
+
+const AppRouteChildren: AppRouteChildren = {
+  AppCajaRoute: AppCajaRoute,
+  AppCalculadoraRoute: AppCalculadoraRoute,
+  AppClientesRoute: AppClientesRoute,
+  AppConfiguracionRoute: AppConfiguracionRoute,
+  AppDashboardRoute: AppDashboardRoute,
+  AppOrdenesDeCompraRoute: AppOrdenesDeCompraRoute,
+  AppProductosRoute: AppProductosRoute,
+  AppProveedoresRoute: AppProveedoresRoute,
+  AppReportesRoute: AppReportesRoute,
+}
+
+const AppRouteWithChildren = AppRoute._addFileChildren(AppRouteChildren)
+
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  CajaRoute: CajaRoute,
-  CalculadoraRoute: CalculadoraRoute,
-  ClientesRoute: ClientesRoute,
-  ConfiguracionRoute: ConfiguracionRoute,
-  DashboardRoute: DashboardRoute,
-  OrdenesDeCompraRoute: OrdenesDeCompraRoute,
-  ProductosRoute: ProductosRoute,
-  ProveedoresRoute: ProveedoresRoute,
-  ReportesRoute: ReportesRoute,
+  AppRoute: AppRouteWithChildren,
+  LoginRoute: LoginRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

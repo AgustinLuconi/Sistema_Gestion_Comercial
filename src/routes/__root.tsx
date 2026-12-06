@@ -1,9 +1,8 @@
-import { Link, Outlet, createRootRoute } from "@tanstack/react-router"
+import { Link, Outlet, createRootRouteWithContext } from "@tanstack/react-router"
 import { ThemeProvider } from "@/components/theme-provider"
-import { Sidebar } from "@/components/sidebar"
-import { Topbar } from "@/components/topbar"
+import type { AuthState } from "@/auth/use-auth"
 
-export const Route = createRootRoute({
+export const Route = createRootRouteWithContext<{ auth: AuthState }>()({
   component: RootLayout,
   notFoundComponent: NotFound,
 })
@@ -11,26 +10,18 @@ export const Route = createRootRoute({
 function RootLayout() {
   return (
     <ThemeProvider defaultTheme="system" disableTransitionOnChange>
-      <div className="flex h-screen bg-background">
-        <Sidebar />
-        <div className="flex min-w-0 flex-1 flex-col">
-          <Topbar />
-          <main className="min-h-0 flex-1 overflow-hidden">
-            <Outlet />
-          </main>
-        </div>
-      </div>
+      <Outlet />
     </ThemeProvider>
   )
 }
 
 function NotFound() {
   return (
-    <div className="flex h-full flex-col items-center justify-center gap-4 p-6 text-center">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-4 bg-background p-6 text-center">
       <h2 className="text-2xl font-semibold">Página no encontrada</h2>
       <p className="text-muted-foreground">La dirección que buscás no existe.</p>
-      <Link to="/dashboard" className="text-sm font-medium underline underline-offset-4">
-        Volver al Dashboard
+      <Link to="/" className="text-sm font-medium underline underline-offset-4">
+        Volver al inicio
       </Link>
     </div>
   )

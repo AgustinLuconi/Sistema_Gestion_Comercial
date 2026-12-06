@@ -13,11 +13,14 @@ import {
 } from "@/components/ui/command"
 import { ThemeToggle } from "@/components/theme-toggle"
 import { SidebarContent } from "@/components/sidebar"
-import { findNavItem, navSections, settingsItem } from "@/components/navigation"
+import { canAccess, visibleSections } from "@/auth/access"
+import { useAuth } from "@/auth/use-auth"
+import { findNavItem, settingsItem } from "@/components/navigation"
 
 export function Topbar() {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const navigate = useNavigate()
+  const permissions = useAuth().me?.permissions ?? []
   const { section, item } = findNavItem(pathname)
   const [menuOpen, setMenuOpen] = useState(false)
   const [searchOpen, setSearchOpen] = useState(false)
@@ -49,7 +52,7 @@ export function Topbar() {
       </Sheet>
 
       <nav aria-label="Ruta" className="flex min-w-0 flex-1 items-center gap-1.5 text-sm text-muted-foreground">
-        <Link to="/dashboard" className="hidden transition-colors hover:text-foreground sm:inline">
+        <Link to="/" className="hidden transition-colors hover:text-foreground sm:inline">
           Inicio
         </Link>
         {section && (
@@ -84,7 +87,10 @@ export function Topbar() {
         <CommandInput placeholder="Buscar una sección…" />
         <CommandList>
           <CommandEmpty>Sin resultados.</CommandEmpty>
-          {[...navSections, { title: "Sistema", items: [settingsItem] }].map((s) => (
+          {[
+            ...visibleSections(permissions),
+            ...(canAccess(permissions, settingsItem.to) ? [{ title: "Sistema", items: [settingsItem] }] : []),
+          ].map((s) => (
             <CommandGroup key={s.title ?? "General"} heading={s.title ?? "General"}>
               {s.items.map((i) => {
                 const Icon = i.icon

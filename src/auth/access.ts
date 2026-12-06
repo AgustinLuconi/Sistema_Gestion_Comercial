@@ -1,4 +1,5 @@
 import {
+  matchesNavItem,
   navSections,
   settingsItem,
   type NavItem,
@@ -12,9 +13,9 @@ function has(permissions: readonly Permission[], item: NavItem): boolean {
   return permissions.includes(item.permission)
 }
 
-/** Coincide con `path` igual a `to` o hijo suyo por segmento (`/caja/1`, no `/cajas`). */
+/** La coincidencia es por segmento (`/caja/1` sí, `/cajas` no); ver `matchesNavItem`. */
 export function canAccess(permissions: readonly Permission[], path: string): boolean {
-  const item = allItems.find((i) => path === i.to || path.startsWith(i.to + "/"))
+  const item = allItems.find((i) => matchesNavItem(i, path))
   return item !== undefined && has(permissions, item)
 }
 
