@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, test, vi } from "vitest"
-import { api, refreshSession, tokenStore } from "./client"
+import { api, onSessionEnded, refreshSession, tokenStore } from "./client"
 
 const fetchMock = vi.fn<(input: Request | string, init?: RequestInit) => Promise<Response>>()
 
@@ -130,4 +130,32 @@ test("keeps the token when the refresh answers 500", async () => {
 
 test("keeps the token when the refresh answers 200 with a non-JSON body", async () => {
   await expectTokenKept(async () => new Response("<html>oops</html>", { status: 200 }))
+})
+
+test("notifies session-ended listeners after two 401 refreshes, and stops after unsubscribe", async () => {
+  tokenStore.set("old")
+  fetchMock.mockImplementation(async () => json(401, {}))
+  const listener = vi.fn()
+  const off = onSessionEnded(listener)
+  await refreshSession()
+  expect(listener).toHaveBeenCalledTimes(1)
+  expect(tokenStore.get()).toBeNull()
+  off()
+  await refreshSession()
+  expect(listener).toHaveBeenCalledTimes(1)
+})
+
+test("does not notify session-ended listeners on network error, 500 or invalid body", async () => {
+  tokenStore.set("old")
+  const listener = vi.fn()
+  const off = onSessionEnded(listener)
+  fetchMock.mockRejectedValueOnce(new TypeError("network"))
+  await refreshSession()
+  fetchMock.mockResolvedValueOnce(json(500, {}))
+  await refreshSession()
+  fetchMock.mockResolvedValueOnce(new Response("no json", { status: 200 }))
+  await refreshSession()
+  off()
+  expect(listener).not.toHaveBeenCalled()
+  expect(tokenStore.get()).toBe("old")
 })

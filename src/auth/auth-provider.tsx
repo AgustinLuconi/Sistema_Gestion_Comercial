@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
+import { onSessionEnded } from "@/api/client"
+import { queryClient } from "@/api/query"
 import { AuthContext, type AuthState } from "./use-auth"
 import { bootstrapSession, loginRequest, logoutRequest, type Me } from "./session"
 
@@ -17,6 +19,16 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       cancelled = true
     }
   }, [])
+
+  // Refresh fallido a mitad de sesión: sin token no puede quedar ni `me` ni caché de esa sesión.
+  useEffect(
+    () =>
+      onSessionEnded(() => {
+        queryClient.clear()
+        setMe(null)
+      }),
+    [],
+  )
 
   const login = useCallback<AuthState["login"]>(async (input) => {
     const result = await loginRequest(input)

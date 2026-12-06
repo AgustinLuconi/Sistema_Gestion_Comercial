@@ -31,7 +31,9 @@ async function fetchMe(): Promise<Me | null> {
 /** Intenta recuperar la sesión con la cookie de refresh; devuelve el perfil o `null`. */
 export async function bootstrapSession(): Promise<Me | null> {
   if (!(await refreshSession())) return null
-  return fetchMe()
+  const me = await fetchMe()
+  if (!me) tokenStore.set(null)
+  return me
 }
 
 function errorCode(status: number, detail: unknown): LoginErrorCode {

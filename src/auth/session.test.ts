@@ -117,3 +117,34 @@ test("bootstrapSession returns null when refresh fails and me when it succeeds",
   expect(await bootstrapSession()).toEqual(me)
   expect(tokenStore.get()).toBe("new")
 })
+
+test("login clears the token and returns unknown when /me fails afterwards", async () => {
+  fetchMock.mockImplementation(async (req) =>
+    endsWith(req, "/api/v1/auth/login")
+      ? json(200, { access_token: "tok", expires_in: 900, memberships: [membership("t-1")], token_type: "bearer" })
+      : json(500, {}),
+  )
+  expect(await loginRequest(input)).toEqual({ kind: "error", code: "unknown" })
+  expect(tokenStore.get()).toBeNull()
+})
+
+test("the /me request after login carries the new bearer token", async () => {
+  let meAuth: string | null = null
+  fetchMock.mockImplementation(async (req) => {
+    if (endsWith(req, "/api/v1/auth/login")) {
+      return json(200, { access_token: "tok-9", expires_in: 900, memberships: [membership("t-1")], token_type: "bearer" })
+    }
+    meAuth = (req as Request).headers.get("Authorization")
+    return json(200, me)
+  })
+  await loginRequest(input)
+  expect(meAuth).toBe("Bearer tok-9")
+})
+
+test("bootstrapSession clears the token when refresh works but /me fails", async () => {
+  fetchMock.mockImplementation(async (req) =>
+    endsWith(req, "/api/v1/auth/refresh") ? json(200, { access_token: "new" }) : json(500, {}),
+  )
+  expect(await bootstrapSession()).toBeNull()
+  expect(tokenStore.get()).toBeNull()
+})

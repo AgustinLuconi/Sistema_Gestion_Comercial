@@ -21,6 +21,16 @@ const MAX_REFRESH_ATTEMPTS = 2
 // Absoluto para que también funcione en Node/Vitest (donde no hay `location`).
 const origin = typeof location !== "undefined" ? location.origin : "http://localhost"
 
+const sessionEndedListeners = new Set<() => void>()
+
+/** Avisa cuando la sesión terminó de verdad (401 definitivo del refresh). Devuelve la función de baja. */
+export function onSessionEnded(listener: () => void): () => void {
+  sessionEndedListeners.add(listener)
+  return () => {
+    sessionEndedListeners.delete(listener)
+  }
+}
+
 let refreshInFlight: Promise<boolean> | null = null
 
 async function attemptRefresh(): Promise<boolean> {
@@ -48,6 +58,7 @@ async function attemptRefresh(): Promise<boolean> {
   }
   // 401 en todos los intentos: la sesión terminó de verdad.
   tokenStore.set(null)
+  sessionEndedListeners.forEach((listener) => listener())
   return false
 }
 
