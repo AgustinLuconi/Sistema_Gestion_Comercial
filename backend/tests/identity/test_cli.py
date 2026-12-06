@@ -15,9 +15,10 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app import cli
+from app.core.audit import AuditLog
 from app.core.security import verify_password
 from app.main import create_app
-from app.modules.identity.models import AuditLog, Membership, Tenant, User
+from app.modules.identity.models import Membership, Tenant, User
 
 PASSWORD = "clave-del-dueno-123"
 LOGIN = "/api/v1/auth/login"

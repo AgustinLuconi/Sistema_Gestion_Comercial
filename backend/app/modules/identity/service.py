@@ -483,7 +483,11 @@ async def list_tenant_members(session: AsyncSession, tenant_id: UUID) -> list[Te
 
 
 async def get_profile(session: AsyncSession, *, user_id: UUID, tenant_id: UUID) -> tuple[str, str]:
-    """Email del usuario y nombre del comercio de la membresía (para `GET /me`)."""
+    """Email del usuario y nombre del comercio de la membresía (para `GET /me`).
+
+    `NotAMember` si la membresía ya no existe (por ejemplo, se borró después de validar el
+    principal).
+    """
     row = (
         await session.execute(
             select(User.email, Tenant.name)
@@ -492,7 +496,9 @@ async def get_profile(session: AsyncSession, *, user_id: UUID, tenant_id: UUID) 
             .join(Tenant, Tenant.id == Membership.tenant_id)
             .where(Membership.user_id == user_id, Membership.tenant_id == tenant_id)
         )
-    ).one()
+    ).one_or_none()
+    if row is None:
+        raise NotAMember
     return row[0], row[1]
 
 

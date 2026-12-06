@@ -5,6 +5,7 @@ from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from alembic import context
+from app.core import audit as _audit_models  # noqa: F401 (registra audit_log)
 from app.core.config import get_settings
 from app.core.db import Base
 from app.modules.identity import models as _identity_models  # noqa: F401 (registra las tablas)

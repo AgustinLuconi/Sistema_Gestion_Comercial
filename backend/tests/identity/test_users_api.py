@@ -14,12 +14,14 @@ from fastapi import FastAPI
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from app.core.audit import AuditLog
 from app.core.db import tenant_session
-from app.core.permissions import Permission, Role
+from app.core.permissions import Permission, Role, permissions_for
 from app.core.security import create_access_token, hash_password, verify_password
 from app.main import create_app
 from app.modules.identity import service
-from app.modules.identity.models import AuditLog, Membership, Tenant, User
+from app.modules.identity.deps import Principal, get_principal
+from app.modules.identity.models import Membership, Tenant, User
 
 PASSWORD = "clave-correcta-123"
 PASSWORD_HASH = hash_password(PASSWORD)
@@ -190,6 +192,31 @@ async def test_me_returns_role_and_permissions(client: httpx.AsyncClient, world:
     assert in_b["tenant"] == {"id": str(world.tenant_b), "name": "Comercio B"}
     assert in_b["role"] == "cashier"
     assert in_b["permissions"] == ["cash.own", "catalog.read", "sales.create"]
+
+
+async def test_me_without_membership_gives_401(
+    app: FastAPI, client: httpx.AsyncClient, world: World
+) -> None:
+    """Si la membresía desaparece entre el principal y el perfil, `/me` responde 401."""
+    ghost = Principal(
+        user_id=uuid.uuid4(),
+        tenant_id=world.tenant_a,
+        role=Role.cashier,
+        permissions=permissions_for(Role.cashier),
+    )
+
+    async def fake_principal() -> Principal:
+        return ghost
+
+    app.dependency_overrides[get_principal] = fake_principal
+    try:
+        response = await client.get(ME, headers=headers_for(world.cashier))
+    finally:
+        app.dependency_overrides.clear()
+
+    assert response.status_code == 401, response.text
+    assert response.json() == {"detail": "invalid_token"}
+    assert response.headers["www-authenticate"] == "Bearer"
 
 
 async def test_cashier_and_admin_cannot_manage_users(

@@ -1,4 +1,6 @@
+from collections.abc import Mapping
 from enum import StrEnum
+from types import MappingProxyType
 
 
 class Role(StrEnum):
@@ -32,11 +34,14 @@ _ADMIN = _CASHIER | frozenset(
 )
 _OWNER = _ADMIN | frozenset({Permission.settings_manage, Permission.users_manage})
 
-ROLE_PERMISSIONS: dict[Role, frozenset[Permission]] = {
-    Role.cashier: _CASHIER,
-    Role.admin: _ADMIN,
-    Role.owner: _OWNER,
-}
+# Solo lectura: un cambio en tiempo de ejecución daría permisos a todos los usuarios del rol.
+ROLE_PERMISSIONS: Mapping[Role, frozenset[Permission]] = MappingProxyType(
+    {
+        Role.cashier: _CASHIER,
+        Role.admin: _ADMIN,
+        Role.owner: _OWNER,
+    }
+)
 
 
 def permissions_for(role: Role) -> frozenset[Permission]:

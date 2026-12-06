@@ -4,9 +4,9 @@ from uuid import UUID
 from fastapi import APIRouter, Cookie, Depends, Header, HTTPException, Request, Response, status
 
 from app.core.config import get_settings
-from app.core.deps import Principal, TenantDB, get_principal, require
 from app.core.permissions import Permission, Role
 from app.modules.identity import service
+from app.modules.identity.deps import Principal, TenantDB, get_principal, require
 from app.modules.identity.schemas import (
     AccessTokenResponse,
     CreateUserRequest,
@@ -40,7 +40,8 @@ _ERRORS: dict[type[service.AuthError], tuple[int, str]] = {
 
 
 def _http_error(exc: service.AuthError) -> HTTPException:
-    status_code, detail = _ERRORS[type(exc)]
+    # Por `isinstance`: una subclase de un error conocido se traduce como su base.
+    status_code, detail = next(v for cls, v in _ERRORS.items() if isinstance(exc, cls))
     return HTTPException(status_code=status_code, detail=detail)
 
 
@@ -137,9 +138,17 @@ async def logout(
 async def me(
     principal: Annotated[Principal, Depends(get_principal)], session: TenantDB
 ) -> MeResponse:
-    email, tenant_name = await service.get_profile(
-        session, user_id=principal.user_id, tenant_id=principal.tenant_id
-    )
+    try:
+        email, tenant_name = await service.get_profile(
+            session, user_id=principal.user_id, tenant_id=principal.tenant_id
+        )
+    except service.NotAMember:
+        # Igual que `get_principal` cuando el usuario ya no es miembro del comercio del token.
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="invalid_token",
+            headers={"WWW-Authenticate": "Bearer"},
+        ) from None
     return MeResponse(
         user=MeUser(id=principal.user_id, email=email),
         tenant=MeTenant(id=principal.tenant_id, name=tenant_name),
@@ -157,7 +166,7 @@ _USER_ERRORS: dict[type[service.UserManagementError], tuple[int, str]] = {
 
 
 def _user_http_error(exc: service.UserManagementError) -> HTTPException:
-    status_code, detail = _USER_ERRORS[type(exc)]
+    status_code, detail = next(v for cls, v in _USER_ERRORS.items() if isinstance(exc, cls))
     return HTTPException(status_code=status_code, detail=detail)
 
 

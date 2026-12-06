@@ -5,10 +5,13 @@ import pytest
 from psycopg.errors import InsufficientPrivilege
 from sqlalchemy import func, select, text
 from sqlalchemy.exc import DBAPIError
-from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.ext.asyncio import AsyncSession, create_async_engine
+from sqlalchemy.pool import NullPool
 
+from app.core.audit import AuditLog
 from app.core.db import tenant_session
-from app.modules.identity.models import AuditLog, LoginAttempt, Membership, Tenant, User
+from app.modules.identity.models import LoginAttempt, Membership, Tenant, User
+from tests.db_guard import assert_test_database
 
 
 @dataclass
@@ -204,6 +207,39 @@ async def test_membership_writes_limited_to_current_tenant(world: World) -> None
     }
 
 
+async def test_membership_update_cannot_move_to_another_tenant(world: World) -> None:
+    # Sin RETURNING: la fila es visible (USING), así que solo el WITH CHECK puede frenarla.
+    with pytest.raises(DBAPIError) as excinfo:
+        async with tenant_session(tenant_id=world.tenant_a, user_id=world.user_a) as session:
+            await session.execute(
+                text("update memberships set tenant_id = :other where user_id = :u"),
+                {"other": world.tenant_b, "u": world.user_a},
+            )
+    assert isinstance(excinfo.value.orig, InsufficientPrivilege)
+    assert "row-level security" in str(excinfo.value.orig)
+
+    async with tenant_session(user_id=world.user_a) as session:
+        tenants = (await session.scalars(select(Membership.tenant_id))).all()
+    assert tenants == [world.tenant_a]
+
+
+async def test_membership_delete_in_current_tenant_removes_exactly_one_row(
+    world: World, admin_db: AsyncSession
+) -> None:
+    async with tenant_session(tenant_id=world.tenant_a, user_id=world.user_a) as session:
+        deleted = await session.execute(
+            text("delete from memberships where user_id = :u"), {"u": world.user_ab}
+        )
+    assert deleted.rowcount == 1, "solo la membresía del comercio activo (A), no la de B"
+
+    rows = (await admin_db.execute(select(Membership.tenant_id, Membership.user_id))).all()
+    assert {tuple(row) for row in rows} == {
+        (world.tenant_a, world.user_a),
+        (world.tenant_b, world.user_b),
+        (world.tenant_b, world.user_ab),
+    }
+
+
 async def test_admin_can_write_bigserial_tables(admin_db: AsyncSession) -> None:
     """El CLI de operador (sc_admin) escribe audit_log; necesita usar sus secuencias."""
     admin_db.add_all(
@@ -215,3 +251,28 @@ async def test_admin_can_write_bigserial_tables(admin_db: AsyncSession) -> None:
     await admin_db.commit()
     assert await admin_db.scalar(select(func.count()).select_from(AuditLog)) == 1
     assert await admin_db.scalar(select(func.count()).select_from(LoginAttempt)) == 1
+
+
+async def test_admin_can_use_sequences_of_tables_created_after_migrations(
+    admin_db: AsyncSession,
+) -> None:
+    """Privilegios por defecto: una tabla nueva de sc_owner con `serial` es usable por sc_admin."""
+    from app.core.config import get_settings
+
+    url = get_settings().database_owner_url
+    assert_test_database(url)
+    owner = create_async_engine(url, poolclass=NullPool)
+    try:
+        async with owner.begin() as conn:
+            await conn.execute(text("create table seq_probe (id serial primary key, note text)"))
+        try:
+            await admin_db.execute(text("insert into seq_probe (note) values ('x')"))
+            await admin_db.commit()
+            assert await admin_db.scalar(text("select count(*) from seq_probe")) == 1
+            await admin_db.commit()
+        finally:
+            await admin_db.rollback()
+            async with owner.begin() as conn:
+                await conn.execute(text("drop table if exists seq_probe"))
+    finally:
+        await owner.dispose()

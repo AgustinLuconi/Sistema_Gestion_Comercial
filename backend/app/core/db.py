@@ -49,8 +49,8 @@ async def tenant_session(
                     "set_config('app.user_id', :u, true)"
                 ),
                 {
-                    "t": str(tenant_id) if tenant_id else "",
-                    "u": str(user_id) if user_id else "",
+                    "t": str(tenant_id) if tenant_id is not None else "",
+                    "u": str(user_id) if user_id is not None else "",
                 },
             )
             yield session

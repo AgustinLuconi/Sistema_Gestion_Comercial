@@ -1,4 +1,6 @@
-"""Identidad: comercios, usuarios, membresías, sesiones, intentos de login y auditoría.
+"""Identidad: comercios, usuarios, membresías, sesiones e intentos de login.
+
+El modelo de auditoría (`AuditLog`) vive en `app.core.audit`.
 
 Las políticas de RLS y los permisos de los roles de base de datos viven en la migración
 `0001_identity`; estos modelos solo describen columnas y restricciones.
@@ -6,7 +8,6 @@ Las políticas de RLS y los permisos de los roles de base de datos viven en la m
 
 import uuid
 from datetime import datetime
-from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -21,7 +22,6 @@ from sqlalchemy import (
     func,
     text,
 )
-from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.core.db import Base
@@ -103,22 +103,4 @@ class LoginAttempt(Base):
     email: Mapped[str] = mapped_column(Text, nullable=False)
     ip: Mapped[str] = mapped_column(Text, nullable=False)
     succeeded: Mapped[bool] = mapped_column(Boolean, nullable=False)
-    created_at: Mapped[datetime] = _created_at()
-
-
-class AuditLog(Base):
-    __tablename__ = "audit_log"
-    __table_args__ = (Index("ix_audit_log_tenant_id_created_at", "tenant_id", "created_at"),)
-
-    id: Mapped[int] = mapped_column(BigInteger, primary_key=True, autoincrement=True)
-    # Comercio del evento. La CLI del operador escribe tenant_id=tenant.id; la columna admite NULL,
-    # pero hoy ninguna acción lo deja vacío.
-    tenant_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("tenants.id"))
-    actor_user_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
-    action: Mapped[str] = mapped_column(Text, nullable=False)
-    entity: Mapped[str] = mapped_column(Text, nullable=False)
-    entity_id: Mapped[str] = mapped_column(Text, nullable=False)
-    data: Mapped[dict[str, Any]] = mapped_column(
-        JSONB, nullable=False, default=dict, server_default=text("'{}'::jsonb")
-    )
     created_at: Mapped[datetime] = _created_at()

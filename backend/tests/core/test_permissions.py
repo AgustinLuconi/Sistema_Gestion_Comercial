@@ -1,4 +1,7 @@
-from app.core.permissions import Permission, Role, permissions_for
+import pytest
+
+from app.core.permissions import ROLE_PERMISSIONS, Permission, Role, permissions_for
+from app.modules.identity.deps import require
 
 
 def test_role_permissions_match_spec_table() -> None:
@@ -37,3 +40,13 @@ def test_permission_values_are_dotted_strings() -> None:
         "users.manage",
     }
     assert {r.value for r in Role} == {"owner", "admin", "cashier"}
+
+
+def test_require_without_permissions_is_rejected() -> None:
+    with pytest.raises(ValueError):
+        require()
+
+
+def test_role_permissions_is_read_only() -> None:
+    with pytest.raises(TypeError):
+        ROLE_PERMISSIONS[Role.cashier] = frozenset(Permission)  # type: ignore[index]

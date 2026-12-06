@@ -16,7 +16,7 @@ from app.core.config import get_settings
 from app.core.permissions import Role
 from app.core.security import decode_access_token, hash_password, hash_refresh_token
 from app.main import create_app
-from app.modules.identity import service
+from app.modules.identity import router, service
 from app.modules.identity.models import LoginAttempt, Membership, RefreshToken, Tenant, User
 
 PASSWORD = "clave-correcta-123"
@@ -620,3 +620,18 @@ async def test_login_logs_do_not_contain_password_or_full_email(
 
     assert any("a***@shop.com" in message for message in auth_logs("login_failed"))
     assert auth_logs("login_succeeded"), "el login exitoso también se registra"
+
+
+def test_error_mapping_accepts_subclasses() -> None:
+    """Una subclase de un error conocido se traduce como su base, no con un KeyError (500)."""
+
+    class ExpiredCredentials(service.InvalidCredentials):
+        pass
+
+    class MembershipGone(service.MembershipNotFound):
+        pass
+
+    auth_error = router._http_error(ExpiredCredentials())
+    user_error = router._user_http_error(MembershipGone())
+    assert (auth_error.status_code, auth_error.detail) == (401, "invalid_credentials")
+    assert (user_error.status_code, user_error.detail) == (404, "membership_not_found")

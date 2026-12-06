@@ -89,7 +89,12 @@ async def get_principal(authorization: Annotated[str | None, Header()] = None) -
 
 
 def require(*permissions: Permission) -> Callable[..., Awaitable[Principal]]:
-    """Dependencia que exige todos los permisos dados; `403 forbidden` si falta alguno."""
+    """Dependencia que exige todos los permisos dados; `403 forbidden` si falta alguno.
+
+    Sin permisos sería una dependencia que siempre pasa: se rechaza al declararla.
+    """
+    if not permissions:
+        raise ValueError("require() necesita al menos un permiso")
     required = frozenset(permissions)
 
     async def dependency(principal: Annotated[Principal, Depends(get_principal)]) -> Principal:
