@@ -58,14 +58,19 @@ def create_access_token(*, user_id: UUID, tenant_id: UUID, role: Role) -> str:
 
 def decode_access_token(token: str) -> AccessClaims:
     """Valida firma, algoritmo y claims; lanza `InvalidTokenError` ante cualquier fallo."""
-    # La expiración se comprueba abajo con `utcnow` (reloj único y testeable).
+    # PyJWT valida tipo y vigencia de `exp` con el reloj real; abajo se repite la vigencia con
+    # `utcnow` (reloj único y testeable) como segunda capa.
     payload = jwt.decode(
         token,
         get_settings().jwt_secret.get_secret_value(),
         algorithms=[_ALGORITHM],
-        options={"require": _REQUIRED_CLAIMS, "verify_exp": False},
+        options={"require": _REQUIRED_CLAIMS},
     )
-    if payload["exp"] <= utcnow().timestamp():
+    exp = payload["exp"]
+    # Solo se emiten `exp` enteros: se rechaza todo lo demás (bool, float, NaN, str, listas).
+    if type(exp) is not int:
+        raise InvalidTokenError("Claim exp inválido")
+    if exp <= utcnow().timestamp():
         raise InvalidTokenError("Token expirado")
     try:
         return AccessClaims(

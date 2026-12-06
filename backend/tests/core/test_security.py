@@ -156,3 +156,40 @@ def test_short_jwt_secret_rejected_outside_development() -> None:
             Settings(environment=env, **kwargs)  # type: ignore[arg-type]
     Settings(environment="development", **kwargs)  # type: ignore[arg-type]
     Settings(environment="production", **{**kwargs, "jwt_secret": "s" * 32})  # type: ignore[arg-type]
+
+
+def _token_with_exp(exp: object) -> str:
+    secret = security.get_settings().jwt_secret.get_secret_value()
+    claims = {
+        "sub": str(uuid4()),
+        "tid": str(uuid4()),
+        "role": "owner",
+        "iat": utcnow(),
+        "exp": exp,
+    }
+    return jwt.encode(claims, secret, "HS256")
+
+
+@pytest.mark.parametrize(
+    "exp",
+    [
+        "9999999999",
+        [1],
+        float("nan"),
+        float("inf"),
+        1e30,
+        9999999999.5,
+        True,
+        False,
+        None,
+    ],
+    ids=["str", "list", "nan", "inf", "float-1e30", "float", "true", "false", "null"],
+)
+def test_malformed_exp_raises_invalid_token_error(exp: object) -> None:
+    with pytest.raises(InvalidTokenError):
+        decode_access_token(_token_with_exp(exp))
+
+
+def test_huge_integer_exp_is_accepted_only_with_valid_signature() -> None:
+    # Un exp entero enorme pero bien tipado es válido: solo quien tiene el secreto puede firmarlo.
+    decode_access_token(_token_with_exp(10**30))
