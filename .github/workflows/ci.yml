@@ -119,7 +119,8 @@ jobs:
         run: |
           pnpm -s typecheck > tsc.log || true
           cat tsc.log
-          if grep -E "^src/(api|auth|lib|hooks|test|routes|components)/" tsc.log; then
+          # También los errores globales sin ruta (p. ej. `error TS5083` por configuración rota).
+          if grep -E "^(src/(api|auth|lib|hooks|test|routes|components)/|error TS)" tsc.log; then
             echo "::error::Errores de tipos en directorios que deben estar limpios"
             exit 1
           fi
