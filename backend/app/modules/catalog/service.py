@@ -236,7 +236,13 @@ async def create_product(
     uow: UnitOfWork, data: ProductCreate, *, after_insert: ProductHook | None = None
 ) -> Product:
     """Da de alta el producto con saldo 0. `after_insert` corre antes de confirmar: si falla,
-    no queda nada (ni el producto ni su auditoría)."""
+    no queda nada (ni el producto ni su auditoría).
+
+    `initial_stock > 0` exige `after_insert` (quien registra el movimiento inicial): sin él, el
+    stock se perdería en silencio, así que se rechaza como error de programación.
+    """
+    if data.initial_stock > 0 and after_insert is None:
+        raise ValueError("create_product: initial_stock > 0 requiere after_insert")
     values = data.model_dump(exclude={"initial_stock"})
     await _check_category(uow, data.category_id)
     await _check_supplier(uow, data.supplier_id)

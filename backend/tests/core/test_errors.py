@@ -117,7 +117,8 @@ async def test_non_finite_json_number_is_422_not_500(token: str) -> None:
     assert response.status_code == 422
     detail = response.json()["detail"]
     assert [error["loc"] for error in detail] == [["body", "amount"], ["body", "ratio"]]
-    assert all(isinstance(error["input"], str) for error in detail)
+    assert all("input" not in error for error in detail)
+    assert token not in response.text.replace('"amount"', "")
 
 
 async def test_validation_errors_keep_fastapi_shape() -> None:
@@ -128,4 +129,35 @@ async def test_validation_errors_keep_fastapi_shape() -> None:
     [error] = response.json()["detail"]
     assert error["loc"] == ["body", "amount"]
     assert error["type"] == "greater_than_equal"
-    assert error["input"] == "-1"
+    assert "input" not in error
+    assert "-1" not in error["msg"]
+
+
+async def test_validation_errors_never_echo_the_input() -> None:
+    secret = "contraseña-" + "x" * 196  # 207 caracteres
+    assert len(secret) == 207
+    transport = httpx.ASGITransport(app=_validation_app())
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post("/echo", json={"amount": secret, "ratio": "nan"})
+    assert response.status_code == 422
+    assert secret not in response.text
+    assert "nan" not in response.text.replace("number", "")
+    errors = response.json()["detail"]
+    assert [error["loc"] for error in errors] == [["body", "amount"], ["body", "ratio"]]
+    assert all(error["type"] and error["msg"] and "input" not in error for error in errors)
+
+
+async def test_login_with_overlong_password_does_not_echo_it() -> None:
+    password = "p4ss-" + "z" * 202  # 207 caracteres
+    transport = httpx.ASGITransport(app=create_app())
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
+        response = await client.post(
+            "/api/v1/auth/login", json={"email": "a@b.com", "password": password}
+        )
+    assert response.status_code == 422
+    assert password not in response.text
+    assert "zzzz" not in response.text
+    [error] = response.json()["detail"]
+    assert error["loc"] == ["body", "password"]
+    assert error["type"] == "string_too_long"
+    assert error["msg"]

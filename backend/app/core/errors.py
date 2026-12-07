@@ -76,13 +76,23 @@ def _json_safe(value: Any) -> Any:
 
 
 async def _validation_error_handler(request: Request, exc: Exception) -> JSONResponse:
-    """El 422 de FastAPI, con la misma forma, pero serializable aunque la entrada traiga `NaN`.
+    """El 422 de FastAPI sin repetir la entrada del cliente.
 
-    `json.loads` acepta `NaN`, `Infinity` y números como `1e400` (que da `inf`); el error de
-    validación repite esa entrada y el manejador por defecto fallaba al serializarla (500).
+    El manejador por defecto devuelve `input` en cada error: una contraseña de login demasiado
+    larga o cualquier valor enviado saldría en la respuesta. Se conservan `type`, `loc`, `msg`
+    y `ctx` (los límites de la regla, sin la excepción original); `input` no se devuelve.
+    `json.loads` acepta `NaN` e `Infinity` (y `1e400` da `inf`): `_json_safe` evita el 500 al
+    serializar lo que quede.
     """
     assert isinstance(exc, RequestValidationError)
-    detail = _json_safe(jsonable_encoder(exc.errors()))
+    errors = []
+    for error in exc.errors():
+        clean = {key: value for key, value in error.items() if key not in {"input", "ctx"}}
+        ctx = error.get("ctx")
+        if ctx:
+            clean["ctx"] = {key: value for key, value in ctx.items() if key != "error"}
+        errors.append(clean)
+    detail = _json_safe(jsonable_encoder(errors))
     return JSONResponse(
         status_code=status.HTTP_422_UNPROCESSABLE_CONTENT, content={"detail": detail}
     )
