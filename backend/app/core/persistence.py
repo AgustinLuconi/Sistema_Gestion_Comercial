@@ -33,7 +33,9 @@ def with_row_lock[T: Select[Any]](stmt: T, lock: RowLock | None) -> T:
     Con bloqueo, además, `populate_existing`: si la fila ya estaba cargada en la sesión (leída
     antes sin bloqueo), el ORM conservaría esa copia vieja aunque la consulta trajera la
     vigente; así se reemplaza por la que se acaba de bloquear (sin esto, un saldo leído antes
-    de bloquear se pisaría con un cálculo hecho sobre el valor viejo).
+    de bloquear se pisaría con un cálculo hecho sobre el valor viejo). Con el autoflush activo
+    (lo normal) los cambios pendientes se envían antes de la consulta y no se pierden; solo
+    dentro de un bloque `no_autoflush` reemplazar la copia descartaría cambios sin enviar.
     """
     if lock is None:
         return stmt

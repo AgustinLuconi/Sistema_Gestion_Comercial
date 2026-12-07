@@ -8,7 +8,7 @@
 
 **Stack:** igual que la etapa 0 (FastAPI, SQLAlchemy 2 async, Alembic, pytest contra PostgreSQL real; React 19, TanStack Router/Query, openapi-fetch, Vitest). Nuevo en frontend: `decimal.js`, `jsdom` y `@testing-library/react`.
 
-**Spec:** [docs/superpowers/specs/2026-12-06-etapa-1-catalogo-y-terceros-design.md](../specs/2026-12-06-etapa-1-catalogo-y-terceros-design.md) (manda sobre el diseño general en lo que se contradigan). Plan de la etapa anterior: [etapa-0](2026-12-02-etapa-0-fundaciones.md). Deuda previa: [docs/deuda-tecnica-etapa-0.md](../../deuda-tecnica-etapa-0.md).
+**Spec:** [docs/superpowers/specs/2026-12-06-etapa-1-catalogo-y-terceros-design.md](../specs/2026-12-06-etapa-1-catalogo-y-terceros-design.md) (manda sobre el diseño general en lo que se contradigan). Plan de la etapa anterior: [etapa-0](2026-12-02-etapa-0-fundaciones.md). Deuda previa: [docs/deuda-tecnica.md](../../deuda-tecnica.md).
 
 ## Global Constraints
 

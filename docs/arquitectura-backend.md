@@ -21,6 +21,8 @@ backend/app/
     router.py           # HTTP: permisos, validación, llamada al service
 ```
 
+Módulos actuales: `identity` (usuarios, roles, login), `catalog` (productos y categorías), `parties` (proveedores y clientes) e `inventory` (libro de movimientos y saldo de stock; ajusta el saldo solo con el producto bloqueado, vía `catalog.service`).
+
 ## Reglas de dependencia
 
 - `core/` no importa `app.modules` (lo verifica `tests/core/test_architecture.py`).
@@ -32,7 +34,7 @@ backend/app/
 
 ## Repository y Unit of Work
 
-Una operación usa **una** unidad de trabajo y **una** transacción, aunque toque varios módulos. `unit_of_work` abre `tenant_session`, que fija `app.tenant_id` y `app.user_id` para RLS. El **commit es explícito**: si el bloque termina sin `await uow.commit()`, o con una excepción, la transacción se revierte. Después de `commit()`, usar la sesión (o `uow.session`) lanza `RuntimeError`. Lo ya cargado sigue legible para armar la respuesta (`expire_on_commit=False`).
+Una operación usa **una** unidad de trabajo y **una** transacción, aunque toque varios módulos. `unit_of_work` abre `tenant_session`, que fija `app.tenant_id` y `app.user_id` para RLS. El **commit es explícito**: si el bloque termina sin `await uow.commit()`, o con una excepción, la transacción se revierte. Después de `commit()`, usar la sesión (o `uow.session`) lanza `RuntimeError` (o `InvalidRequestError` de SQLAlchemy en `session.add()` y `session.connection()`). Lo ya cargado sigue legible para armar la respuesta (`expire_on_commit=False`).
 
 Ejemplo (los modelos `Supplier` y `Product` son de la etapa 1; las funciones de `core` existen tal cual):
 
@@ -61,7 +63,7 @@ async def delete_supplier(uow: UnitOfWork, supplier_id: UUID) -> None:
     await uow.commit()
 ```
 
-Bloqueos y claves duplicadas: un repositorio lee con `with_row_lock(stmt, lock)` (`"share"` para referenciar una fila sin que se borre en el medio, `"update"` para cambiarla o borrarla; la lectura bloqueada reemplaza la copia que la sesión ya tuviera cargada) y escribe con `flush_unique(session, {INDICE_UNICO, ...})`, que traduce la violación de esos índices a `DuplicateKey(index)`; el service la convierte en `Conflict("<codigo>")`.
+Bloqueos y claves duplicadas: un repositorio lee con `with_row_lock(stmt, lock)` (`"share"` para referenciar una fila sin que se borre en el medio, `"update"` para cambiarla o borrarla; la lectura bloqueada reemplaza la copia que la sesión ya tuviera cargada: con el autoflush activo no se pierden cambios pendientes, solo dentro de `no_autoflush`) y escribe con `flush_unique(session, {INDICE_UNICO, ...})`, que traduce la violación de esos índices a `DuplicateKey(index)`; el service la convierte en `Conflict("<codigo>")`.
 
 Para auditar cambios: `audit_event(uow, "product.price_changed", "product", product.id, data)` (atajo de `write_audit` con el comercio y el usuario de la unidad de trabajo); `data=changed_fields(old, new, ["cost", "markup"])` guarda `{"cost": {"old": "100.0000", "new": "120.0000"}}` solo con lo que cambió (`Decimal` como texto). `write_audit` escribe en la misma transacción: si la operación se revierte, el registro también.
 
@@ -90,7 +92,7 @@ Sin `escape_like` (que escapa `\`, `%` y `_`) y sin `escape="\\"`, buscar `%` de
 
 ## Exponer datos de un comercio: `require()` + `UowDep`
 
-Es la **única** forma de leer o escribir datos de un comercio desde la API. `require(...)` valida token, membresía, comercio y permisos (403 si falta alguno). `UowDep` abre la unidad de trabajo con el comercio y el usuario del token; tiene alcance `function`, así que la transacción termina antes de enviar la respuesta. El principal se resuelve una sola vez por petición.
+Es la **única** forma de leer o escribir datos de un comercio desde la API. `require(...)` valida token, membresía, comercio y permisos (401 sin sesión válida, 403 si falta algún permiso o el comercio está suspendido). `UowDep` abre la unidad de trabajo con el comercio y el usuario del token; tiene alcance `function`, así que la transacción termina antes de enviar la respuesta. El principal se resuelve una sola vez por petición.
 
 ```python
 @router.delete("/suppliers/{supplier_id}", status_code=204)

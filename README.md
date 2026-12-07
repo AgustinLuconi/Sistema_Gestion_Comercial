@@ -2,7 +2,7 @@
 
 Sistema integral de gestión comercial para Argentina. Hoy es un frontend React con nueve pantallas que funcionan con datos de ejemplo. El objetivo es convertirlo en un producto **multi-comercio** con facturación electrónica de ARCA (ex AFIP) y cobros con Mercado Pago.
 
-> **Estado:** el backend de la etapa 0 está hecho (multi-comercio con aislamiento por Row-Level Security, usuarios, roles, login y CLI del operador) y el frontend tiene login con pantallas protegidas por permisos. El resto de las pantallas todavía usa datos de ejemplo hasta su etapa. Para trabajar en el proyecto, ver la [guía de desarrollo](docs/dev-setup.md).
+> **Estado:** las etapas 0 y 1 están hechas. El backend es multi-comercio con aislamiento por Row-Level Security, usuarios, roles, login, CLI del operador, y catálogo y terceros (productos, categorías, stock como libro de movimientos, proveedores y clientes; ver [arquitectura del backend](docs/arquitectura-backend.md)). El frontend tiene login con pantallas protegidas por permisos y las pantallas de Productos, Proveedores y Clientes conectadas a la API. El resto de las pantallas todavía usa datos de ejemplo hasta su etapa. Para trabajar en el proyecto, ver la [guía de desarrollo](docs/dev-setup.md).
 
 ## Pantallas
 
@@ -48,7 +48,7 @@ Scripts disponibles:
 | `pnpm typecheck` | Verifica tipos con `tsc --noEmit` |
 | `pnpm lint` | Ejecuta ESLint |
 
-> `typecheck` y `lint` arrastran errores previos en `src/screens/`; todavía no son un requisito de CI.
+> `typecheck` y `lint` arrastran errores previos en algunos archivos de la etapa 0 (ver [deuda técnica](docs/deuda-tecnica.md)). CI exige eslint limpio en los archivos que hoy lo están y que el total de errores de `tsc` no suba de 75.
 
 ## Estructura
 
@@ -66,14 +66,15 @@ spikes/arca/       # Prueba descartable de facturación con ARCA
 ## Documentación
 
 - [Diseño del backend multi-comercio](docs/superpowers/specs/2026-12-02-backend-multicomercio-design.md): metas, decisiones y alcance. Prevé PostgreSQL, FastAPI, aislamiento por comercio, roles (administrador y cajero), facturación ARCA (A, B y C) y cobros con Mercado Pago.
+- [Arquitectura del backend](docs/arquitectura-backend.md): cómo se organiza un módulo (repository, service, router), unidad de trabajo, errores, paginación y permisos.
 - [Plan de la etapa 0: fundaciones](docs/superpowers/plans/2026-12-02-etapa-0-fundaciones.md): backend con aislamiento por Row-Level Security, usuarios, roles y login (revisado el 2026-12-05 tras el rediseño del frontend).
-- [Deuda técnica de la etapa 0](docs/deuda-tecnica-etapa-0.md): puntos diferidos a las etapas 1, 2 y 4, con el motivo de cada uno.
+- [Deuda técnica](docs/deuda-tecnica.md): lo resuelto de la etapa 0 y lo pendiente por etapa y área, con el motivo de cada punto.
 - [Prueba de ARCA](spikes/arca/README.md): script descartable para comprobar la emisión de facturas en el entorno de homologación con `pyafipws`. Las facturas de prueba no tienen valor fiscal. Queda para la etapa 5.
 
 ## Hoja de ruta
 
 0. **Fundaciones** (hecho): backend multi-comercio (FastAPI, PostgreSQL con RLS), usuarios, roles, login, CLI del operador, CI, y frontend con login y pantallas protegidas por permisos. Ver [guía de desarrollo](docs/dev-setup.md).
-1. **Catálogo y terceros:** productos, stock, proveedores y clientes conectados al backend.
+1. **Catálogo y terceros** (hecho): productos con categorías, precio y stock, proveedores y clientes con condición IVA y documento, conectados al backend. Ver [arquitectura del backend](docs/arquitectura-backend.md) y [deuda técnica](docs/deuda-tecnica.md).
 2. **Ventas y Caja** (con ticket interno no fiscal).
 3. **Compras, reportes, calculadora y configuración.**
 4. **Endurecimiento:** copias de seguridad, monitoreo, auditoría.

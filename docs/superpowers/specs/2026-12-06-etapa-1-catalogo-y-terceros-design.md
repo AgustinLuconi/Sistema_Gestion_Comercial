@@ -129,4 +129,4 @@ Todas las tablas llevan `tenant_id`, `ENABLE` y `FORCE ROW LEVEL SECURITY` con l
 - Cómo lograr que la creación de un producto con stock inicial sea atómica sin que `catalog` e `inventory` se importen mutuamente.
 - La forma concreta del Unit of Work y de la inyección en FastAPI, y el formato de los errores de validación.
 - Diseño de los estados vacíos y de carga, y los textos de error, con el estilo ya existente.
-- Deuda de la etapa 0 que corresponde atender al abrir la etapa (ver `docs/deuda-tecnica-etapa-0.md`, sección Etapa 1).
+- Deuda de la etapa 0 que corresponde atender al abrir la etapa (ver `docs/deuda-tecnica.md`, sección "Resuelto en la etapa 1").

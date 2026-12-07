@@ -13,9 +13,10 @@ Reglas:
   transacción se revierte. Un commit olvidado se ve en los tests: no queda nada escrito.
 - **Después de `commit()` la sesión queda cerrada para el uso.** `uow.session` y un segundo
   `commit()` lanzan `RuntimeError`. Además, la sesión subyacente recibe listeners de eventos
-  (ver `_seal`) que lanzan `RuntimeError`: así una referencia tomada antes (por ejemplo, un
-  repositorio) tampoco puede consultar ni escribir en otra transacción, que ya no tendría el
-  contexto de RLS.
+  (ver `_seal`) que lanzan `RuntimeError` al consultar o escribir; `session.add()` y
+  `session.connection()` lanzan en cambio `InvalidRequestError` de SQLAlchemy. Así una
+  referencia tomada antes (por ejemplo, un repositorio) tampoco puede usar otra transacción,
+  que ya no tendría el contexto de RLS.
 - `expire_on_commit=False` (de `tenant_session`): lo ya cargado sigue legible después de
   confirmar, para serializar la respuesta.
 """
@@ -58,7 +59,7 @@ class UnitOfWork:
         return self._session
 
     async def commit(self) -> None:
-        """Confirma la transacción. Después, cualquier uso de la sesión lanza `RuntimeError`."""
+        """Confirma la transacción. Después, usar la sesión lanza un error (ver arriba)."""
         if self._committed:
             raise RuntimeError(_CLOSED)
         await self._session.commit()

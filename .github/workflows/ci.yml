@@ -92,6 +92,50 @@ jobs:
           pnpm gen:api
           git diff --exit-code -- src/api/schema.d.ts
 
+      # Solo los archivos que hoy salen limpios (use-mobile.tsx, use-toast.ts y src/screens/ restantes
+      # arrastran errores de la etapa 0; ver docs/deuda-tecnica.md).
+      - name: ESLint de los archivos limpios
+        run: >-
+          pnpm exec eslint
+          src/api src/auth src/lib src/test src/routes src/app.tsx
+          src/hooks/use-catalog-lookups.ts
+          src/hooks/use-clamped-page.ts src/hooks/use-clamped-page.test.ts
+          src/hooks/use-debounced-value.ts src/hooks/use-debounced-value.test.ts
+          src/hooks/use-theme.ts
+          src/components/navigation.ts src/components/sidebar.tsx src/components/topbar.tsx
+          src/components/data-pagination.tsx src/components/data-pagination.test.tsx
+          src/components/native-select.tsx
+          src/screens/suppliers-screen.tsx src/screens/suppliers-screen.test.tsx src/screens/supplier-modal.tsx
+          src/screens/customers-screen.tsx src/screens/customers-screen.test.tsx src/screens/customer-modal.tsx
+          src/screens/customer-options.ts
+          src/screens/products-screen.tsx src/screens/products-screen.test.tsx src/screens/product-modal.tsx
+          src/screens/product-form.ts src/screens/product-options.ts
+          src/screens/category-dialog.tsx src/screens/stock-adjust-dialog.tsx
+          src/screens/stock-history-dialog.tsx src/screens/stock-dialogs.test.tsx
+
+      # `tsc` sale con error mientras haya errores previos en src/screens/, así que se guarda la
+      # salida en un archivo (sin tubería) y se evalúa aparte. Sin `shell:` explícito: bash -e.
+      - name: Typecheck (sin errores en los directorios limpios y sin subir el total)
+        run: |
+          pnpm -s typecheck > tsc.log || true
+          cat tsc.log
+          if grep -E "^src/(api|auth|lib|hooks|test|routes|components)/" tsc.log; then
+            echo "::error::Errores de tipos en directorios que deben estar limpios"
+            exit 1
+          fi
+          # Tope: 75 errores (src/screens/ de la etapa 0). Si baja, bajar el tope; no debe subir.
+          total=$(grep -c "error TS" tsc.log || true)
+          echo "Errores de tsc: $total (tope 75)"
+          if [ "$total" -gt 75 ]; then
+            echo "::error::El total de errores de tsc subió por encima de 75"
+            exit 1
+          fi
+          # tsc que falla sin imprimir errores de TypeScript (configuración rota) no pasa en silencio.
+          if [ "$total" -eq 0 ] && ! pnpm -s typecheck > /dev/null; then
+            echo "::error::tsc falló sin reportar errores de tipos"
+            exit 1
+          fi
+
       - name: Tests
         run: pnpm test
 
