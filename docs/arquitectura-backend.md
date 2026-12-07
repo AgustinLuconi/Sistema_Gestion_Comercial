@@ -71,7 +71,7 @@ Fuera de HTTP (CLI, worker, tests) se usa el context manager directamente: `asyn
 
 ## Errores
 
-Los services lanzan `DomainError` con un **código estable** en `snake_case`. `register_error_handlers` (ya llamado en `create_app`) responde `{"detail": "<codigo>"}` con el estado de la clase: `NotFound` 404, `Conflict` 409, `Invalid` 422, `BadRequest` 400. Una subclase de módulo hereda el estado (`class ProductNotFound(NotFound)` → 404). El código no puede llevar valores ni mensajes: `DomainError("costo 12.50")` lanza `ValueError`. Así ningún error revela datos ocultos.
+Los services lanzan `DomainError` con un **código estable** en `snake_case`. `register_error_handlers` (ya llamado en `create_app`) responde `{"detail": "<codigo>"}` con el estado de la clase: `NotFound` 404, `Conflict` 409, `Invalid` 422, `BadRequest` 400. Una subclase de módulo hereda el estado (`class ProductNotFound(NotFound)` → 404). El código no puede llevar valores ni mensajes: `DomainError("costo 12.50")` lanza `ValueError`. Así ningún error revela datos ocultos. El 422 de validación de FastAPI conserva `type`, `loc`, `msg` y `ctx`, pero nunca devuelve `input` (no repite contraseñas ni valores enviados).
 
 ## Paginación y búsqueda
 
