@@ -358,17 +358,20 @@ async def get_product_for_update(uow: UnitOfWork, product_id: UUID) -> Product:
     return await _get_product(ProductRepository(uow.session), product_id, lock="update")
 
 
-async def apply_stock_delta(uow: UnitOfWork, product_id: UUID, delta: Decimal) -> Decimal:
+async def apply_stock_delta(
+    uow: UnitOfWork, product_id: UUID, delta: Decimal, *, allow_inactive: bool = False
+) -> Decimal:
     """Suma `delta` al saldo del producto (bloqueado) y devuelve el saldo nuevo.
 
-    `409 product_not_available` si está inactivo; `409 insufficient_stock` si el saldo quedaría
+    `409 product_not_available` si está inactivo (salvo `allow_inactive`, para devolver al stock
+    lo de una venta anulada); `409 insufficient_stock` si el saldo quedaría
     negativo; `422 invalid_quantity` si `delta` no es finito o tiene más de 3 decimales;
     `422 stock_out_of_range` si el saldo no entra en NUMERIC(14,3).
     """
     if not delta.is_finite() or delta != delta.quantize(_QTY_QUANTUM):
         raise Invalid("invalid_quantity")
     product = await get_product_for_update(uow, product_id)
-    if product.status != Status.active:
+    if product.status != Status.active and not allow_inactive:
         raise Conflict("product_not_available")
     balance = (product.stock_quantity + delta).quantize(_QTY_QUANTUM)
     if balance < 0:

@@ -19,7 +19,13 @@ from pydantic import (
     StringConstraints,
 )
 
-from app.modules.inventory.models import QTY_DIGITS, QTY_PLACES, REASON_MAX, MovementKind
+from app.modules.inventory.models import (
+    QTY_DIGITS,
+    QTY_PLACES,
+    REASON_MAX,
+    ManualMovementKind,
+    MovementKind,
+)
 
 _QUANTUM = Decimal(1).scaleb(-QTY_PLACES)
 
@@ -46,7 +52,7 @@ Reason = Annotated[
 class StockMovementCreate(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
-    kind: MovementKind
+    kind: ManualMovementKind
     quantity: PositiveQuantity
     reason: Reason = None
 

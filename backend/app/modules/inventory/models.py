@@ -35,16 +35,29 @@ INITIAL_STOCK_INDEX = "uq_stock_movements_tenant_id_product_id_initial"
 
 
 class MovementKind(StrEnum):
-    """Tipos de movimiento. Las etapas siguientes agregan compras y ventas."""
+    """Tipos de movimiento. Las etapas siguientes agregan compras."""
+
+    initial = "initial"
+    adjustment_in = "adjustment_in"
+    adjustment_out = "adjustment_out"
+    # Generados por una venta y por su anulación; llevan la venta como referencia.
+    sale = "sale"
+    sale_void = "sale_void"
+
+
+class ManualMovementKind(StrEnum):
+    """Tipos que se registran a mano desde la API de stock (el resto los genera otro módulo)."""
 
     initial = "initial"
     adjustment_in = "adjustment_in"
     adjustment_out = "adjustment_out"
 
 
-# Tipos que restan del saldo (se guardan con cantidad negativa) y tipos que exigen motivo.
-OUTBOUND = frozenset({MovementKind.adjustment_out})
+# Tipos que restan del saldo (se guardan con cantidad negativa), tipos que exigen motivo y tipos
+# que exigen referencia (el documento que los originó).
+OUTBOUND = frozenset({MovementKind.adjustment_out, MovementKind.sale})
 ADJUSTMENTS = frozenset({MovementKind.adjustment_in, MovementKind.adjustment_out})
+REFERENCED = frozenset({MovementKind.sale, MovementKind.sale_void})
 
 
 def _sql_list(kinds: frozenset[MovementKind]) -> str:
@@ -60,6 +73,7 @@ QUANTITY_SIGN_CHECK = (
     f"OR (kind IN ({_sql_list(OUTBOUND)}) AND quantity < 0)"
 )
 REASON_CHECK = f"kind NOT IN ({_sql_list(ADJUSTMENTS)}) OR btrim(coalesce(reason, '')) <> ''"
+REFERENCE_CHECK = f"kind NOT IN ({_sql_list(REFERENCED)}) OR reference_id IS NOT NULL"
 
 
 class StockMovement(Base):
@@ -71,6 +85,7 @@ class StockMovement(Base):
         CheckConstraint("balance_after >= 0", name="balance_after_non_negative"),
         CheckConstraint(REASON_CHECK, name="adjustment_reason"),
         CheckConstraint("(reference_type IS NULL) = (reference_id IS NULL)", name="reference_pair"),
+        CheckConstraint(REFERENCE_CHECK, name="reference_required"),
         ForeignKeyConstraint(
             ["tenant_id", "product_id"],
             ["products.tenant_id", "products.id"],

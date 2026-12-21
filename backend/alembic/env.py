@@ -12,6 +12,7 @@ from app.modules.catalog import models as _catalog_models  # noqa: F401 (registr
 from app.modules.identity import models as _identity_models  # noqa: F401 (registra las tablas)
 from app.modules.inventory import models as _inventory_models  # noqa: F401 (registra las tablas)
 from app.modules.parties import models as _parties_models  # noqa: F401 (registra las tablas)
+from app.modules.sales import models as _sales_models  # noqa: F401 (registra las tablas)
 
 target_metadata = Base.metadata
 
