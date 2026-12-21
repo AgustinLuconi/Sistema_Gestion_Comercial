@@ -17,7 +17,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     configure_logging()
     production = settings.environment == "production"
     app = FastAPI(
-        title="Sistema de Gestión Comercial",
+        title="Tikea",
         docs_url=None if production else "/docs",
         redoc_url=None if production else "/redoc",
         openapi_url=None if production else "/openapi.json",

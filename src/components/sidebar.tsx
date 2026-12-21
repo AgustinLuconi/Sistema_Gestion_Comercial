@@ -40,8 +40,8 @@ export function SidebarContent({ onNavigate }: { onNavigate?: () => void }) {
           <Store className="h-5 w-5" strokeWidth={2} />
         </span>
         <span className="leading-tight">
-          <span className="block text-[15px] font-bold tracking-tight text-foreground">Sistema Comercial</span>
-          <span className="block text-xs text-muted-foreground">Gestión inteligente</span>
+          <span className="block text-[15px] font-bold tracking-tight text-foreground">Tikea</span>
+          <span className="block text-xs text-muted-foreground">Gestión comercial</span>
         </span>
       </Link>
 

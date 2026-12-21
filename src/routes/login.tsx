@@ -65,7 +65,7 @@ function LoginPage() {
             <Store className="h-5 w-5" strokeWidth={2} />
           </span>
           <div className="leading-tight">
-            <h1 className="text-[15px] font-bold tracking-tight">Sistema Comercial</h1>
+            <h1 className="text-[15px] font-bold tracking-tight">Tikea</h1>
             <p className="text-xs text-muted-foreground">Iniciá sesión para continuar</p>
           </div>
         </div>

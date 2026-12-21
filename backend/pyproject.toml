@@ -1,7 +1,7 @@
 [project]
 name = "sistema-comercial-backend"
 version = "0.1.0"
-description = "API del Sistema de Gestión Comercial"
+description = "API de Tikea (gestión comercial)"
 requires-python = ">=3.13"
 dependencies = [
     "fastapi>=0.165",
