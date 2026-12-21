@@ -348,9 +348,9 @@ async def create_sale(uow: UnitOfWork, actor: UUID, data: SaleCreate) -> SaleOut
     await repo.add(sale, items, payments)
     # Descuenta el stock en el mismo orden de bloqueo; sin stock suficiente, toda la venta se
     # revierte.
-    for item in sorted(items, key=lambda i: i.product_id):
+    for line in sorted(items, key=lambda i: i.product_id):
         await inventory_service.record_sale_movement(
-            uow, actor, item.product_id, item.quantity, sale.id
+            uow, actor, line.product_id, line.quantity, sale.id
         )
     await audit_event(
         uow,

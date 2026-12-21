@@ -64,19 +64,6 @@ class CashSessionRepository:
         )
         return await self.session.scalar(with_row_lock(stmt, lock))
 
-    async def list(
-        self, params: PageParams, *, user_id: UUID | None, status: CashSessionStatus | None
-    ) -> tuple[list[CashSession], int]:
-        """Cajas de la más nueva a la más vieja, opcionalmente de una persona o en un estado."""
-        stmt = select(CashSession)
-        if user_id is not None:
-            stmt = stmt.where(CashSession.user_id == user_id)
-        if status is not None:
-            stmt = stmt.where(CashSession.status == status)
-        stmt = stmt.order_by(CashSession.opened_at.desc(), CashSession.id.desc())
-        items = list((await self.session.scalars(paginate(stmt, params))).all())
-        return items, await total_count(self.session, stmt)
-
     async def add_movement(self, movement: CashMovement) -> None:
         self.session.add(movement)
         await self.session.flush()
@@ -126,6 +113,19 @@ class CashSessionRepository:
         )
         return list((await self.session.scalars(stmt)).all())
 
+    async def list(
+        self, params: PageParams, *, user_id: UUID | None, status: CashSessionStatus | None
+    ) -> tuple[list[CashSession], int]:
+        """Cajas de la más nueva a la más vieja, opcionalmente de una persona o en un estado."""
+        stmt = select(CashSession)
+        if user_id is not None:
+            stmt = stmt.where(CashSession.user_id == user_id)
+        if status is not None:
+            stmt = stmt.where(CashSession.status == status)
+        stmt = stmt.order_by(CashSession.opened_at.desc(), CashSession.id.desc())
+        items = list((await self.session.scalars(paginate(stmt, params))).all())
+        return items, await total_count(self.session, stmt)
+
 
 class SaleRepository:
     def __init__(self, session: AsyncSession) -> None:
@@ -150,9 +150,11 @@ class SaleRepository:
     async def add(self, sale: Sale, items: list[SaleItem], payments: list[SalePayment]) -> None:
         self.session.add(sale)
         await flush_unique(self.session, {SALE_NUMBER_CONSTRAINT})
-        for row in (*items, *payments):
-            row.sale_id = sale.id
-            self.session.add(row)
+        for item in items:
+            item.sale_id = sale.id
+        for payment in payments:
+            payment.sale_id = sale.id
+        self.session.add_all([*items, *payments])
         await self.session.flush()
 
     async def flush(self) -> None:
