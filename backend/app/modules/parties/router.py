@@ -76,9 +76,9 @@ async def update_supplier(
 async def delete_supplier(
     supplier_id: UUID, _: Annotated[Principal, Manage], uow: UowDep
 ) -> Response:
-    # En la misma transacción: bloquea al proveedor y comprueba que ningún producto lo use.
-    await catalog_service.assert_supplier_unreferenced(uow, supplier_id)
-    await service.delete_supplier(uow, supplier_id)
+    await service.delete_supplier(
+        uow, supplier_id, assert_unreferenced=catalog_service.assert_supplier_unreferenced
+    )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 

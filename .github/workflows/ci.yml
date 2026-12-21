@@ -66,6 +66,10 @@ jobs:
       - name: pytest
         run: uv run pytest
 
+      # Tras pytest la base de test quedó en head: los modelos y las migraciones no divergen.
+      - name: alembic check (modelos y migraciones al día)
+        run: uv run alembic check
+
       - name: El contrato OpenAPI versionado está al día
         run: |
           uv run python scripts/export_openapi.py

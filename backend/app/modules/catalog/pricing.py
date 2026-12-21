@@ -20,9 +20,18 @@ def compute_sale_price(
 ) -> Decimal:
     """precio = (costo + costo * (iva + ganancias + iibb + otros) / 100) * (1 + markup / 100).
 
-    Se redondea una sola vez, al final, con ROUND_HALF_UP a 4 decimales.
+    Se redondea una sola vez, al final, con ROUND_HALF_UP a 4 decimales. Todo el cálculo (el
+    redondeo final incluido) corre en un contexto propio: no depende de la precisión ni de las
+    trampas que tenga configuradas quien llama.
+
+    `TypeError` si algún argumento no es `Decimal` (un `float` ya trae error binario);
+    `ValueError` si alguno es negativo, `NaN` o infinito.
     """
     values = (cost, markup_pct, iva_pct, ganancias_pct, iibb_pct, otros_pct)
+    if not all(isinstance(v, Decimal) for v in values):
+        raise TypeError("los argumentos deben ser Decimal")
+    if not all(v.is_finite() for v in values):
+        raise ValueError("los argumentos deben ser finitos (sin NaN ni infinito)")
     if any(v < 0 for v in values):
         raise ValueError("los argumentos no pueden ser negativos")
 
@@ -32,4 +41,6 @@ def compute_sale_price(
         ctx.traps[Inexact] = True
         taxes = iva_pct + ganancias_pct + iibb_pct + otros_pct
         exact = (cost + cost * taxes / _CENT) * (_ONE + markup_pct / _CENT)
-    return exact.quantize(_QUANTUM, rounding=ROUND_HALF_UP)
+        # El único redondeo buscado: aquí sí se descarta lo que pasa de 4 decimales.
+        ctx.traps[Inexact] = False
+        return exact.quantize(_QUANTUM, rounding=ROUND_HALF_UP)

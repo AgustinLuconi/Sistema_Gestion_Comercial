@@ -1,5 +1,6 @@
 """Reglas de proveedores y clientes. Cada operación es una unidad de trabajo que confirma aquí."""
 
+from collections.abc import Awaitable, Callable
 from typing import Any
 from uuid import UUID
 
@@ -145,8 +146,20 @@ async def update_supplier(uow: UnitOfWork, supplier_id: UUID, data: SupplierUpda
     return supplier
 
 
-async def delete_supplier(uow: UnitOfWork, supplier_id: UUID) -> None:
+# Comprobación de que ningún producto usa al proveedor (`catalog`, que ya depende de `parties`:
+# por eso llega por parámetro y no por import). Lanza `Conflict("supplier_in_use")`.
+AssertUnreferenced = Callable[[UnitOfWork, UUID], Awaitable[None]]
+
+
+async def delete_supplier(
+    uow: UnitOfWork, supplier_id: UUID, *, assert_unreferenced: AssertUnreferenced
+) -> None:
+    """Borrado lógico. `assert_unreferenced` es obligatorio: sin él, un llamador (CLI, tarea)
+    borraría un proveedor que todavía usan productos. Corre en la misma transacción, con el
+    proveedor ya bloqueado `FOR UPDATE`.
+    """
     supplier = await _get_supplier(SupplierRepository(uow.session), supplier_id, lock="update")
+    await assert_unreferenced(uow, supplier_id)
     supplier.deleted_at = utcnow()
     await audit_event(uow, "supplier.deleted", "supplier", supplier_id)
     await uow.commit()

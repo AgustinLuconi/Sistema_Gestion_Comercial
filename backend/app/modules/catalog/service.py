@@ -157,7 +157,8 @@ async def delete_category(uow: UnitOfWork, category_id: UUID) -> None:
     if await ProductRepository(uow.session).any_in_category(category_id):
         raise Conflict("category_in_use")
     category.deleted_at = utcnow()
-    await audit_event(uow, "category.deleted", "category", category_id)
+    # Qué se borró, para que el registro se entienda sin la fila (no son datos personales).
+    await audit_event(uow, "category.deleted", "category", category_id, {"name": category.name})
     await uow.commit()
 
 
@@ -333,11 +334,20 @@ async def _audit_product_changes(
 async def delete_product(uow: UnitOfWork, product_id: UUID) -> None:
     product = await _get_product(ProductRepository(uow.session), product_id, lock="update")
     product.deleted_at = utcnow()
-    await audit_event(uow, "product.deleted", "product", product_id)
+    # Qué se borró, para que el registro se entienda sin la fila (no son datos personales).
+    await audit_event(
+        uow, "product.deleted", "product", product_id, {"sku": product.sku, "name": product.name}
+    )
     await uow.commit()
 
 
 # --- Para otros módulos (no confirman) ---------------------------------------------------------
+
+
+async def assert_product_exists(uow: UnitOfWork, product_id: UUID) -> None:
+    """`404 product_not_found` si el producto no existe, es de otro comercio o está borrado."""
+    if not await ProductRepository(uow.session).exists(product_id):
+        raise NotFound("product_not_found")
 
 
 async def get_product_for_update(uow: UnitOfWork, product_id: UUID) -> Product:

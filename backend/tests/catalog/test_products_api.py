@@ -469,7 +469,8 @@ async def test_delete_is_soft_hidden_and_audited(
     row = await admin_db.scalar(select(Product))
     assert row is not None and row.deleted_at is not None
     log = await admin_db.scalar(select(AuditLog).where(AuditLog.action == "product.deleted"))
-    assert log is not None and log.entity_id == p["id"] and log.data == {}
+    assert log is not None and log.entity_id == p["id"]
+    assert log.data == {"sku": "BOR-1", "name": "Borrable"}
 
     # no admite movimientos de stock
     with pytest.raises(NotFound) as exc:

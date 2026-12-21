@@ -18,8 +18,12 @@ target_metadata = Base.metadata
 
 def _include_name(name: str | None, type_: str, parent_names: object) -> bool:
     # Con `version_table_schema="public"` el autogenerate no reconoce su propia tabla de
-    # versiones y propone borrarla: se la excluye de la comparación.
-    return not (type_ == "table" and name == "alembic_version")
+    # versiones y propone borrarla: se la excluye de la comparación. Las tablas
+    # `procrastinate_*` las crea el esquema de Procrastinate (migración `0002_procrastinate`), no
+    # los modelos: sin excluirlas, `alembic check` propondría borrarlas.
+    if type_ != "table" or name is None:
+        return True
+    return name != "alembic_version" and not name.startswith("procrastinate_")
 
 
 def _configure(**kwargs: object) -> None:

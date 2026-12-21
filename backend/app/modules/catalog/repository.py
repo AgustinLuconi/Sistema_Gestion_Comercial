@@ -86,6 +86,14 @@ class ProductRepository:
     async def flush(self) -> None:
         await _flush(self.session)
 
+    async def exists(self, product_id: UUID) -> bool:
+        """El producto existe y no está borrado (sin cargar la fila)."""
+        return bool(
+            await self.session.scalar(
+                select(exists().where(Product.id == product_id, Product.deleted_at.is_(None)))
+            )
+        )
+
     async def any_in_category(self, category_id: UUID) -> bool:
         return bool(
             await self.session.scalar(

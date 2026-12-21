@@ -12,7 +12,7 @@ subclase (mapeo por `isinstance`).
 import logging
 import math
 import re
-from typing import Any
+from typing import Any, cast
 
 from fastapi import FastAPI, Request, status
 from fastapi.encoders import jsonable_encoder
@@ -53,15 +53,17 @@ class BadRequest(DomainError):
 
 
 async def _domain_error_handler(request: Request, exc: Exception) -> JSONResponse:
-    assert isinstance(exc, DomainError)
+    # Starlette solo llama a este handler con `DomainError` (registrado por clase); `cast` en
+    # vez de `assert`, que con `python -O` desaparece.
+    error = cast(DomainError, exc)
     logger.info(
         "domain_error method=%s path=%s status=%s code=%s",
         request.method,
         request.url.path,
-        exc.status_code,
-        exc.code,
+        error.status_code,
+        error.code,
     )
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.code})
+    return JSONResponse(status_code=error.status_code, content={"detail": error.code})
 
 
 def _json_safe(value: Any) -> Any:
@@ -84,9 +86,9 @@ async def _validation_error_handler(request: Request, exc: Exception) -> JSONRes
     `json.loads` acepta `NaN` e `Infinity` (y `1e400` da `inf`): `_json_safe` evita el 500 al
     serializar lo que quede.
     """
-    assert isinstance(exc, RequestValidationError)
+    validation = cast(RequestValidationError, exc)
     errors = []
-    for error in exc.errors():
+    for error in validation.errors():
         clean = {key: value for key, value in error.items() if key not in {"input", "ctx"}}
         ctx = error.get("ctx")
         if ctx:

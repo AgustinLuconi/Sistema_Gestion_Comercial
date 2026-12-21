@@ -16,6 +16,17 @@ Puntos diferidos, agrupados por la etapa en que conviene atenderlos. Los de la e
 - CI corre eslint y typecheck sobre los archivos limpios (ver `.github/workflows/ci.yml`) y limita el total de errores de `tsc` a 75.
 - El patrón `UowDep` + `require()` como única forma de exponer datos de un comercio está documentado en `docs/arquitectura-backend.md`.
 
+## Resuelto en la mejora de robustez del 2026-12-21
+
+- `unit_of_work` sella la sesión también al salir sin commit, y un fallo del `rollback()` se registra en el log (`uow.rollback_failed`) sin tapar la excepción original (`tests/core/test_uow.py`).
+- `core/errors.py` usa `cast` en lugar de `assert` en los dos handlers.
+- `compute_sale_price` redondea dentro de su propio contexto (no depende de la precisión del llamador) y rechaza `NaN`, infinitos (`ValueError`) y tipos que no son `Decimal` (`TypeError`), con tests.
+- La regla `supplier_in_use` la exige el service: `parties.service.delete_supplier` recibe `assert_unreferenced` como parámetro obligatorio, así que ningún llamador puede saltearla.
+- Índice único parcial `uq_stock_movements_tenant_id_product_id_initial` (migración `0007_unique_initial_stock`): la base rechaza un segundo stock inicial aunque se escriba sin pasar por el service.
+- `inventory.service.list_movements` usa una consulta de existencia (`catalog.service.assert_product_exists`) en lugar de armar un `ProductFull`.
+- Los borrados de productos y categorías guardan en la auditoría el SKU y el nombre, o el nombre.
+- CI corre `alembic check`; `alembic/env.py` excluye las tablas `procrastinate_*`.
+
 ## Etapa 2 (ventas y Caja)
 
 ### Decisiones de producto pendientes
@@ -41,26 +52,19 @@ Puntos diferidos, agrupados por la etapa en que conviene atenderlos. Los de la e
 
 ### Núcleo (`app/core/`)
 
-- La salida de `unit_of_work` sin commit no sella la sesión, y el `rollback()` del `finally` puede tapar la excepción original.
-- `assert` como control de tipo en `core/errors.py` (en dos puntos): cambiar por `cast` (con `python -O` se pierde la comprobación).
-- `compute_sale_price` (`modules/catalog/pricing.py`): el `quantize` final corre fuera del `localcontext`, así que falla con `InvalidOperation` si el llamador tiene una precisión global baja; sin tests de NaN, Infinity ni tipos incorrectos.
 - `_blank_to_none` y las constantes `QTY_DIGITS`/`QTY_PLACES` están duplicadas entre `catalog` e `inventory`: llevarlas a `core`.
 - Los tests de `tests/catalog/` necesitan la base por el `autouse` de `clean_db`, aunque algunos no la usen (pricing).
-- Tests de arquitectura y RLS: la foto exacta de `tenants` fija saltos de línea e indentación del deparse de Postgres y puede fallar ruidosamente al subir de versión; la sonda de secuencias hace un commit real (comentarlo); `alembic check` lista las tablas `procrastinate_*` y no corre en CI (añadirlo excluyéndolas); un import de `get_settings` dentro de una función en `test_isolation`; ningún test afirma `NOBYPASSRLS` en `sc_app`.
+- Tests de arquitectura y RLS: la foto exacta de `tenants` fija saltos de línea e indentación del deparse de Postgres y puede fallar ruidosamente al subir de versión; la sonda de secuencias hace un commit real (comentarlo); un import de `get_settings` dentro de una función en `test_isolation`; ningún test afirma `NOBYPASSRLS` en `sc_app`.
 
 ### Catálogo, terceros e inventario
 
 - **Búsqueda sin índice:** `ILIKE '%q%'` sobre nombre, SKU, documento y email hace escaneo secuencial. Con catálogos grandes, índice `pg_trgm` (`modules/{catalog,parties}/repository.py`).
-- La regla `supplier_in_use` vive en el router (`parties/router.py`, llama a `assert_supplier_unreferenced`): un llamador futuro de `parties.service.delete_supplier` (CLI o tarea) la saltea con un borrado lógico. Que el service reciba la comprobación por parámetro o falle sin ella.
 - Faltan tests permanentes de las carreras alta-contra-borrado de categoría y de proveedor: si alguien quita el `FOR SHARE` de `_check_category` o `_check_supplier`, ningún test falla.
 - El alta de un producto inactivo con stock inicial responde `409 product_not_available` con un mensaje confuso: deshabilitar el stock inicial en el modal cuando el estado es Inactivo, o dar un mensaje específico.
 - Sumar un test que recorra los parámetros de `GET /products` en el OpenAPI y exija que cada uno esté en una lista de visibles o en `HIDDEN_PRODUCT_FIELDS`.
-- CI no corre `alembic check`.
-- Falta un índice único parcial `(tenant_id, product_id) WHERE kind = 'initial'` en `stock_movements` como defensa contra dos stocks iniciales.
-- `inventory.service.list_movements` arma un `ProductFull` solo para devolver el 404; usar una consulta de existencia.
 - Los esquemas `Update` heredan de `Create` con `type: ignore[assignment]` (viola Liskov; son 7 líneas); los alias `Text20`…`Text2000` se repiten; `digits_only` quita guiones en cualquier posición; `Money`/`Percentage` aceptan `"1_000"` y dígitos árabes porque `Decimal()` es permisivo; `_flush` del service de `parties` usa `assert` como control de flujo; `_category_conflict` ignora su parámetro.
 - Porcentaje máximo 999.9999 (por `NUMERIC(7,4)`), frente a 0–1000 del spec: desvío aceptado.
-- La auditoría de borrados (`*.deleted`) guarda `data={}`: el spec pide el valor anterior y el nuevo. Guardar al menos el nombre o SKU sin datos personales.
+- La auditoría de borrados de proveedores y clientes (`supplier.deleted`, `customer.deleted`) guarda `data={}`: decidir qué identificador sin datos personales guardar (los de productos y categorías ya guardan SKU y nombre).
 - Todo filtro nuevo que revele campos ocultos al cajero debe sumarse a `HIDDEN_PRODUCT_FIELDS` (`catalog/service.py`); no hay verificación automática de que el campo nuevo esté cubierto.
 - Aislamiento: ningún repositorio filtra por `tenant_id`, el aislamiento es solo RLS (decisión desde la etapa 0). Si se quiere defensa en profundidad, agregar un filtro explícito.
 - Tests: falta un `UPDATE ... SET tenant_id` cruzado en terceros; la aserción del historial es tautológica en el segundo elemento; la suspensión del comercio no se prueba sobre POST, PATCH y DELETE; `admin_db` sin uso en un test; `test_products_api.py` tiene 695 líneas (partirlo); dos `# fmt: skip`.

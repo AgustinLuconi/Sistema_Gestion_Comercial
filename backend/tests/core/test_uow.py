@@ -73,6 +73,38 @@ async def test_error_inside_block_rolls_back_and_propagates(
     assert await _audit_count(admin_db) == 0
 
 
+async def test_leaving_without_commit_closes_the_unit(tenant_id: uuid.UUID) -> None:
+    """Sin commit, la unidad también queda cerrada: una referencia que escape no sigue usándola."""
+    async with unit_of_work(tenant_id=tenant_id, user_id=USER) as uow:
+        session = uow.session
+        await _audit(uow)
+
+    with pytest.raises(RuntimeError):
+        _ = uow.session
+    with pytest.raises(RuntimeError):
+        await uow.commit()
+    with pytest.raises(RuntimeError):
+        await session.execute(text("select 1"))
+    await session.close()
+
+
+async def test_rollback_failure_does_not_hide_the_original_error(
+    admin_db: AsyncSession, tenant_id: uuid.UUID, caplog: pytest.LogCaptureFixture
+) -> None:
+    async def broken_rollback() -> None:
+        raise ConnectionError("rollback")
+
+    with pytest.raises(LookupError):
+        async with unit_of_work(tenant_id=tenant_id, user_id=USER) as uow:
+            await _audit(uow)
+            # Solo el rollback explícito de `unit_of_work` falla; el de `tenant_session` revierte.
+            uow.session.rollback = broken_rollback  # type: ignore[method-assign]
+            raise LookupError
+
+    assert "uow.rollback_failed" in caplog.text
+    assert await _audit_count(admin_db) == 0
+
+
 async def test_session_has_tenant_and_user_context(tenant_id: uuid.UUID) -> None:
     async with unit_of_work(tenant_id=tenant_id, user_id=USER) as uow:
         tenant = await uow.session.scalar(text("select current_setting('app.tenant_id', true)"))
