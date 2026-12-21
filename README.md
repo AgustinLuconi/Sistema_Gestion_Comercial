@@ -1,6 +1,6 @@
-# Sistema de Gestión Comercial
+# Tikea
 
-Sistema integral de gestión comercial para Argentina. Hoy es un frontend React con nueve pantallas que funcionan con datos de ejemplo. El objetivo es convertirlo en un producto **multi-comercio** con facturación electrónica de ARCA (ex AFIP) y cobros con Mercado Pago.
+**Tikea** es un sistema integral de gestión comercial para Argentina. Hoy es un frontend React con nueve pantallas que funcionan con datos de ejemplo. El objetivo es convertirlo en un producto **multi-comercio** con facturación electrónica de ARCA (ex AFIP) y cobros con Mercado Pago.
 
 > **Estado:** las etapas 0 y 1 están hechas. El backend es multi-comercio con aislamiento por Row-Level Security, usuarios, roles, login, CLI del operador, y catálogo y terceros (productos, categorías, stock como libro de movimientos, proveedores y clientes; ver [arquitectura del backend](docs/arquitectura-backend.md)). El frontend tiene login con pantallas protegidas por permisos y las pantallas de Productos, Proveedores y Clientes conectadas a la API. El resto de las pantallas todavía usa datos de ejemplo hasta su etapa. Para trabajar en el proyecto, ver la [guía de desarrollo](docs/dev-setup.md).
 
