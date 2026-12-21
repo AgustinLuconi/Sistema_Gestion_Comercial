@@ -55,6 +55,99 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/cash-sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sessions
+         * @description Cajas de la más nueva a la más vieja: las propias, o todas con `cash.all`.
+         */
+        get: operations["list_sessions_api_v1_cash_sessions_get"];
+        put?: never;
+        /** Open Session */
+        post: operations["open_session_api_v1_cash_sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/current": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Current Session
+         * @description La caja abierta de quien consulta; `404 cash_session_not_found` si no tiene.
+         */
+        get: operations["current_session_api_v1_cash_sessions_current_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Session */
+        get: operations["get_session_api_v1_cash_sessions__session_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/{session_id}/close": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Close Session */
+        post: operations["close_session_api_v1_cash_sessions__session_id__close_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/cash-sessions/{session_id}/movements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Cash Movements */
+        get: operations["list_cash_movements_api_v1_cash_sessions__session_id__movements_get"];
+        put?: never;
+        /** Add Cash Movement */
+        post: operations["add_cash_movement_api_v1_cash_sessions__session_id__movements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/categories": {
         parameters: {
             query?: never;
@@ -201,6 +294,64 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Sales
+         * @description Ventas de la más nueva a la más vieja: las propias, o todas con `cash.all`.
+         */
+        get: operations["list_sales_api_v1_sales_get"];
+        put?: never;
+        /** Create Sale */
+        post: operations["create_sale_api_v1_sales_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/{sale_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Sale
+         * @description La venta con sus ítems y pagos: los datos del ticket interno (no fiscal).
+         */
+        get: operations["get_sale_api_v1_sales__sale_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/sales/{sale_id}/void": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Void Sale */
+        post: operations["void_sale_api_v1_sales__sale_id__void_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/suppliers": {
         parameters: {
             query?: never;
@@ -307,6 +458,132 @@ export interface components {
              */
             token_type: "bearer";
         };
+        /** CashMovementCreate */
+        CashMovementCreate: {
+            /** Amount */
+            amount: number | string;
+            kind: components["schemas"]["CashMovementKind"];
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * CashMovementKind
+         * @description Movimientos manuales de efectivo: ingreso (por ejemplo, cambio) o retiro.
+         * @enum {string}
+         */
+        CashMovementKind: "cash_in" | "cash_out";
+        /** CashMovementOut */
+        CashMovementOut: {
+            /** Amount */
+            amount: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            kind: components["schemas"]["CashMovementKind"];
+            /** Reason */
+            reason: string;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+        };
+        /** CashSessionClose */
+        CashSessionClose: {
+            /**
+             * Counted Amount
+             * @description Efectivo contado al cerrar.
+             */
+            counted_amount: number | string;
+            /** Notes */
+            notes?: string | null;
+        };
+        /** CashSessionOpen */
+        CashSessionOpen: {
+            /**
+             * Opening Amount
+             * @description Efectivo con que se abre la caja.
+             */
+            opening_amount: number | string;
+        };
+        /**
+         * CashSessionOut
+         * @description Una caja con su resumen. `expected_cash` es el efectivo que debería haber ahora (o al
+         *     cerrar): apertura + cobros en efectivo de ventas no anuladas + ingresos − retiros.
+         */
+        CashSessionOut: {
+            /** Cash In */
+            cash_in: string;
+            /** Cash Out */
+            cash_out: string;
+            /** Closed At */
+            closed_at: string | null;
+            /** Closing Notes */
+            closing_notes: string | null;
+            /** Counted Amount */
+            counted_amount: string | null;
+            /**
+             * Difference
+             * @description Contado − esperado (al cerrar).
+             */
+            difference: string | null;
+            /**
+             * Expected Amount
+             * @description Efectivo esperado, fijado al cerrar.
+             */
+            expected_amount: string | null;
+            /** Expected Cash */
+            expected_cash: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Opened At
+             * Format: date-time
+             */
+            opened_at: string;
+            /** Opening Amount */
+            opening_amount: string;
+            /**
+             * Payments
+             * @description Cobros por medio de pago.
+             */
+            payments: components["schemas"]["PaymentTotal"][];
+            /** Sales Count */
+            sales_count: number;
+            /**
+             * Sales Total
+             * @description Total de ventas no anuladas.
+             */
+            sales_total: string;
+            status: components["schemas"]["CashSessionStatus"];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /** Voided Count */
+            voided_count: number;
+        };
+        /**
+         * CashSessionStatus
+         * @enum {string}
+         */
+        CashSessionStatus: "open" | "closed";
         /** CategoryCreate */
         CategoryCreate: {
             /** Name */
@@ -504,6 +781,12 @@ export interface components {
              */
             token_type: "bearer";
         };
+        /**
+         * ManualMovementKind
+         * @description Tipos que se registran a mano desde la API de stock (el resto los genera otro módulo).
+         * @enum {string}
+         */
+        ManualMovementKind: "initial" | "adjustment_in" | "adjustment_out";
         /** MeResponse */
         MeResponse: {
             /** Permissions */
@@ -545,10 +828,21 @@ export interface components {
         };
         /**
          * MovementKind
-         * @description Tipos de movimiento. Las etapas siguientes agregan compras y ventas.
+         * @description Tipos de movimiento. Las etapas siguientes agregan compras.
          * @enum {string}
          */
-        MovementKind: "initial" | "adjustment_in" | "adjustment_out";
+        MovementKind: "initial" | "adjustment_in" | "adjustment_out" | "sale" | "sale_void";
+        /** Page[CashSessionOut] */
+        Page_CashSessionOut_: {
+            /** Items */
+            items: components["schemas"]["CashSessionOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
         /** Page[CategoryOut] */
         Page_CategoryOut_: {
             /** Items */
@@ -593,6 +887,17 @@ export interface components {
             /** Total */
             total: number;
         };
+        /** Page[SaleSummary] */
+        Page_SaleSummary_: {
+            /** Items */
+            items: components["schemas"]["SaleSummary"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
         /** Page[StockMovementOut] */
         Page_StockMovementOut_: {
             /** Items */
@@ -614,6 +919,18 @@ export interface components {
             page_size: number;
             /** Total */
             total: number;
+        };
+        /**
+         * PaymentMethod
+         * @description Medios registrados a mano en la caja. Mercado Pago llega en la etapa 6.
+         * @enum {string}
+         */
+        PaymentMethod: "cash" | "transfer" | "card";
+        /** PaymentTotal */
+        PaymentTotal: {
+            /** Amount */
+            amount: string;
+            method: components["schemas"]["PaymentMethod"];
         };
         /**
          * Permission
@@ -796,6 +1113,145 @@ export interface components {
          */
         Role: "owner" | "admin" | "cashier";
         /**
+         * SaleCreate
+         * @description Venta en la caja abierta de quien la registra. Los pagos deben sumar el total exacto.
+         */
+        SaleCreate: {
+            /** Customer Id */
+            customer_id?: string | null;
+            /** Items */
+            items: components["schemas"]["SaleItemIn"][];
+            /** Payments */
+            payments: components["schemas"]["SalePaymentIn"][];
+        };
+        /** SaleItemIn */
+        SaleItemIn: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: number | string;
+        };
+        /** SaleItemOut */
+        SaleItemOut: {
+            /** Line Total */
+            line_total: string;
+            /** Position */
+            position: number;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Quantity */
+            quantity: string;
+            /** Unit Price */
+            unit_price: string;
+        };
+        /**
+         * SaleOut
+         * @description Venta completa: lo necesario para el ticket interno (no fiscal).
+         */
+        SaleOut: {
+            /**
+             * Cash Session Id
+             * Format: uuid
+             */
+            cash_session_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["SaleItemOut"][];
+            /** Number */
+            number: number;
+            /** Payments */
+            payments: components["schemas"]["SalePaymentOut"][];
+            status: components["schemas"]["SaleStatus"];
+            /** Total */
+            total: string;
+            /** Void Reason */
+            void_reason: string | null;
+            /** Voided At */
+            voided_at: string | null;
+            /** Voided By */
+            voided_by: string | null;
+        };
+        /** SalePaymentIn */
+        SalePaymentIn: {
+            /** Amount */
+            amount: number | string;
+            method: components["schemas"]["PaymentMethod"];
+        };
+        /** SalePaymentOut */
+        SalePaymentOut: {
+            /** Amount */
+            amount: string;
+            method: components["schemas"]["PaymentMethod"];
+        };
+        /**
+         * SaleStatus
+         * @enum {string}
+         */
+        SaleStatus: "completed" | "voided";
+        /** SaleSummary */
+        SaleSummary: {
+            /**
+             * Cash Session Id
+             * Format: uuid
+             */
+            cash_session_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            /** Customer Id */
+            customer_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            status: components["schemas"]["SaleStatus"];
+            /** Total */
+            total: string;
+            /** Voided At */
+            voided_at: string | null;
+        };
+        /** SaleVoid */
+        SaleVoid: {
+            /** Reason */
+            reason: string;
+        };
+        /**
          * Status
          * @enum {string}
          */
@@ -809,7 +1265,7 @@ export interface components {
         StockLevel: "en_stock" | "bajo" | "sin_stock";
         /** StockMovementCreate */
         StockMovementCreate: {
-            kind: components["schemas"]["MovementKind"];
+            kind: components["schemas"]["ManualMovementKind"];
             /** Quantity */
             quantity: number | string;
             /** Reason */
@@ -1080,6 +1536,247 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AccessTokenResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sessions_api_v1_cash_sessions_get: {
+        parameters: {
+            query?: {
+                status?: components["schemas"]["CashSessionStatus"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_CashSessionOut_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_session_api_v1_cash_sessions_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashSessionOpen"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    current_session_api_v1_cash_sessions_current_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_session_api_v1_cash_sessions__session_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    close_session_api_v1_cash_sessions__session_id__close_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashSessionClose"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashSessionOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_cash_movements_api_v1_cash_sessions__session_id__movements_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashMovementOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_cash_movement_api_v1_cash_sessions__session_id__movements_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CashMovementCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CashMovementOut"];
                 };
             };
             /** @description Validation Error */
@@ -1710,6 +2407,147 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StockMovementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_sales_api_v1_sales_get: {
+        parameters: {
+            query?: {
+                cash_session_id?: string | null;
+                status?: components["schemas"]["SaleStatus"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_SaleSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_sale_api_v1_sales_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_sale_api_v1_sales__sale_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    void_sale_api_v1_sales__sale_id__void_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                sale_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SaleVoid"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SaleOut"];
                 };
             };
             /** @description Validation Error */
