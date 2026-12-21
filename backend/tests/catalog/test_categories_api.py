@@ -152,7 +152,7 @@ async def test_delete_is_soft_and_audited(
     assert log is not None
     assert log.entity == "category" and log.entity_id == cid
     assert log.actor_user_id == world.admin.user_id
-    assert log.data == {}
+    assert log.data == {"name": "Bebidas"}
 
 
 async def test_search_sort_pagination_and_total(

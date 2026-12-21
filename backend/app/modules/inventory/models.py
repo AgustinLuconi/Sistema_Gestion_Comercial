@@ -22,6 +22,7 @@ from sqlalchemy import (
     String,
     Uuid,
     func,
+    text,
 )
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -30,6 +31,7 @@ from app.core.db import Base
 # Misma escala que `products.stock_quantity`: NUMERIC(14,3).
 QTY_DIGITS, QTY_PLACES = 14, 3
 REASON_MAX = 500
+INITIAL_STOCK_INDEX = "uq_stock_movements_tenant_id_product_id_initial"
 
 
 class MovementKind(StrEnum):
@@ -79,6 +81,14 @@ class StockMovement(Base):
             "tenant_id",
             "product_id",
             "created_at",
+        ),
+        # Un solo stock inicial por producto (migración `0007_unique_initial_stock`).
+        Index(
+            INITIAL_STOCK_INDEX,
+            "tenant_id",
+            "product_id",
+            unique=True,
+            postgresql_where=text("kind = 'initial'"),
         ),
     )
 

@@ -65,7 +65,7 @@ async def list_movements(
     uow: UnitOfWork, product_id: UUID, params: PageParams
 ) -> Page[StockMovementOut]:
     """Historial del producto, del más nuevo al más viejo. `404` si el producto no se ve."""
-    await catalog_service.get_product(uow, product_id, full=True)
+    await catalog_service.assert_product_exists(uow, product_id)
     items, total = await StockMovementRepository(uow.session).list_for_product(product_id, params)
     return Page[StockMovementOut](
         items=[StockMovementOut.model_validate(i) for i in items],

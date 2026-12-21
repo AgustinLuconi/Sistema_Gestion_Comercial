@@ -6,13 +6,13 @@ from decimal import Decimal
 
 import httpx
 import pytest
-from psycopg.errors import CheckViolation, InsufficientPrivilege
+from psycopg.errors import CheckViolation, InsufficientPrivilege, UniqueViolation
 from sqlalchemy import delete, select, text, update
 from sqlalchemy.exc import DBAPIError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.db import tenant_session
-from app.modules.inventory.models import StockMovement
+from app.modules.inventory.models import INITIAL_STOCK_INDEX, StockMovement
 from tests.factories import bearer
 from tests.inventory.conftest import World, ledger, move, movements_url, stocked_product
 
@@ -188,3 +188,27 @@ async def test_table_rejects_negative_balance_and_half_reference(
                 session.add(StockMovement(**values))
                 await session.flush()
         assert isinstance(excinfo.value.orig, CheckViolation), over
+
+
+async def test_table_rejects_a_second_initial_movement(
+    api_client: httpx.AsyncClient, world: World
+) -> None:
+    """Defensa en profundidad del `409 initial_not_allowed`: el índice único parcial frena un
+    segundo `initial` aunque se escriba sin pasar por el service."""
+    movement = await _a_movement(api_client, world)
+    assert movement.kind == "initial"
+    with pytest.raises(DBAPIError) as excinfo:
+        async with tenant_session(tenant_id=world.admin.tenant_id) as session:
+            session.add(
+                StockMovement(
+                    tenant_id=movement.tenant_id,
+                    product_id=movement.product_id,
+                    kind="initial",
+                    quantity=Decimal(1),
+                    balance_after=Decimal(6),
+                    created_by=movement.created_by,
+                )
+            )
+            await session.flush()
+    assert isinstance(excinfo.value.orig, UniqueViolation)
+    assert INITIAL_STOCK_INDEX in str(excinfo.value.orig)
