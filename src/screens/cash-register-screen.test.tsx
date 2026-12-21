@@ -102,7 +102,7 @@ it("sin caja abierta pide el efectivo inicial y la abre", async () => {
 
 it("vende: busca el producto, cobra todo en efectivo y registra la venta", async () => {
   const { calls } = mockFetch({
-    "GET /api/v1/cash-sessions/current": session(),
+    "GET /api/v1/cash-sessions/current": { body: session() },
     "GET /api/v1/sales": emptyPage,
     "GET /api/v1/products": { items: [product], total: 1, page: 1, page_size: 8 },
     "POST /api/v1/sales": { status: 201, body: sale },
@@ -130,7 +130,7 @@ it("vende: busca el producto, cobra todo en efectivo y registra la venta", async
 
 it("no deja cobrar más de lo que hay en stock ni pagos que no suman el total", async () => {
   const { calls } = mockFetch({
-    "GET /api/v1/cash-sessions/current": session(),
+    "GET /api/v1/cash-sessions/current": { body: session() },
     "GET /api/v1/sales": emptyPage,
     "GET /api/v1/products": { items: [product], total: 1, page: 1, page_size: 8 },
   })
@@ -157,7 +157,7 @@ it("no deja cobrar más de lo que hay en stock ni pagos que no suman el total", 
 
 it("muestra el error del servidor si otro cajero se llevó el stock", async () => {
   mockFetch({
-    "GET /api/v1/cash-sessions/current": session(),
+    "GET /api/v1/cash-sessions/current": { body: session() },
     "GET /api/v1/sales": emptyPage,
     "GET /api/v1/products": { items: [product], total: 1, page: 1, page_size: 8 },
     "POST /api/v1/sales": { status: 409, body: { detail: "insufficient_stock" } },
