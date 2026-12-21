@@ -139,7 +139,10 @@ async def test_app_role_cannot_truncate_movements(
         pytest.param("adjustment_out", "1", "x", id="salida-positiva"),
         pytest.param("adjustment_in", "1", None, id="ajuste-sin-motivo"),
         pytest.param("adjustment_out", "-1", "  ", id="ajuste-motivo-en-blanco"),
-        pytest.param("sale", "-1", "x", id="tipo-desconocido"),
+        pytest.param("purchase", "1", "x", id="tipo-desconocido"),
+        pytest.param("sale", "-1", None, id="venta-sin-referencia"),
+        pytest.param("sale", "1", None, id="venta-positiva"),
+        pytest.param("sale_void", "-1", None, id="anulacion-negativa"),
     ],
 )
 async def test_table_checks_reject_incoherent_rows(

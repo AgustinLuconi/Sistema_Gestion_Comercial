@@ -119,6 +119,8 @@ class Customer(Base):
         CheckConstraint("doc_type IS NULL OR " + _in("doc_type", DocType), name="doc_type"),
         CheckConstraint("(doc_type IS NULL) = (doc_number IS NULL)", name="document_complete"),
         CheckConstraint("credit_limit >= 0", name="credit_limit_non_negative"),
+        # Destino de FK compuestas (ventas): migración `0008_sales`.
+        UniqueConstraint("tenant_id", "id", name="uq_customers_tenant_id_id"),
         Index(
             "uq_customers_tenant_id_doc_type_doc_number",
             "tenant_id",

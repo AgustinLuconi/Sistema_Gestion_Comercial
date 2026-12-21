@@ -7,8 +7,9 @@ aplicar el delta (`catalog.service.apply_stock_delta`, que rechaza un saldo nega
 producto inactivo), guardar el movimiento y auditar. Con el producto bloqueado, los movimientos
 simultáneos de un mismo producto se aplican de a uno: ninguno se pierde ni deja saldo negativo.
 
-`record_movement` es una operación de la API y confirma; `record_initial_stock` es para otros
-módulos (el alta de producto) y no confirma: lo hace quien la llama.
+`record_movement` es una operación de la API y confirma; `record_initial_stock` (alta de
+producto) y `record_sale_movement` / `record_sale_void_movement` (ventas) son para otros módulos
+y no confirman: lo hace quien las llama.
 """
 
 from decimal import Decimal
@@ -23,6 +24,8 @@ from app.modules.inventory.models import (
     ADJUSTMENTS,
     OUTBOUND,
     QTY_PLACES,
+    REFERENCED,
+    ManualMovementKind,
     MovementKind,
     StockMovement,
 )
@@ -36,7 +39,7 @@ async def record_movement(
     uow: UnitOfWork,
     actor: UUID,
     product_id: UUID,
-    kind: MovementKind,
+    kind: ManualMovementKind,
     quantity: Decimal,
     reason: str | None,
 ) -> StockMovement:
@@ -47,7 +50,7 @@ async def record_movement(
     negativo); `409 initial_not_allowed` (`initial` con el producto ya movido);
     `422 reason_required` (ajuste sin motivo); `422 invalid_quantity`; `422 stock_out_of_range`.
     """
-    movement = await _record(uow, actor, product_id, kind, quantity, reason)
+    movement = await _record(uow, actor, product_id, MovementKind(kind), quantity, reason)
     await uow.commit()
     return movement
 
@@ -59,6 +62,33 @@ async def record_initial_stock(
     if quantity.is_finite() and quantity.is_zero():
         return None
     return await _record(uow, actor, product_id, MovementKind.initial, quantity, None)
+
+
+async def record_sale_movement(
+    uow: UnitOfWork, actor: UUID, product_id: UUID, quantity: Decimal, sale_id: UUID
+) -> StockMovement:
+    """Para `sales`: salida por venta. `409 insufficient_stock` si no alcanza (no se vende sin
+    stock), `409 product_not_available` si está inactivo. No confirma."""
+    return await _record(
+        uow, actor, product_id, MovementKind.sale, quantity, None, reference=("sale", sale_id)
+    )
+
+
+async def record_sale_void_movement(
+    uow: UnitOfWork, actor: UUID, product_id: UUID, quantity: Decimal, sale_id: UUID
+) -> StockMovement:
+    """Para `sales`: devuelve al stock lo de una venta anulada. Se admite aunque el producto se
+    haya desactivado después de la venta (la mercadería volvió igual). No confirma."""
+    return await _record(
+        uow,
+        actor,
+        product_id,
+        MovementKind.sale_void,
+        quantity,
+        None,
+        reference=("sale", sale_id),
+        allow_inactive=True,
+    )
 
 
 async def list_movements(
@@ -82,8 +112,14 @@ async def _record(
     kind: MovementKind,
     quantity: Decimal,
     reason: str | None,
+    *,
+    reference: tuple[str, UUID] | None = None,
+    allow_inactive: bool = False,
 ) -> StockMovement:
     kind = MovementKind(kind)
+    if (kind in REFERENCED) != (reference is not None):
+        # Error de programación: la API no ofrece estos tipos (ver `ManualMovementKind`).
+        raise ValueError(f"el tipo {kind} exige referencia y los demás no la admiten")
     if not quantity.is_finite() or quantity <= 0 or quantity != quantity.quantize(_QUANTUM):
         raise Invalid("invalid_quantity")
     reason = (reason or "").strip() or None
@@ -99,7 +135,9 @@ async def _record(
         raise Conflict("initial_not_allowed")
 
     delta = (-quantity if kind in OUTBOUND else quantity).quantize(_QUANTUM)
-    new_balance = await catalog_service.apply_stock_delta(uow, product_id, delta)
+    new_balance = await catalog_service.apply_stock_delta(
+        uow, product_id, delta, allow_inactive=allow_inactive
+    )
     movement = StockMovement(
         tenant_id=uow.tenant_id,
         product_id=product_id,
@@ -107,9 +145,14 @@ async def _record(
         quantity=delta,
         balance_after=new_balance,
         reason=reason,
+        reference_type=reference[0] if reference else None,
+        reference_id=reference[1] if reference else None,
         created_by=actor,
     )
     await repo.add(movement)
+    if reference is not None:
+        # La auditoría la registra el documento que originó el movimiento (por ejemplo, la venta).
+        return movement
     await audit_event(
         uow,
         "stock.adjusted",

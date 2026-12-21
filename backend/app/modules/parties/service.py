@@ -168,6 +168,14 @@ async def delete_supplier(
 # --- Clientes ----------------------------------------------------------------------------------
 
 
+async def customer_exists(
+    uow: UnitOfWork, customer_id: UUID, *, lock: RowLock | None = None
+) -> bool:
+    """Para otros módulos: el cliente existe y no está borrado. Con `lock="share"`, además, no
+    se puede borrar hasta el fin de la transacción (por ejemplo, la de una venta)."""
+    return await CustomerRepository(uow.session).get(customer_id, lock=lock) is not None
+
+
 async def _get_customer(
     repo: CustomerRepository, customer_id: UUID, *, lock: RowLock | None = None
 ) -> Customer:
