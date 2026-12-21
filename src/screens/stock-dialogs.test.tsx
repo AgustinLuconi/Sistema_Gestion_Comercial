@@ -135,7 +135,7 @@ describe("ajuste de stock", () => {
     await user.type(within(dialog).getByLabelText(/^Motivo/), "Pérdida")
     await user.click(within(dialog).getByRole("button", { name: "Registrar ajuste" }))
     expect((await within(dialog).findByRole("alert")).textContent).toContain(
-      "No hay stock suficiente para este ajuste: el saldo no puede quedar negativo.",
+      "No hay stock suficiente: el saldo no puede quedar negativo.",
     )
     expect(screen.getByRole("dialog", { name: "Ajustar stock" })).toBeTruthy()
     expect((within(dialog).getByLabelText(/^Cantidad/) as HTMLInputElement).value).toBe("999")
