@@ -94,7 +94,7 @@ export function OrderFormDialog({
     setError(null)
     setSearch("")
     if (lines.some((l) => l.productId === p.id)) return
-    const cost = "cost" in p && currency === "ARS" ? new Decimal(p.cost).toString() : ""
+    const cost = "cost" in p && typeof p.cost === "string" && currency === "ARS" ? new Decimal(p.cost).toString() : ""
     setLines((prev) => [...prev, { productId: p.id, name: p.name, sku: p.sku, quantity: "1", unitCost: cost }])
   }
   const setLine = (id: string, patch: Partial<FormLine>) =>

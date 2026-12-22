@@ -84,7 +84,7 @@ it("recibe lo que llegó y actualiza el costo solo del producto marcado", async 
 
   await user.click(await screen.findByRole("button", { name: "Orden N.º 7 de Distribuidora Sur" }))
   const detail = await screen.findByRole("dialog")
-  expect(within(detail).getByText("US$45,00", { exact: false })).toBeTruthy()
+  expect(await within(detail).findByText("US$45,00", { exact: false })).toBeTruthy()
   await user.click(within(detail).getByRole("button", { name: "Recibir" }))
 
   const dialog = await screen.findByRole("dialog", { name: "Recibir orden N.º 7" })
@@ -116,7 +116,7 @@ it("no deja recibir más de lo que falta", async () => {
   renderWithProviders(<PurchaseOrdersScreen />)
 
   await user.click(await screen.findByRole("button", { name: "Orden N.º 7 de Distribuidora Sur" }))
-  await user.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Recibir" }))
+  await user.click(await within(await screen.findByRole("dialog")).findByRole("button", { name: "Recibir" }))
   const dialog = await screen.findByRole("dialog", { name: "Recibir orden N.º 7" })
   await user.clear(within(dialog).getByLabelText("Recibido de Gaseosa 2L"))
   await user.type(within(dialog).getByLabelText("Recibido de Gaseosa 2L"), "7")
