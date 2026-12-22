@@ -330,11 +330,11 @@ async def receive_order(
 
     repo = PurchaseOrderRepository(uow.session)
     items = {row.item.id: row.item for row in await repo.items(order.id)}
-    for line in data.lines:
-        item = items.get(line.item_id)
+    for asked in data.lines:
+        item = items.get(asked.item_id)
         if item is None:
             raise NotFound("purchase_order_item_not_found")
-        if line.quantity > item.quantity - item.received_quantity:
+        if asked.quantity > item.quantity - item.received_quantity:
             raise Invalid("quantity_exceeds_pending")
 
     receipt = PurchaseReceipt(
@@ -355,15 +355,15 @@ async def receive_order(
 
     wants_cost = {line.item_id for line in data.lines if line.update_cost}
     # Productos en orden de id: el mismo orden de bloqueo que las ventas, sin deadlocks.
-    for line in sorted(lines, key=lambda r: r.product_id):
-        item = items[line.order_item_id]
+    for got in sorted(lines, key=lambda r: r.product_id):
+        item = items[got.order_item_id]
         await inventory_service.record_purchase_receipt_movement(
-            uow, actor, line.product_id, line.quantity, receipt.id
+            uow, actor, got.product_id, got.quantity, receipt.id
         )
-        item.received_quantity = item.received_quantity + line.quantity
-        if line.order_item_id in wants_cost:
-            line.cost_updated = await catalog_service.set_cost_from_purchase(
-                uow, line.product_id, item.unit_cost * order.exchange_rate
+        item.received_quantity = item.received_quantity + got.quantity
+        if got.order_item_id in wants_cost:
+            got.cost_updated = await catalog_service.set_cost_from_purchase(
+                uow, got.product_id, item.unit_cost * order.exchange_rate
             )
 
     await receipts.add_items(receipt.id, lines)
