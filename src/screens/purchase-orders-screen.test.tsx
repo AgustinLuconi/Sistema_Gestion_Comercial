@@ -71,12 +71,13 @@ const order = {
   receipts: [],
 }
 
+// Una orden tiene un campo `status`: como respuesta del mock va dentro de `{ body }` (si no, se toma como código HTTP).
 const page = (items: unknown[]) => ({ items, total: items.length, page: 1, page_size: 50 })
 
 it("recibe lo que llegó y actualiza el costo solo del producto marcado", async () => {
   const { calls } = mockFetch({
     "GET /api/v1/purchase-orders": page([summary]),
-    [`GET /api/v1/purchase-orders/${ORDER_ID}`]: order,
+    [`GET /api/v1/purchase-orders/${ORDER_ID}`]: { body: order },
     [`POST /api/v1/purchase-orders/${ORDER_ID}/receipts`]: { status: 201, body: order },
   })
   const user = userEvent.setup()
@@ -110,7 +111,7 @@ it("recibe lo que llegó y actualiza el costo solo del producto marcado", async 
 it("no deja recibir más de lo que falta", async () => {
   const { calls } = mockFetch({
     "GET /api/v1/purchase-orders": page([summary]),
-    [`GET /api/v1/purchase-orders/${ORDER_ID}`]: order,
+    [`GET /api/v1/purchase-orders/${ORDER_ID}`]: { body: order },
   })
   const user = userEvent.setup()
   renderWithProviders(<PurchaseOrdersScreen />)
@@ -134,7 +135,7 @@ it("arma un borrador con proveedor, producto, cantidad y costo", async () => {
       { id: PRODUCT_A, name: "Gaseosa 2L", sku: "GAS-2L", cost: "100.0000", sale_price: "168.0750" },
     ]),
     "POST /api/v1/purchase-orders": { status: 201, body: draft },
-    [`GET /api/v1/purchase-orders/${ORDER_ID}`]: draft,
+    [`GET /api/v1/purchase-orders/${ORDER_ID}`]: { body: draft },
   })
   const user = userEvent.setup()
   renderWithProviders(<PurchaseOrdersScreen />)

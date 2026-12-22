@@ -151,11 +151,11 @@ jobs:
             echo "::error::Errores de tipos en directorios que deben estar limpios"
             exit 1
           fi
-          # Tope: 75 errores (src/screens/ de la etapa 0). Si baja, bajar el tope; no debe subir.
+          # Tope: 0 errores (se limpiaron las maquetas de src/screens/). Si baja, bajar el tope; no debe subir.
           total=$(grep -c "error TS" tsc.log || true)
-          echo "Errores de tsc: $total (tope 75)"
-          if [ "$total" -gt 75 ]; then
-            echo "::error::El total de errores de tsc subió por encima de 75"
+          echo "Errores de tsc: $total (tope 0)"
+          if [ "$total" -gt 0 ]; then
+            echo "::error::El total de errores de tsc subió por encima de 0"
             exit 1
           fi
           # tsc que falla sin imprimir errores de TypeScript (configuración rota) no pasa en silencio.
