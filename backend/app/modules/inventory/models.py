@@ -35,7 +35,7 @@ INITIAL_STOCK_INDEX = "uq_stock_movements_tenant_id_product_id_initial"
 
 
 class MovementKind(StrEnum):
-    """Tipos de movimiento. Las etapas siguientes agregan compras."""
+    """Tipos de movimiento."""
 
     initial = "initial"
     adjustment_in = "adjustment_in"
@@ -43,6 +43,8 @@ class MovementKind(StrEnum):
     # Generados por una venta y por su anulación; llevan la venta como referencia.
     sale = "sale"
     sale_void = "sale_void"
+    # Generado por la recepción de una orden de compra; lleva la recepción como referencia.
+    purchase_receipt = "purchase_receipt"
 
 
 class ManualMovementKind(StrEnum):
@@ -57,7 +59,7 @@ class ManualMovementKind(StrEnum):
 # que exigen referencia (el documento que los originó).
 OUTBOUND = frozenset({MovementKind.adjustment_out, MovementKind.sale})
 ADJUSTMENTS = frozenset({MovementKind.adjustment_in, MovementKind.adjustment_out})
-REFERENCED = frozenset({MovementKind.sale, MovementKind.sale_void})
+REFERENCED = frozenset({MovementKind.sale, MovementKind.sale_void, MovementKind.purchase_receipt})
 
 
 def _sql_list(kinds: frozenset[MovementKind]) -> str:

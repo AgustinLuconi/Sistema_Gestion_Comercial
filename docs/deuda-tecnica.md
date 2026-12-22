@@ -75,6 +75,14 @@ Puntos diferidos, agrupados por la etapa en que conviene atenderlos. Los de la e
 - `test_worker` deja filas en `procrastinate_jobs` (`clean_db` excluye `procrastinate_%`).
 - Helper de contexto de comercio para tareas: el conector de Procrastinate no pasa por `tenant_session`.
 
+## Etapa 3 (compras y reportes)
+
+- Los reportes cortan los días en hora argentina fija (`reports.repository.BUSINESS_TZ`): falta una zona por comercio.
+- Borrar un proveedor solo mira si tiene productos: no frena con órdenes abiertas (queda la orden con el proveedor borrado).
+- Un producto borrado con una orden pendiente no se puede recibir (`404 product_not_found`).
+- `sc_app` puede borrar `purchase_order_items` (el borrador reemplaza sus ítems); la regla "solo en borrador" la sostiene la aplicación, no la base.
+- Recepción sin "deshacer": un error de carga se corrige con un ajuste de stock.
+
 ## Etapa 4 (endurecimiento y despliegue)
 
 - Email completo en `audit_log.data`: decidir la retención.

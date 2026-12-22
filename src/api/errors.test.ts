@@ -2,7 +2,7 @@ import { expect, it } from "vitest"
 
 import { apiErrorCode, apiErrorMessage } from "./errors"
 
-// Códigos de error estables del backend (core, identity, catalog, parties, inventory, sales).
+// Códigos de error estables del backend (core, identity, catalog, parties, inventory, sales, purchasing, reports).
 const CODES = [
   "category_in_use", "category_name_taken", "category_not_found",
   "customer_document_taken", "customer_not_found", "cuit_required_for_iva_condition",
@@ -15,6 +15,10 @@ const CODES = [
   "cash_session_not_found", "cash_session_already_open", "cash_session_closed", "cash_session_required",
   "insufficient_cash", "payments_mismatch", "duplicate_product", "duplicate_payment_method",
   "sale_not_found", "sale_already_voided",
+  "purchase_order_not_found", "purchase_order_not_draft", "purchase_order_not_open",
+  "purchase_order_not_cancellable", "purchase_order_item_not_found", "quantity_exceeds_pending",
+  "duplicate_item", "exchange_rate_required", "exchange_rate_not_allowed", "invalid_cost",
+  "invalid_period", "period_too_long",
 ]
 
 const generic = apiErrorMessage(undefined)

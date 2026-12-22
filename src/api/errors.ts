@@ -39,6 +39,20 @@ const MESSAGES: Record<string, string> = {
   duplicate_payment_method: "Un medio de pago aparece dos veces.",
   sale_not_found: "La venta no existe.",
   sale_already_voided: "La venta ya estaba anulada.",
+  // Compras
+  purchase_order_not_found: "La orden de compra no existe.",
+  purchase_order_not_draft: "La orden ya se envió: solo se edita en borrador.",
+  purchase_order_not_open: "La orden no está pendiente de recepción.",
+  purchase_order_not_cancellable: "La orden ya se recibió completa o ya estaba cancelada.",
+  purchase_order_item_not_found: "Ese producto no es parte de la orden.",
+  quantity_exceeds_pending: "No se puede recibir más de lo que falta.",
+  duplicate_item: "Un producto aparece dos veces en la recepción.",
+  exchange_rate_required: "Cargá el tipo de cambio para una orden en dólares.",
+  exchange_rate_not_allowed: "Una orden en pesos no lleva tipo de cambio.",
+  invalid_cost: "El costo queda fuera del rango permitido.",
+  // Reportes
+  invalid_period: "La fecha de inicio no puede ser posterior a la de fin.",
+  period_too_long: "El período puede tener como máximo 366 días.",
   // Sesión y permisos
   tenant_suspended: "Este comercio está suspendido. Contactá al soporte.",
   membership_disabled: "Tu acceso a este comercio está deshabilitado.",

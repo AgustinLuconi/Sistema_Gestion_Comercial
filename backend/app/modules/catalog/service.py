@@ -4,7 +4,7 @@ confirma aquí; las funciones para otros módulos (`get_product_for_update`, `ap
 """
 
 from collections.abc import Awaitable, Callable, Collection, Iterable
-from decimal import Decimal
+from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 from uuid import UUID
 
@@ -61,6 +61,7 @@ ProductHook = Callable[[Product], Awaitable[object]]
 _MAX_MONEY = Decimal(10) ** (MONEY_DIGITS - MONEY_PLACES) - Decimal(1).scaleb(-MONEY_PLACES)
 _MAX_QTY = Decimal(10) ** (QTY_DIGITS - QTY_PLACES) - Decimal(1).scaleb(-QTY_PLACES)
 _QTY_QUANTUM = Decimal(1).scaleb(-QTY_PLACES)
+_MONEY_QUANTUM = Decimal(1).scaleb(-MONEY_PLACES)
 
 
 # --- Vista según permisos ----------------------------------------------------------------------
@@ -382,6 +383,33 @@ async def apply_stock_delta(
     product.updated_at = utcnow()
     await ProductRepository(uow.session).flush()
     return balance
+
+
+async def set_cost_from_purchase(uow: UnitOfWork, product_id: UUID, cost: Decimal) -> bool:
+    """Para `purchasing`: fija el costo (en pesos) de una recepción y recalcula el precio de
+    venta, auditado como cualquier cambio de precio. Devuelve si algo cambió. No confirma.
+
+    `404 product_not_found`; `422 sale_price_out_of_range`; `422 invalid_cost` si el costo no
+    entra en NUMERIC(14,4).
+    """
+    if not cost.is_finite() or cost < 0 or cost > _MAX_MONEY:
+        raise Invalid("invalid_cost")
+    cost = cost.quantize(_MONEY_QUANTUM, rounding=ROUND_HALF_UP)
+    repo = ProductRepository(uow.session)
+    product = await _get_product(repo, product_id, lock="update")
+    if cost == product.cost:
+        return False
+    old = {"cost": product.cost, "sale_price": product.sale_price}
+    new: dict[str, Any] = {"cost": cost}
+    price = _sale_price({f: new.get(f, getattr(product, f)) for f in PRICE_INPUTS})
+    if price != product.sale_price:
+        new["sale_price"] = price
+    for field, value in new.items():
+        setattr(product, field, value)
+    product.updated_at = utcnow()
+    await repo.flush()
+    await _audit_product_changes(uow, product.id, old, new)
+    return True
 
 
 async def assert_supplier_unreferenced(uow: UnitOfWork, supplier_id: UUID) -> None:

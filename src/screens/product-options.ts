@@ -19,6 +19,7 @@ export const MOVEMENT_LABELS: Record<MovementKind, string> = {
   adjustment_out: "Ajuste de salida",
   sale: "Venta",
   sale_void: "Anulación de venta",
+  purchase_receipt: "Recepción de compra",
 }
 
 /** Nivel de stock de un producto, con la misma regla que el servidor (`StockLevel` del backend). */

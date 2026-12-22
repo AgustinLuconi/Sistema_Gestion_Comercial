@@ -416,6 +416,14 @@
         "title": "CreateUserRequest",
         "type": "object"
       },
+      "Currency": {
+        "enum": [
+          "ARS",
+          "USD"
+        ],
+        "title": "Currency",
+        "type": "string"
+      },
       "CustomerCategory": {
         "enum": [
           "VIP",
@@ -898,6 +906,30 @@
         "title": "CustomerUpdate",
         "type": "object"
       },
+      "DaySales": {
+        "properties": {
+          "day": {
+            "format": "date",
+            "title": "Day",
+            "type": "string"
+          },
+          "sales_count": {
+            "title": "Sales Count",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "day",
+          "sales_count",
+          "total"
+        ],
+        "title": "DaySales",
+        "type": "object"
+      },
       "DocType": {
         "enum": [
           "cuit",
@@ -918,6 +950,51 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "InventoryReport": {
+        "description": "Foto actual del stock de productos activos (no depende de un período).",
+        "properties": {
+          "active_products": {
+            "title": "Active Products",
+            "type": "integer"
+          },
+          "alerts": {
+            "description": "Sin stock y bajo el mínimo, los más urgentes primero (hasta 100).",
+            "items": {
+              "$ref": "#/components/schemas/StockAlert"
+            },
+            "title": "Alerts",
+            "type": "array"
+          },
+          "low_stock_count": {
+            "title": "Low Stock Count",
+            "type": "integer"
+          },
+          "out_of_stock_count": {
+            "title": "Out Of Stock Count",
+            "type": "integer"
+          },
+          "value_at_cost": {
+            "description": "Suma de saldo × costo, saldos positivos.",
+            "title": "Value At Cost",
+            "type": "string"
+          },
+          "value_at_sale_price": {
+            "description": "Suma de saldo × precio de venta.",
+            "title": "Value At Sale Price",
+            "type": "string"
+          }
+        },
+        "required": [
+          "active_products",
+          "out_of_stock_count",
+          "low_stock_count",
+          "value_at_cost",
+          "value_at_sale_price",
+          "alerts"
+        ],
+        "title": "InventoryReport",
         "type": "object"
       },
       "IvaCondition": {
@@ -1104,16 +1181,555 @@
         "type": "object"
       },
       "MovementKind": {
-        "description": "Tipos de movimiento. Las etapas siguientes agregan compras.",
+        "description": "Tipos de movimiento.",
         "enum": [
           "initial",
           "adjustment_in",
           "adjustment_out",
           "sale",
-          "sale_void"
+          "sale_void",
+          "purchase_receipt"
         ],
         "title": "MovementKind",
         "type": "string"
+      },
+      "OrderCancel": {
+        "additionalProperties": false,
+        "properties": {
+          "reason": {
+            "maxLength": 500,
+            "minLength": 1,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "OrderCancel",
+        "type": "object"
+      },
+      "OrderCreate": {
+        "additionalProperties": false,
+        "description": "Orden en borrador. Con `USD` el tipo de cambio es obligatorio; con `ARS` es 1.",
+        "properties": {
+          "currency": {
+            "$ref": "#/components/schemas/Currency",
+            "default": "ARS"
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "expected_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Date"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "supplier_id": {
+            "format": "uuid",
+            "title": "Supplier Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "supplier_id",
+          "items"
+        ],
+        "title": "OrderCreate",
+        "type": "object"
+      },
+      "OrderItemIn": {
+        "additionalProperties": false,
+        "properties": {
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "unit_cost": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "description": "Costo unitario en la moneda de la orden.",
+            "title": "Unit Cost"
+          }
+        },
+        "required": [
+          "product_id",
+          "quantity",
+          "unit_cost"
+        ],
+        "title": "OrderItemIn",
+        "type": "object"
+      },
+      "OrderItemOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "line_total": {
+            "description": "Cantidad × costo, en la moneda de la orden.",
+            "title": "Line Total",
+            "type": "string"
+          },
+          "pending_quantity": {
+            "title": "Pending Quantity",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "product_sku": {
+            "title": "Product Sku",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "received_quantity": {
+            "title": "Received Quantity",
+            "type": "string"
+          },
+          "unit_cost": {
+            "title": "Unit Cost",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "product_id",
+          "product_name",
+          "product_sku",
+          "quantity",
+          "unit_cost",
+          "line_total",
+          "received_quantity",
+          "pending_quantity"
+        ],
+        "title": "OrderItemOut",
+        "type": "object"
+      },
+      "OrderOut": {
+        "properties": {
+          "cancel_reason": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancel Reason"
+          },
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "created_by": {
+            "format": "uuid",
+            "title": "Created By",
+            "type": "string"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "exchange_rate": {
+            "title": "Exchange Rate",
+            "type": "string"
+          },
+          "expected_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Date"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "receipts": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptOut"
+            },
+            "title": "Receipts",
+            "type": "array"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "supplier_id": {
+            "format": "uuid",
+            "title": "Supplier Id",
+            "type": "string"
+          },
+          "supplier_name": {
+            "title": "Supplier Name",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total en la moneda de la orden.",
+            "title": "Total",
+            "type": "string"
+          },
+          "total_ars": {
+            "description": "Total en pesos (total × tipo de cambio).",
+            "title": "Total Ars",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "supplier_id",
+          "supplier_name",
+          "status",
+          "currency",
+          "exchange_rate",
+          "expected_date",
+          "total",
+          "total_ars",
+          "created_at",
+          "sent_at",
+          "cancelled_at",
+          "notes",
+          "cancel_reason",
+          "created_by",
+          "updated_at",
+          "items",
+          "receipts"
+        ],
+        "title": "OrderOut",
+        "type": "object"
+      },
+      "OrderStatus": {
+        "enum": [
+          "draft",
+          "sent",
+          "partially_received",
+          "received",
+          "cancelled"
+        ],
+        "title": "OrderStatus",
+        "type": "string"
+      },
+      "OrderSummary": {
+        "properties": {
+          "cancelled_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelled At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "$ref": "#/components/schemas/Currency"
+          },
+          "exchange_rate": {
+            "title": "Exchange Rate",
+            "type": "string"
+          },
+          "expected_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Date"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "sent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sent At"
+          },
+          "status": {
+            "$ref": "#/components/schemas/OrderStatus"
+          },
+          "supplier_id": {
+            "format": "uuid",
+            "title": "Supplier Id",
+            "type": "string"
+          },
+          "supplier_name": {
+            "title": "Supplier Name",
+            "type": "string"
+          },
+          "total": {
+            "description": "Total en la moneda de la orden.",
+            "title": "Total",
+            "type": "string"
+          },
+          "total_ars": {
+            "description": "Total en pesos (total × tipo de cambio).",
+            "title": "Total Ars",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "number",
+          "supplier_id",
+          "supplier_name",
+          "status",
+          "currency",
+          "exchange_rate",
+          "expected_date",
+          "total",
+          "total_ars",
+          "created_at",
+          "sent_at",
+          "cancelled_at"
+        ],
+        "title": "OrderSummary",
+        "type": "object"
+      },
+      "OrderUpdate": {
+        "additionalProperties": false,
+        "description": "Cambios a un borrador. `items` reemplaza la lista completa.",
+        "properties": {
+          "currency": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Currency"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exchange_rate": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exchange Rate"
+          },
+          "expected_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expected Date"
+          },
+          "items": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/OrderItemIn"
+                },
+                "maxItems": 200,
+                "minItems": 1,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Items"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "supplier_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Supplier Id"
+          }
+        },
+        "title": "OrderUpdate",
+        "type": "object"
       },
       "Page_CashSessionOut_": {
         "properties": {
@@ -1206,6 +1822,37 @@
           "page_size"
         ],
         "title": "Page[CustomerOut]",
+        "type": "object"
+      },
+      "Page_OrderSummary_": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OrderSummary"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_size": {
+            "title": "Page Size",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "total",
+          "page",
+          "page_size"
+        ],
+        "title": "Page[OrderSummary]",
         "type": "object"
       },
       "Page_ProductFull_": {
@@ -1373,6 +2020,23 @@
         "title": "PaymentMethod",
         "type": "string"
       },
+      "PaymentShare": {
+        "properties": {
+          "amount": {
+            "title": "Amount",
+            "type": "string"
+          },
+          "method": {
+            "$ref": "#/components/schemas/PaymentMethod"
+          }
+        },
+        "required": [
+          "method",
+          "amount"
+        ],
+        "title": "PaymentShare",
+        "type": "object"
+      },
       "PaymentTotal": {
         "properties": {
           "amount": {
@@ -1388,6 +2052,27 @@
           "amount"
         ],
         "title": "PaymentTotal",
+        "type": "object"
+      },
+      "Period": {
+        "properties": {
+          "date_from": {
+            "format": "date",
+            "title": "Date From",
+            "type": "string"
+          },
+          "date_to": {
+            "description": "Inclusive.",
+            "format": "date",
+            "title": "Date To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "date_from",
+          "date_to"
+        ],
+        "title": "Period",
         "type": "object"
       },
       "Permission": {
@@ -1783,6 +2468,40 @@
         "title": "ProductRestricted",
         "type": "object"
       },
+      "ProductSales": {
+        "properties": {
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "product_name": {
+            "title": "Product Name",
+            "type": "string"
+          },
+          "product_sku": {
+            "title": "Product Sku",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "product_name",
+          "product_sku",
+          "quantity",
+          "total"
+        ],
+        "title": "ProductSales",
+        "type": "object"
+      },
       "ProductUpdate": {
         "additionalProperties": false,
         "description": "Edición parcial: solo se aplican los campos enviados. Sin saldo ni precio.",
@@ -1986,6 +2705,175 @@
           }
         },
         "title": "ProductUpdate",
+        "type": "object"
+      },
+      "PurchasesReport": {
+        "description": "Lo recibido en el período (por fecha de recepción), valuado al costo de la orden en\npesos.",
+        "properties": {
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "suppliers": {
+            "items": {
+              "$ref": "#/components/schemas/SupplierPurchases"
+            },
+            "title": "Suppliers",
+            "type": "array"
+          },
+          "total_ars": {
+            "title": "Total Ars",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "total_ars",
+          "suppliers"
+        ],
+        "title": "PurchasesReport",
+        "type": "object"
+      },
+      "ReceiptCreate": {
+        "additionalProperties": false,
+        "properties": {
+          "lines": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptLineIn"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Lines",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "maxLength": 2000,
+                "pattern": "^[^\\x00]*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          }
+        },
+        "required": [
+          "lines"
+        ],
+        "title": "ReceiptCreate",
+        "type": "object"
+      },
+      "ReceiptItemOut": {
+        "properties": {
+          "cost_updated": {
+            "title": "Cost Updated",
+            "type": "boolean"
+          },
+          "order_item_id": {
+            "format": "uuid",
+            "title": "Order Item Id",
+            "type": "string"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "quantity": {
+            "title": "Quantity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_item_id",
+          "product_id",
+          "quantity",
+          "cost_updated"
+        ],
+        "title": "ReceiptItemOut",
+        "type": "object"
+      },
+      "ReceiptLineIn": {
+        "additionalProperties": false,
+        "properties": {
+          "item_id": {
+            "description": "Ítem de la orden que se recibe.",
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "quantity": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "type": "number"
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Quantity"
+          },
+          "update_cost": {
+            "default": false,
+            "description": "Si es verdadero, el costo del producto pasa a ser el de este ítem en pesos (costo × tipo de cambio) y se recalcula su precio de venta.",
+            "title": "Update Cost",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "item_id",
+          "quantity"
+        ],
+        "title": "ReceiptLineIn",
+        "type": "object"
+      },
+      "ReceiptOut": {
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ReceiptItemOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "notes": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notes"
+          },
+          "received_at": {
+            "format": "date-time",
+            "title": "Received At",
+            "type": "string"
+          },
+          "received_by": {
+            "format": "uuid",
+            "title": "Received By",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "received_by",
+          "received_at",
+          "notes",
+          "items"
+        ],
+        "title": "ReceiptOut",
         "type": "object"
       },
       "Role": {
@@ -2364,6 +3252,62 @@
         "title": "SaleVoid",
         "type": "object"
       },
+      "SalesReport": {
+        "description": "Ventas no anuladas del período (por fecha de la venta, en hora argentina).",
+        "properties": {
+          "average_ticket": {
+            "description": "Total / cantidad de ventas; 0 si no hubo.",
+            "title": "Average Ticket",
+            "type": "string"
+          },
+          "by_day": {
+            "description": "Un día por fila, también los días sin ventas.",
+            "items": {
+              "$ref": "#/components/schemas/DaySales"
+            },
+            "title": "By Day",
+            "type": "array"
+          },
+          "payments": {
+            "items": {
+              "$ref": "#/components/schemas/PaymentShare"
+            },
+            "title": "Payments",
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          },
+          "sales_count": {
+            "title": "Sales Count",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "string"
+          },
+          "voided_count": {
+            "title": "Voided Count",
+            "type": "integer"
+          },
+          "voided_total": {
+            "title": "Voided Total",
+            "type": "string"
+          }
+        },
+        "required": [
+          "period",
+          "sales_count",
+          "total",
+          "average_ticket",
+          "voided_count",
+          "voided_total",
+          "payments",
+          "by_day"
+        ],
+        "title": "SalesReport",
+        "type": "object"
+      },
       "Status": {
         "enum": [
           "active",
@@ -2371,6 +3315,47 @@
         ],
         "title": "Status",
         "type": "string"
+      },
+      "StockAlert": {
+        "properties": {
+          "min_stock": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Min Stock"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "product_id": {
+            "format": "uuid",
+            "title": "Product Id",
+            "type": "string"
+          },
+          "sku": {
+            "title": "Sku",
+            "type": "string"
+          },
+          "stock_quantity": {
+            "title": "Stock Quantity",
+            "type": "string"
+          }
+        },
+        "required": [
+          "product_id",
+          "name",
+          "sku",
+          "stock_quantity",
+          "min_stock"
+        ],
+        "title": "StockAlert",
+        "type": "object"
       },
       "StockLevel": {
         "description": "`sin_stock`: saldo 0; `bajo`: 0 < saldo ≤ min_stock; `en_stock`: saldo > min_stock (o\nsaldo > 0 sin mínimo). Sin `min_stock`, un producto nunca está \"bajo\".",
@@ -2776,6 +3761,35 @@
         "title": "SupplierOut",
         "type": "object"
       },
+      "SupplierPurchases": {
+        "properties": {
+          "receipts_count": {
+            "title": "Receipts Count",
+            "type": "integer"
+          },
+          "supplier_id": {
+            "format": "uuid",
+            "title": "Supplier Id",
+            "type": "string"
+          },
+          "supplier_name": {
+            "title": "Supplier Name",
+            "type": "string"
+          },
+          "total_ars": {
+            "title": "Total Ars",
+            "type": "string"
+          }
+        },
+        "required": [
+          "supplier_id",
+          "supplier_name",
+          "receipts_count",
+          "total_ars"
+        ],
+        "title": "SupplierPurchases",
+        "type": "object"
+      },
       "SupplierUpdate": {
         "description": "Edición parcial: solo se aplican los campos enviados.",
         "properties": {
@@ -2950,6 +3964,26 @@
           "status"
         ],
         "title": "TenantMemberOut",
+        "type": "object"
+      },
+      "TopProductsReport": {
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/ProductSales"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "period": {
+            "$ref": "#/components/schemas/Period"
+          }
+        },
+        "required": [
+          "period",
+          "items"
+        ],
+        "title": "TopProductsReport",
         "type": "object"
       },
       "UpdateMembershipRequest": {
@@ -5017,6 +6051,838 @@
         "summary": "Record Movement",
         "tags": [
           "inventory"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders": {
+      "get": {
+        "description": "Órdenes de la más nueva a la más vieja.",
+        "operationId": "list_orders_api_v1_purchase_orders_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "supplier_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Supplier Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "$ref": "#/components/schemas/OrderStatus"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Status"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page",
+            "required": false,
+            "schema": {
+              "default": 1,
+              "maximum": 1000000,
+              "minimum": 1,
+              "title": "Page",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "page_size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Page Size",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Page_OrderSummary_"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Orders",
+        "tags": [
+          "purchasing"
+        ]
+      },
+      "post": {
+        "description": "Orden nueva, en borrador.",
+        "operationId": "create_order_api_v1_purchase_orders_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create Order",
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{order_id}": {
+      "get": {
+        "description": "La orden con sus ítems (cuánto falta recibir de cada uno) y sus recepciones.",
+        "operationId": "get_order_api_v1_purchase_orders__order_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Order",
+        "tags": [
+          "purchasing"
+        ]
+      },
+      "patch": {
+        "description": "Cambia un borrador; `items` reemplaza la lista completa.",
+        "operationId": "update_order_api_v1_purchase_orders__order_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderUpdate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Order",
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{order_id}/cancel": {
+      "post": {
+        "operationId": "cancel_order_api_v1_purchase_orders__order_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderCancel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Order",
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{order_id}/receipts": {
+      "post": {
+        "description": "Registra lo que llegó: suma stock y, por línea, puede actualizar el costo.",
+        "operationId": "receive_order_api_v1_purchase_orders__order_id__receipts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReceiptCreate"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Receive Order",
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
+    "/api/v1/purchase-orders/{order_id}/send": {
+      "post": {
+        "description": "Marca el borrador como enviado al proveedor: desde ahí no se edita.",
+        "operationId": "send_order_api_v1_purchase_orders__order_id__send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Order",
+        "tags": [
+          "purchasing"
+        ]
+      }
+    },
+    "/api/v1/reports/inventory": {
+      "get": {
+        "description": "Cuánto vale el stock hoy y qué productos están sin stock o bajo el mínimo.",
+        "operationId": "inventory_report_api_v1_reports_inventory_get",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InventoryReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Inventory Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/purchases": {
+      "get": {
+        "description": "Lo recibido de cada proveedor en el período, en pesos.",
+        "operationId": "purchases_report_api_v1_reports_purchases_get",
+        "parameters": [
+          {
+            "description": "Desde (inclusive).",
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Desde (inclusive).",
+              "title": "Date From"
+            }
+          },
+          {
+            "description": "Hasta (inclusive).",
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Hasta (inclusive).",
+              "title": "Date To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PurchasesReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Purchases Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/sales": {
+      "get": {
+        "description": "Total vendido, ticket promedio, anuladas, cobros por medio y ventas por día.",
+        "operationId": "sales_report_api_v1_reports_sales_get",
+        "parameters": [
+          {
+            "description": "Desde (inclusive).",
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Desde (inclusive).",
+              "title": "Date From"
+            }
+          },
+          {
+            "description": "Hasta (inclusive).",
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Hasta (inclusive).",
+              "title": "Date To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Sales Report",
+        "tags": [
+          "reports"
+        ]
+      }
+    },
+    "/api/v1/reports/top-products": {
+      "get": {
+        "description": "Los productos más vendidos del período, por plata o por cantidad.",
+        "operationId": "top_products_api_v1_reports_top_products_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 10,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "order_by",
+            "required": false,
+            "schema": {
+              "default": "total",
+              "enum": [
+                "total",
+                "quantity"
+              ],
+              "title": "Order By",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Desde (inclusive).",
+            "in": "query",
+            "name": "date_from",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Desde (inclusive).",
+              "title": "Date From"
+            }
+          },
+          {
+            "description": "Hasta (inclusive).",
+            "in": "query",
+            "name": "date_to",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "date",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Hasta (inclusive).",
+              "title": "Date To"
+            }
+          },
+          {
+            "in": "header",
+            "name": "authorization",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Authorization"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TopProductsReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Top Products",
+        "tags": [
+          "reports"
         ]
       }
     },

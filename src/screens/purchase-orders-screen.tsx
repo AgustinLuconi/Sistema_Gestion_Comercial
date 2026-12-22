@@ -1,856 +1,309 @@
-import { useState, useMemo } from "react"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { useState } from "react"
+import { useQueryClient } from "@tanstack/react-query"
+import { Ban, Package, Pencil, Plus, Send, Truck } from "lucide-react"
+
+import { apiErrorCode, apiErrorMessage } from "@/api/errors"
+import { $api } from "@/api/query"
+import { NativeSelect } from "@/components/native-select"
 import { Badge } from "@/components/ui/badge"
-import { Card, CardContent } from "@/components/ui/card"
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table"
-import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import { Progress } from "@/components/ui/progress"
+import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog"
+import { Label } from "@/components/ui/label"
+import { formatMoneyText, formatQuantityText } from "@/lib/decimal-format"
+import { formatBusinessDateTime, formatDate } from "@/lib/format"
+import { CancelOrderDialog, OrderFormDialog, ReceiveDialog } from "./purchase-order-dialogs"
 import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogDescription,
-} from "@/components/ui/dialog"
-import { Alert, AlertDescription } from "@/components/ui/alert"
-import {
-  Plus,
-  Search,
-  Filter,
-  MoreHorizontal,
-  Edit,
-  Eye,
-  Send,
-  Check,
-  X,
-  Package,
-  Clock,
-  Truck,
-  AlertCircle,
-  FileText,
-  Download,
-  RefreshCw,
-  CheckCircle,
-  XCircle,
-  MessageSquare,
-  DollarSign,
-  TrendingUp,
-  Zap,
-  AlertTriangle,
-} from "lucide-react"
-import { PurchaseOrderModal } from "./purchase-order-modal"
-import { PurchaseOrderDetails } from "./purchase-order-details"
-import { ReceiveOrderModal } from "./receive-order-modal"
-import { formatCurrency, formatDate } from "@/lib/format"
+  invalidatePurchasing,
+  type OrderStatus,
+  type PurchaseOrder,
+  type PurchaseOrderSummary,
+  STATUS_LABELS,
+  STATUS_VARIANT,
+  STATUSES,
+} from "./purchase-options"
 
-const purchaseOrders = [
-  {
-    id: 1,
-    orderNumber: "PO-2024-001",
-    supplier: "Dell Technologies",
-    supplierContact: "juan.perez@dell.com",
-    status: "delivered",
-    priority: "medium",
-    totalAmount: 45000,
-    itemsCount: 5,
-    createdDate: "2024-01-10",
-    expectedDate: "2024-01-20",
-    deliveredDate: "2024-01-18",
-    createdBy: "Admin",
-    approvedBy: "Manager",
-    notes: "Orden urgente para reposición de stock",
-    trackingNumber: "DELL123456789",
-    paymentTerms: "30 días",
-    currency: "ARS",
-    items: [
-      {
-        id: 1,
-        product: "Laptop Dell XPS 13",
-        sku: "LAP001",
-        quantity: 10,
-        unitPrice: 4200,
-        total: 42000,
-        received: 10,
-      },
-      { id: 2, product: "Mouse Dell", sku: "MOU001", quantity: 15, unitPrice: 200, total: 3000, received: 15 },
-    ],
-  },
-  {
-    id: 2,
-    orderNumber: "PO-2024-002",
-    supplier: "Logitech International",
-    supplierContact: "maria.gonzalez@logitech.com",
-    status: "pending_approval",
-    priority: "high",
-    totalAmount: 12500,
-    itemsCount: 3,
-    createdDate: "2024-01-15",
-    expectedDate: "2024-01-25",
-    deliveredDate: null,
-    createdBy: "Juan Pérez",
-    approvedBy: null,
-    notes: "Solicitud de compra para nueva línea de productos",
-    trackingNumber: null,
-    paymentTerms: "15 días",
-    currency: "ARS",
-    items: [
-      {
-        id: 1,
-        product: "Mouse Logitech MX Master",
-        sku: "MOU003",
-        quantity: 25,
-        unitPrice: 400,
-        total: 10000,
-        received: 0,
-      },
-      { id: 2, product: "Teclado Logitech", sku: "TEC001", quantity: 10, unitPrice: 250, total: 2500, received: 0 },
-    ],
-  },
-  {
-    id: 3,
-    orderNumber: "PO-2024-003",
-    supplier: "Canon Inc.",
-    supplierContact: "roberto.silva@canon.com",
-    status: "in_transit",
-    priority: "low",
-    totalAmount: 8900,
-    itemsCount: 2,
-    createdDate: "2024-01-12",
-    expectedDate: "2024-01-22",
-    deliveredDate: null,
-    createdBy: "Admin",
-    approvedBy: "Admin",
-    notes: "",
-    trackingNumber: "CAN789012345",
-    paymentTerms: "45 días",
-    currency: "ARS",
-    items: [
-      {
-        id: 1,
-        product: "Impresora Canon PIXMA",
-        sku: "IMP005",
-        quantity: 5,
-        unitPrice: 1780,
-        total: 8900,
-        received: 0,
-      },
-    ],
-  },
-  {
-    id: 4,
-    orderNumber: "PO-2024-004",
-    supplier: "Samsung Electronics",
-    supplierContact: "ana.martinez@samsung.com",
-    status: "draft",
-    priority: "medium",
-    totalAmount: 22500,
-    itemsCount: 4,
-    createdDate: "2024-01-16",
-    expectedDate: "2024-01-26",
-    deliveredDate: null,
-    createdBy: "Juan Pérez",
-    approvedBy: null,
-    notes: "Borrador - revisar precios antes de enviar",
-    trackingNumber: null,
-    paymentTerms: "30 días",
-    currency: "ARS",
-    items: [
-      {
-        id: 1,
-        product: 'Monitor Samsung 24"',
-        sku: "MON012",
-        quantity: 10,
-        unitPrice: 2250,
-        total: 22500,
-        received: 0,
-      },
-    ],
-  },
-  {
-    id: 5,
-    orderNumber: "PO-2024-005",
-    supplier: "HP Inc.",
-    supplierContact: "carlos.ruiz@hp.com",
-    status: "overdue",
-    priority: "high",
-    totalAmount: 35600,
-    itemsCount: 3,
-    createdDate: "2023-12-20",
-    expectedDate: "2024-01-05",
-    deliveredDate: null,
-    createdBy: "Admin",
-    approvedBy: "Manager",
-    notes: "URGENTE - Cliente esperando",
-    trackingNumber: "HP555666777",
-    paymentTerms: "20 días",
-    currency: "ARS",
-    items: [
-      { id: 1, product: "Laptop HP EliteBook", sku: "LAP010", quantity: 8, unitPrice: 3800, total: 30400, received: 0 },
-      { id: 2, product: "Cargador HP", sku: "CAR001", quantity: 8, unitPrice: 650, total: 5200, received: 0 },
-    ],
-  },
-]
+const PAGE_SIZE = 50
 
-const statusConfig = {
-  draft: { label: "Borrador", color: "bg-muted text-foreground", icon: Edit, priority: 1 },
-  pending_approval: { label: "Pendiente aprobación", color: "bg-warning-soft text-warning", icon: Clock, priority: 2 },
-  approved: { label: "Aprobada", color: "bg-info-soft text-info", icon: Check, priority: 3 },
-  sent: { label: "Enviada", color: "bg-violet-soft text-violet", icon: Send, priority: 4 },
-  confirmed: { label: "Confirmada", color: "bg-violet-soft text-violet", icon: FileText, priority: 5 },
-  in_transit: { label: "En tránsito", color: "bg-warning-soft text-warning", icon: Truck, priority: 6 },
-  partially_received: { label: "Recibida parcial", color: "bg-info-soft text-info", icon: Package, priority: 7 },
-  delivered: { label: "Entregada", color: "bg-success-soft text-success", icon: CheckCircle, priority: 8 },
-  cancelled: { label: "Cancelada", color: "bg-destructive-soft text-destructive", icon: XCircle, priority: 9 },
-  overdue: { label: "Vencida", color: "bg-destructive-soft text-destructive", icon: AlertTriangle, priority: 10 },
+function Alert({ message }: { message: string | null }) {
+  if (!message) return null
+  return (
+    <div role="alert" className="rounded-lg border border-destructive/50 p-3 text-sm text-destructive">
+      {message}
+    </div>
+  )
 }
 
-const priorityConfig = {
-  low: { label: "Baja", color: "bg-muted text-foreground", icon: "○" },
-  medium: { label: "Media", color: "bg-warning-soft text-warning", icon: "◐" },
-  high: { label: "Alta", color: "bg-destructive-soft text-destructive", icon: "●" },
+function money(amount: string, currency: string): string {
+  return `${currency === "USD" ? "US" : ""}${formatMoneyText(amount)}`
 }
 
+type Modal =
+  | { kind: "form"; order: PurchaseOrder | null }
+  | { kind: "detail"; orderId: string }
+  | { kind: "receive"; order: PurchaseOrder }
+  | { kind: "cancel"; order: PurchaseOrder }
+  | null
+
+/** Órdenes de compra: armar el borrador, enviarlo, recibir lo que llega y cancelar. */
 export function PurchaseOrdersScreen() {
-  const [searchTerm, setSearchTerm] = useState("")
-  const [selectedOrder, setSelectedOrder] = useState(null)
-  const [isModalOpen, setIsModalOpen] = useState(false)
-  const [isDetailsOpen, setIsDetailsOpen] = useState(false)
-  const [isReceiveModalOpen, setIsReceiveModalOpen] = useState(false)
-  const [activeTab, setActiveTab] = useState("all")
-  const [filters, setFilters] = useState({
-    status: "all",
-    supplier: "all",
-    priority: "all",
-    dateRange: "all",
+  const [status, setStatus] = useState<OrderStatus | "">("")
+  const [modal, setModal] = useState<Modal>(null)
+  const orders = $api.useQuery("get", "/api/v1/purchase-orders", {
+    params: { query: { page_size: PAGE_SIZE, ...(status ? { status } : {}) } },
   })
-  const [sortBy, setSortBy] = useState("createdDate")
-  const [sortOrder, setSortOrder] = useState("desc")
-  const [bulkAction, setBulkAction] = useState("")
-  const [selectedOrders, setSelectedOrders] = useState([])
-  const [showComments, setShowComments] = useState({})
+  const showDetail = (order: PurchaseOrder) => setModal({ kind: "detail", orderId: order.id })
 
-  // Filtered and sorted orders
-  const filteredOrders = useMemo(() => {
-    const filtered = purchaseOrders.filter((order) => {
-      const matchesSearch =
-        order.orderNumber.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        order.supplier.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        order.supplierContact.toLowerCase().includes(searchTerm.toLowerCase())
+  return (
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
+        <div>
+          <h1 className="text-2xl font-semibold">Órdenes de compra</h1>
+          <p className="text-muted-foreground">Pedidos a proveedores y lo que va llegando.</p>
+        </div>
+        <Button onClick={() => setModal({ kind: "form", order: null })}>
+          <Plus className="mr-2 h-4 w-4" />
+          Nueva orden
+        </Button>
+      </div>
 
-      const matchesTab =
-        activeTab === "all" ||
-        (activeTab === "pending" && ["draft", "pending_approval", "approved"].includes(order.status)) ||
-        (activeTab === "active" && ["sent", "confirmed", "in_transit"].includes(order.status)) ||
-        (activeTab === "completed" && ["delivered", "cancelled"].includes(order.status)) ||
-        (activeTab === "urgent" && (order.priority === "high" || order.status === "overdue"))
+      <div className="flex items-end gap-2">
+        <div className="space-y-1">
+          <Label htmlFor="po-status-filter">Estado</Label>
+          <NativeSelect
+            id="po-status-filter"
+            value={status}
+            onChange={(e) => setStatus(e.target.value as OrderStatus | "")}
+          >
+            <option value="">Todas</option>
+            {STATUSES.map((s) => (
+              <option key={s} value={s}>
+                {STATUS_LABELS[s]}
+              </option>
+            ))}
+          </NativeSelect>
+        </div>
+      </div>
 
-      const matchesFilters =
-        (filters.status === "all" || order.status === filters.status) &&
-        (filters.supplier === "all" || order.supplier === filters.supplier) &&
-        (filters.priority === "all" || order.priority === filters.priority)
+      {orders.isPending ? (
+        <p role="status" className="text-muted-foreground">
+          Cargando órdenes…
+        </p>
+      ) : orders.isError ? (
+        <Alert message={apiErrorMessage(apiErrorCode(orders.error))} />
+      ) : orders.data.items.length === 0 ? (
+        <Card>
+          <CardContent className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
+            <Package className="h-8 w-8" />
+            <p>Todavía no hay órdenes{status ? " en este estado" : ""}.</p>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card>
+          <CardContent className="p-0">
+            <ul className="divide-y">
+              {orders.data.items.map((o) => (
+                <OrderRow key={o.id} order={o} onOpen={() => setModal({ kind: "detail", orderId: o.id })} />
+              ))}
+            </ul>
+          </CardContent>
+        </Card>
+      )}
 
-      return matchesSearch && matchesTab && matchesFilters
-    })
+      {modal?.kind === "form" && (
+        <OrderFormDialog order={modal.order} onClose={() => setModal(null)} onSaved={showDetail} />
+      )}
+      {modal?.kind === "detail" && (
+        <OrderDetailDialog
+          orderId={modal.orderId}
+          onClose={() => setModal(null)}
+          onEdit={(order) => setModal({ kind: "form", order })}
+          onReceive={(order) => setModal({ kind: "receive", order })}
+          onCancel={(order) => setModal({ kind: "cancel", order })}
+        />
+      )}
+      {modal?.kind === "receive" && (
+        <ReceiveDialog order={modal.order} onClose={() => showDetail(modal.order)} onReceived={showDetail} />
+      )}
+      {modal?.kind === "cancel" && (
+        <CancelOrderDialog order={modal.order} onClose={() => showDetail(modal.order)} onCancelled={showDetail} />
+      )}
+    </div>
+  )
+}
 
-    // Sort orders
-    filtered.sort((a, b) => {
-      let aValue = a[sortBy]
-      let bValue = b[sortBy]
+function OrderRow({ order, onOpen }: { order: PurchaseOrderSummary; onOpen: () => void }) {
+  return (
+    <li>
+      <button
+        type="button"
+        className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left hover:bg-muted"
+        onClick={onOpen}
+        aria-label={`Orden N.º ${order.number} de ${order.supplier_name}`}
+      >
+        <div>
+          <div className="font-medium">
+            N.º {order.number} · {order.supplier_name}
+          </div>
+          <div className="text-sm text-muted-foreground">
+            {order.expected_date ? `Entrega estimada ${formatDate(order.expected_date)}` : "Sin fecha de entrega"}
+          </div>
+        </div>
+        <div className="flex items-center gap-3">
+          <span className="font-medium">{money(order.total, order.currency)}</span>
+          <Badge variant={STATUS_VARIANT[order.status]}>{STATUS_LABELS[order.status]}</Badge>
+        </div>
+      </button>
+    </li>
+  )
+}
 
-      if (sortBy === "totalAmount" || sortBy === "itemsCount") {
-        aValue = Number(aValue)
-        bValue = Number(bValue)
-      }
+function OrderDetailDialog({
+  orderId,
+  onClose,
+  onEdit,
+  onReceive,
+  onCancel,
+}: {
+  orderId: string
+  onClose: () => void
+  onEdit: (order: PurchaseOrder) => void
+  onReceive: (order: PurchaseOrder) => void
+  onCancel: (order: PurchaseOrder) => void
+}) {
+  const queryClient = useQueryClient()
+  const detail = $api.useQuery("get", "/api/v1/purchase-orders/{order_id}", {
+    params: { path: { order_id: orderId } },
+  })
+  const send = $api.useMutation("post", "/api/v1/purchase-orders/{order_id}/send")
+  const [error, setError] = useState<string | null>(null)
+  const order = detail.data
 
-      if (sortBy === "status") {
-        aValue = statusConfig[aValue]?.priority || 0
-        bValue = statusConfig[bValue]?.priority || 0
-      }
-
-      if (sortOrder === "asc") {
-        return aValue < bValue ? -1 : aValue > bValue ? 1 : 0
-      } else {
-        return aValue > bValue ? -1 : aValue < bValue ? 1 : 0
-      }
-    })
-
-    return filtered
-  }, [purchaseOrders, searchTerm, activeTab, filters, sortBy, sortOrder])
-
-  const handleCreateOrder = () => {
-    setSelectedOrder(null)
-    setIsModalOpen(true)
-  }
-
-  const handleEditOrder = (order) => {
-    setSelectedOrder(order)
-    setIsModalOpen(true)
-  }
-
-  const handleViewDetails = (order) => {
-    setSelectedOrder(order)
-    setIsDetailsOpen(true)
-  }
-
-  const handleReceiveOrder = (order) => {
-    setSelectedOrder(order)
-    setIsReceiveModalOpen(true)
-  }
-
-  const handleBulkAction = () => {
-    if (!bulkAction || selectedOrders.length === 0) return
-
-    console.log(`Ejecutando acción: ${bulkAction} en órdenes:`, selectedOrders)
-
-    // Lógica para acciones masivas
-    switch (bulkAction) {
-      case "approve":
-        console.log("Aprobando órdenes seleccionadas")
-        break
-      case "send":
-        console.log("Enviando órdenes seleccionadas")
-        break
-      case "cancel":
-        console.log("Cancelando órdenes seleccionadas")
-        break
-      case "export":
-        handleExportSelected()
-        break
-    }
-
-    setBulkAction("")
-    setSelectedOrders([])
-  }
-
-  const handleExportSelected = () => {
-    const ordersToExport = purchaseOrders.filter((order) => selectedOrders.includes(order.id))
-    const csvContent = [
-      ["Número", "Proveedor", "Estado", "Monto", "Fecha de creación", "Fecha esperada"].join(","),
-      ...ordersToExport.map((order) =>
-        [
-          order.orderNumber,
-          order.supplier,
-          statusConfig[order.status]?.label,
-          order.totalAmount,
-          order.createdDate,
-          order.expectedDate,
-        ].join(","),
-      ),
-    ].join("\n")
-
-    const blob = new Blob([csvContent], { type: "text/csv" })
-    const url = window.URL.createObjectURL(blob)
-    const a = document.createElement("a")
-    a.href = url
-    a.download = "ordenes_seleccionadas.csv"
-    a.click()
-    window.URL.revokeObjectURL(url)
-  }
-
-  const handleSelectOrder = (orderId) => {
-    setSelectedOrders((prev) => (prev.includes(orderId) ? prev.filter((id) => id !== orderId) : [...prev, orderId]))
-  }
-
-  const handleSelectAll = () => {
-    if (selectedOrders.length === filteredOrders.length) {
-      setSelectedOrders([])
-    } else {
-      setSelectedOrders(filteredOrders.map((order) => order.id))
-    }
-  }
-
-  const getStatusBadge = (status: string) => {
-    const config = statusConfig[status] || statusConfig.draft
-    const Icon = config.icon
-    return (
-      <Badge className={`${config.color} hover:${config.color} flex items-center gap-1`}>
-        <Icon className="w-3 h-3" />
-        {config.label}
-      </Badge>
+  const handleSend = () => {
+    if (!order) return
+    setError(null)
+    send.mutate(
+      { params: { path: { order_id: order.id } } },
+      {
+        onSuccess: () => void invalidatePurchasing(queryClient),
+        onError: (err) => setError(apiErrorMessage(apiErrorCode(err))),
+      },
     )
-  }
-
-  const getPriorityBadge = (priority: string) => {
-    const config = priorityConfig[priority] || priorityConfig.medium
-    return (
-      <Badge className={`${config.color} hover:${config.color} flex items-center gap-1`}>
-        <span>{config.icon}</span>
-        {config.label}
-      </Badge>
-    )
-  }
-
-  const getProgressPercentage = (order) => {
-    const totalItems = order.items.reduce((sum, item) => sum + item.quantity, 0)
-    const receivedItems = order.items.reduce((sum, item) => sum + (item.received || 0), 0)
-    return totalItems > 0 ? Math.round((receivedItems / totalItems) * 100) : 0
-  }
-
-  const isOverdue = (order) => {
-    const today = new Date().toISOString().split("T")[0]
-    return order.expectedDate < today && !order.deliveredDate && order.status !== "cancelled"
-  }
-
-  // Get unique suppliers for filter
-  const suppliers = [...new Set(purchaseOrders.map((order) => order.supplier))]
-
-  // Métricas para el dashboard
-  const metrics = {
-    total: filteredOrders.length,
-    pending: filteredOrders.filter((o) => ["draft", "pending_approval", "approved"].includes(o.status)).length,
-    active: filteredOrders.filter((o) => ["sent", "confirmed", "in_transit"].includes(o.status)).length,
-    overdue: filteredOrders.filter((o) => o.status === "overdue" || isOverdue(o)).length,
-    totalValue: filteredOrders.reduce((sum, o) => sum + o.totalAmount, 0),
-    avgValue:
-      filteredOrders.length > 0 ? filteredOrders.reduce((sum, o) => sum + o.totalAmount, 0) / filteredOrders.length : 0,
   }
 
   return (
-    <div className="px-4 py-6 md:px-8 md:py-7 h-full flex flex-col space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Órdenes de compra</h1>
-          <p className="text-muted-foreground">
-            Gestioná tus órdenes de compra y el seguimiento de proveedores
-          </p>
-        </div>
-        <div className="flex gap-3">
-          <Button variant="outline" onClick={() => {}} className="bg-transparent">
-            <Download className="w-4 h-4 mr-2" />
-            Exportar todo
-          </Button>
-          <Button onClick={handleCreateOrder} className="bg-primary hover:bg-primary/90">
-            <Plus className="w-4 h-4 mr-2" />
-            Nueva orden
-          </Button>
-        </div>
-      </div>
+    <Dialog open onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+        {!order ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>Orden de compra</DialogTitle>
+              <DialogDescription>{detail.isError ? "" : "Cargando…"}</DialogDescription>
+            </DialogHeader>
+            {detail.isError && <Alert message={apiErrorMessage(apiErrorCode(detail.error))} />}
+          </>
+        ) : (
+          <>
+            <DialogHeader>
+              <DialogTitle>
+                Orden N.º {order.number} · {order.supplier_name}
+              </DialogTitle>
+              <DialogDescription>
+                {STATUS_LABELS[order.status]}.
+                {order.currency === "USD" && ` Dólar a ${formatMoneyText(order.exchange_rate)}.`}
+                {order.expected_date && ` Entrega estimada ${formatDate(order.expected_date)}.`}
+              </DialogDescription>
+            </DialogHeader>
 
-      {/* Métricas rápidas */}
-      <div className="grid grid-cols-1 md:grid-cols-6 gap-4">
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-info-soft rounded-lg flex items-center justify-center">
-                <FileText className="w-5 h-5 text-info" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Total órdenes</p>
-                <p className="text-xl font-bold text-foreground">{metrics.total}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            {order.cancel_reason && <p className="text-sm">Cancelada: {order.cancel_reason}</p>}
+            {order.notes && <p className="whitespace-pre-wrap text-sm text-muted-foreground">{order.notes}</p>}
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-warning-soft rounded-lg flex items-center justify-center">
-                <Clock className="w-5 h-5 text-warning" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Pendientes</p>
-                <p className="text-xl font-bold text-foreground">{metrics.pending}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            <table className="w-full text-sm">
+              <thead className="text-left text-muted-foreground">
+                <tr>
+                  <th className="py-1 font-normal">Producto</th>
+                  <th className="py-1 text-right font-normal">Pedido</th>
+                  <th className="py-1 text-right font-normal">Recibido</th>
+                  <th className="py-1 text-right font-normal">Costo</th>
+                  <th className="py-1 text-right font-normal">Subtotal</th>
+                </tr>
+              </thead>
+              <tbody>
+                {order.items.map((i) => (
+                  <tr key={i.id} className="border-t">
+                    <td className="py-1">
+                      {i.product_name} <span className="text-muted-foreground">({i.product_sku})</span>
+                    </td>
+                    <td className="py-1 text-right">{formatQuantityText(i.quantity)}</td>
+                    <td className="py-1 text-right">{formatQuantityText(i.received_quantity)}</td>
+                    <td className="py-1 text-right">{money(i.unit_cost, order.currency)}</td>
+                    <td className="py-1 text-right">{money(i.line_total, order.currency)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <p className="text-right font-medium">
+              Total: {money(order.total, order.currency)}
+              {order.currency === "USD" && ` (${formatMoneyText(order.total_ars)})`}
+            </p>
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-warning-soft rounded-lg flex items-center justify-center">
-                <Truck className="w-5 h-5 text-warning" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">En proceso</p>
-                <p className="text-xl font-bold text-foreground">{metrics.active}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
+            {order.receipts.length > 0 && (
+              <Card>
+                <CardHeader className="pb-2">
+                  <CardTitle className="text-base">Recepciones</CardTitle>
+                </CardHeader>
+                <CardContent className="space-y-2 text-sm">
+                  {order.receipts.map((r) => (
+                    <div key={r.id}>
+                      <div className="font-medium">{formatBusinessDateTime(r.received_at)}</div>
+                      <ul className="text-muted-foreground">
+                        {r.items.map((line) => {
+                          const item = order.items.find((i) => i.id === line.order_item_id)
+                          return (
+                            <li key={line.order_item_id}>
+                              {item?.product_name ?? "Producto"}: {formatQuantityText(line.quantity)}
+                              {line.cost_updated && " (costo actualizado)"}
+                            </li>
+                          )
+                        })}
+                      </ul>
+                      {r.notes && <p className="text-muted-foreground">{r.notes}</p>}
+                    </div>
+                  ))}
+                </CardContent>
+              </Card>
+            )}
 
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-destructive-soft rounded-lg flex items-center justify-center">
-                <AlertTriangle className="w-5 h-5 text-destructive" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Vencidas</p>
-                <p className="text-xl font-bold text-foreground">{metrics.overdue}</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-success-soft rounded-lg flex items-center justify-center">
-                <DollarSign className="w-5 h-5 text-success" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Valor total</p>
-                <p className="text-xl font-bold text-foreground">
-                  {formatCurrency(metrics.totalValue)}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 bg-violet-soft rounded-lg flex items-center justify-center">
-                <TrendingUp className="w-5 h-5 text-violet" />
-              </div>
-              <div>
-                <p className="text-sm text-muted-foreground">Promedio</p>
-                <p className="text-xl font-bold text-foreground">
-                  {formatCurrency(Math.round(metrics.avgValue))}
-                </p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* Alertas de órdenes vencidas */}
-      {metrics.overdue > 0 && (
-        <Alert className="border-destructive/30 bg-destructive-soft">
-          <AlertTriangle className="h-4 w-4 text-destructive" />
-          <AlertDescription className="text-destructive">
-            Tenés {metrics.overdue} órdenes vencidas que requieren atención inmediata.
-          </AlertDescription>
-        </Alert>
-      )}
-
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="flex-1 flex flex-col">
-        <div className="flex items-center justify-between mb-6">
-          <TabsList className="grid grid-cols-5 w-[600px]">
-            <TabsTrigger value="all">Todas</TabsTrigger>
-            <TabsTrigger value="pending">Pendientes</TabsTrigger>
-            <TabsTrigger value="active">En proceso</TabsTrigger>
-            <TabsTrigger value="completed">Completadas</TabsTrigger>
-            <TabsTrigger value="urgent" className="text-destructive">
-              <Zap className="w-4 h-4 mr-1" />
-              Urgentes
-            </TabsTrigger>
-          </TabsList>
-
-          {/* Controles de búsqueda y filtros */}
-          <div className="flex gap-4 items-center">
-            <div className="relative">
-              <Search className="absolute left-3 top-1/2 transform -translate-y-1/2 text-muted-foreground w-4 h-4" />
-              <Input
-                placeholder="Buscar por número, proveedor..."
-                value={searchTerm}
-                onChange={(e) => setSearchTerm(e.target.value)}
-                className="pl-10 w-80"
-              />
-            </div>
-
-            <Dialog>
-              <DialogTrigger asChild>
-                <Button variant="outline" className="flex items-center gap-2 bg-transparent">
-                  <Filter className="w-4 h-4" />
-                  Filtros
-                </Button>
-              </DialogTrigger>
-              <DialogContent className="max-w-2xl">
-                <DialogHeader>
-                  <DialogTitle>Filtros avanzados</DialogTitle>
-                  <DialogDescription>Personaliza tu vista de órdenes de compra</DialogDescription>
-                </DialogHeader>
-                <div className="grid grid-cols-2 gap-4 py-4">
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Estado</label>
-                    <Select value={filters.status} onValueChange={(value) => setFilters({ ...filters, status: value })}>
-                      <SelectTrigger>
-                        <SelectValue placeholder="Todos los estados" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todos los estados</SelectItem>
-                        {Object.entries(statusConfig).map(([key, config]) => (
-                          <SelectItem key={key} value={key}>
-                            {config.label}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Proveedor</label>
-                    <Select
-                      value={filters.supplier}
-                      onValueChange={(value) => setFilters({ ...filters, supplier: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Todos los proveedores" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todos los proveedores</SelectItem>
-                        {suppliers.map((supplier) => (
-                          <SelectItem key={supplier} value={supplier}>
-                            {supplier}
-                          </SelectItem>
-                        ))}
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Prioridad</label>
-                    <Select
-                      value={filters.priority}
-                      onValueChange={(value) => setFilters({ ...filters, priority: value })}
-                    >
-                      <SelectTrigger>
-                        <SelectValue placeholder="Todas las prioridades" />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="all">Todas las prioridades</SelectItem>
-                        <SelectItem value="high">Alta</SelectItem>
-                        <SelectItem value="medium">Media</SelectItem>
-                        <SelectItem value="low">Baja</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Ordenar por</label>
-                    <Select value={sortBy} onValueChange={setSortBy}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="createdDate">Fecha creación</SelectItem>
-                        <SelectItem value="expectedDate">Fecha esperada</SelectItem>
-                        <SelectItem value="totalAmount">Monto total</SelectItem>
-                        <SelectItem value="status">Estado</SelectItem>
-                        <SelectItem value="supplier">Proveedor</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-
-                  <div className="space-y-2">
-                    <label className="text-sm font-medium">Orden</label>
-                    <Select value={sortOrder} onValueChange={setSortOrder}>
-                      <SelectTrigger>
-                        <SelectValue />
-                      </SelectTrigger>
-                      <SelectContent>
-                        <SelectItem value="asc">Ascendente</SelectItem>
-                        <SelectItem value="desc">Descendente</SelectItem>
-                      </SelectContent>
-                    </Select>
-                  </div>
-                </div>
-                <div className="flex justify-between">
-                  <Button
-                    variant="outline"
-                    onClick={() => setFilters({ status: "all", supplier: "all", priority: "all", dateRange: "all" })}
-                  >
-                    <X className="w-4 h-4 mr-2" />
-                    Limpiar
+            <Alert message={error} />
+            <div className="flex flex-wrap justify-end gap-2">
+              {order.status === "draft" && (
+                <>
+                  <Button variant="outline" onClick={() => onEdit(order)}>
+                    <Pencil className="mr-2 h-4 w-4" />
+                    Editar
                   </Button>
-                  <Button onClick={() => {}}>Aplicar filtros</Button>
-                </div>
-              </DialogContent>
-            </Dialog>
-          </div>
-        </div>
-
-        {/* Acciones masivas */}
-        {selectedOrders.length > 0 && (
-          <div className="flex items-center gap-4 p-4 bg-info-soft rounded-lg mb-4">
-            <span className="text-sm font-medium">{selectedOrders.length} órdenes seleccionadas</span>
-            <Select value={bulkAction} onValueChange={setBulkAction}>
-              <SelectTrigger className="w-48">
-                <SelectValue placeholder="Seleccionar acción" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="approve">Aprobar seleccionadas</SelectItem>
-                <SelectItem value="send">Enviar seleccionadas</SelectItem>
-                <SelectItem value="cancel">Cancelar seleccionadas</SelectItem>
-                <SelectItem value="export">Exportar seleccionadas</SelectItem>
-              </SelectContent>
-            </Select>
-            <Button onClick={handleBulkAction} disabled={!bulkAction}>
-              Ejecutar
-            </Button>
-            <Button variant="outline" onClick={() => setSelectedOrders([])}>
-              Limpiar selección
-            </Button>
-          </div>
+                  <Button onClick={handleSend} disabled={send.isPending}>
+                    <Send className="mr-2 h-4 w-4" />
+                    Marcar como enviada
+                  </Button>
+                </>
+              )}
+              {(order.status === "sent" || order.status === "partially_received") && (
+                <Button onClick={() => onReceive(order)}>
+                  <Truck className="mr-2 h-4 w-4" />
+                  Recibir
+                </Button>
+              )}
+              {order.status !== "received" && order.status !== "cancelled" && (
+                <Button variant="outline" onClick={() => onCancel(order)}>
+                  <Ban className="mr-2 h-4 w-4" />
+                  Cancelar orden
+                </Button>
+              )}
+            </div>
+          </>
         )}
-
-        <TabsContent value={activeTab} className="flex-1 flex flex-col">
-          <Card className="flex-1 overflow-hidden">
-            <CardContent className="p-0">
-              <div className="overflow-auto h-full">
-                <Table>
-                  <TableHeader className="sticky top-0 bg-card z-10">
-                    <TableRow>
-                      <TableHead className="w-12">
-                        <input
-                          type="checkbox"
-                          checked={selectedOrders.length === filteredOrders.length && filteredOrders.length > 0}
-                          onChange={handleSelectAll}
-                          className="rounded"
-                        />
-                      </TableHead>
-                      <TableHead>Número de orden</TableHead>
-                      <TableHead>Proveedor</TableHead>
-                      <TableHead>Estado</TableHead>
-                      <TableHead>Prioridad</TableHead>
-                      <TableHead>Progreso</TableHead>
-                      <TableHead>Monto total</TableHead>
-                      <TableHead>Fecha esperada</TableHead>
-                      <TableHead>Seguimiento</TableHead>
-                      <TableHead className="w-16">Acciones</TableHead>
-                    </TableRow>
-                  </TableHeader>
-                  <TableBody>
-                    {filteredOrders.map((order) => (
-                      <TableRow
-                        key={order.id}
-                        className={`cursor-pointer hover:bg-muted ${
-                          isOverdue(order) || order.status === "overdue" ? "bg-destructive/5" : ""
-                        }`}
-                      >
-                        <TableCell>
-                          <input
-                            type="checkbox"
-                            checked={selectedOrders.includes(order.id)}
-                            onChange={() => handleSelectOrder(order.id)}
-                            className="rounded"
-                          />
-                        </TableCell>
-                        <TableCell className="tabular font-medium">
-                          <div>
-                            {order.orderNumber}
-                            {order.notes && (
-                              <Button
-                                variant="ghost"
-                                size="sm"
-                                className="ml-2 p-1 h-6 w-6"
-                                onClick={() => setShowComments((prev) => ({ ...prev, [order.id]: !prev[order.id] }))}
-                              >
-                                <MessageSquare className="w-3 h-3" />
-                              </Button>
-                            )}
-                          </div>
-                          {showComments[order.id] && order.notes && (
-                            <div className="mt-2 p-2 bg-muted rounded text-sm">{order.notes}</div>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <div>
-                            <div className="font-medium text-foreground">{order.supplier}</div>
-                            <div className="text-sm text-muted-foreground">{order.supplierContact}</div>
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          <div className="flex flex-col gap-1">
-                            {getStatusBadge(order.status)}
-                            {(isOverdue(order) || order.status === "overdue") && (
-                              <Badge className="bg-destructive-soft text-destructive hover:bg-destructive-soft text-xs">
-                                <AlertTriangle className="w-2 h-2 mr-1" />
-                                VENCIDA
-                              </Badge>
-                            )}
-                          </div>
-                        </TableCell>
-                        <TableCell>{getPriorityBadge(order.priority)}</TableCell>
-                        <TableCell>
-                          <div className="space-y-1">
-                            <Progress value={getProgressPercentage(order)} className="w-20" />
-                            <span className="text-xs text-muted-foreground">{getProgressPercentage(order)}%</span>
-                          </div>
-                        </TableCell>
-                        <TableCell className="tabular font-semibold">{formatCurrency(order.totalAmount)}</TableCell>
-                        <TableCell className="tabular text-sm">
-                          <div className={isOverdue(order) ? "text-destructive font-medium" : ""}>
-                            {formatDate(order.expectedDate)}
-                            {isOverdue(order) && <AlertCircle className="w-4 h-4 inline ml-1" />}
-                          </div>
-                        </TableCell>
-                        <TableCell className="tabular text-sm">
-                          {order.trackingNumber ? (
-                            <Badge variant="outline" className="cursor-pointer" title="Click para rastrear">
-                              {order.trackingNumber}
-                            </Badge>
-                          ) : (
-                            <span className="text-muted-foreground">-</span>
-                          )}
-                        </TableCell>
-                        <TableCell>
-                          <DropdownMenu>
-                            <DropdownMenuTrigger asChild>
-                              <Button variant="ghost" size="sm">
-                                <MoreHorizontal className="w-4 h-4" />
-                              </Button>
-                            </DropdownMenuTrigger>
-                            <DropdownMenuContent align="end">
-                              <DropdownMenuItem onClick={() => handleViewDetails(order)}>
-                                <Eye className="w-4 h-4 mr-2" />
-                                Ver detalles
-                              </DropdownMenuItem>
-                              {order.status === "draft" && (
-                                <DropdownMenuItem onClick={() => handleEditOrder(order)}>
-                                  <Edit className="w-4 h-4 mr-2" />
-                                  Editar
-                                </DropdownMenuItem>
-                              )}
-                              {["in_transit", "confirmed"].includes(order.status) && (
-                                <DropdownMenuItem onClick={() => handleReceiveOrder(order)}>
-                                  <Package className="w-4 h-4 mr-2" />
-                                  Recibir productos
-                                </DropdownMenuItem>
-                              )}
-                              <DropdownMenuItem>
-                                <Download className="w-4 h-4 mr-2" />
-                                Descargar PDF
-                              </DropdownMenuItem>
-                              <DropdownMenuItem>
-                                <RefreshCw className="w-4 h-4 mr-2" />
-                                Duplicar orden
-                              </DropdownMenuItem>
-                              {!["delivered", "cancelled"].includes(order.status) && (
-                                <DropdownMenuItem className="text-destructive">
-                                  <X className="w-4 h-4 mr-2" />
-                                  Cancelar
-                                </DropdownMenuItem>
-                              )}
-                            </DropdownMenuContent>
-                          </DropdownMenu>
-                        </TableCell>
-                      </TableRow>
-                    ))}
-                  </TableBody>
-                </Table>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
-
-      {/* Modales */}
-      <PurchaseOrderModal order={selectedOrder} isOpen={isModalOpen} onClose={() => setIsModalOpen(false)} />
-      <PurchaseOrderDetails order={selectedOrder} isOpen={isDetailsOpen} onClose={() => setIsDetailsOpen(false)} />
-      <ReceiveOrderModal
-        order={selectedOrder}
-        isOpen={isReceiveModalOpen}
-        onClose={() => setIsReceiveModalOpen(false)}
-      />
-    </div>
+      </DialogContent>
+    </Dialog>
   )
 }
