@@ -2,8 +2,8 @@ import { expect, test, type APIRequestContext } from "@playwright/test"
 
 /**
  * Recorrido real de la Caja: login, abrir caja, venta con vuelto, ticket, producto sin stock,
- * rechazo del servidor cuando el stock se acaba en el medio, anulación (devuelve el stock) y cierre
- * con diferencia. El dueño del comercio lo crea el workflow con la CLI del operador.
+ * rechazo del servidor cuando el stock se acaba en el medio, anulación (devuelve el stock), retiro
+ * de efectivo y cierre con diferencia. El dueño del comercio lo crea el workflow con la CLI del operador.
  */
 
 const EMAIL = process.env.E2E_EMAIL ?? "dueno@ejemplo.com"
@@ -133,11 +133,21 @@ test("caja de punta a punta contra el backend real", async ({ page, request }) =
   await page.keyboard.press("Escape")
   await expect(detail).toBeHidden()
 
-  // --- Cierre con diferencia (esperado 1000: la venta en efectivo se anuló) ---------------
+  // --- Retiro de efectivo: más de lo que hay se rechaza, un retiro válido baja lo esperado --
+  await page.getByLabel("Tipo").selectOption("cash_out")
+  await page.getByLabel("Monto *").fill("5000")
+  await page.getByLabel("Motivo *").fill("Depósito en el banco")
+  await page.getByRole("button", { name: "Registrar" }).click()
+  await expect(page.getByRole("alert")).toHaveText("No hay tanto efectivo en la caja para retirar.")
+  await page.getByLabel("Monto *").fill("100")
+  await page.getByRole("button", { name: "Registrar" }).click()
+  await expect(page.getByText("$900,00").first()).toBeVisible()
+
+  // --- Cierre con diferencia (esperado 900: la venta en efectivo se anuló y se retiraron 100)
   await page.getByRole("button", { name: "Cerrar caja" }).click()
   const close = page.getByRole("dialog")
-  await expect(close).toContainText("Efectivo esperado: $1.000,00")
-  await close.getByLabel("Efectivo contado *").fill("990")
+  await expect(close).toContainText("Efectivo esperado: $900,00")
+  await close.getByLabel("Efectivo contado *").fill("890")
   await close.getByRole("button", { name: "Cerrar caja" }).click()
   await expect(close).toContainText("Caja cerrada")
   await expect(close).toContainText("−$10,00")
