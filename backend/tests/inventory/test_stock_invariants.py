@@ -143,6 +143,8 @@ async def test_app_role_cannot_truncate_movements(
         pytest.param("sale", "-1", None, id="venta-sin-referencia"),
         pytest.param("sale", "1", None, id="venta-positiva"),
         pytest.param("sale_void", "-1", None, id="anulacion-negativa"),
+        pytest.param("purchase_receipt", "1", None, id="recepcion-sin-referencia"),
+        pytest.param("purchase_receipt", "-1", None, id="recepcion-negativa"),
     ],
 )
 async def test_table_checks_reject_incoherent_rows(

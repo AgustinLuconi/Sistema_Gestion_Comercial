@@ -8,6 +8,7 @@ from app.modules.catalog.router import router as catalog_router
 from app.modules.identity.router import router as identity_router
 from app.modules.inventory.router import router as inventory_router
 from app.modules.parties.router import router as parties_router
+from app.modules.purchasing.router import router as purchasing_router
 from app.modules.sales.router import router as sales_router
 
 API_PREFIX = "/api/v1"
@@ -37,6 +38,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(catalog_router, prefix=API_PREFIX)
     app.include_router(inventory_router, prefix=API_PREFIX)
     app.include_router(sales_router, prefix=API_PREFIX)
+    app.include_router(purchasing_router, prefix=API_PREFIX)
 
     @app.get("/health")
     async def health() -> dict[str, str]:

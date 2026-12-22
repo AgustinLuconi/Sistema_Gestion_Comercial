@@ -8,8 +8,9 @@ producto inactivo), guardar el movimiento y auditar. Con el producto bloqueado, 
 simultáneos de un mismo producto se aplican de a uno: ninguno se pierde ni deja saldo negativo.
 
 `record_movement` es una operación de la API y confirma; `record_initial_stock` (alta de
-producto) y `record_sale_movement` / `record_sale_void_movement` (ventas) son para otros módulos
-y no confirman: lo hace quien las llama.
+producto), `record_sale_movement` / `record_sale_void_movement` (ventas) y
+`record_purchase_receipt_movement` (compras) son para otros módulos y no confirman: lo hace quien
+las llama.
 """
 
 from decimal import Decimal
@@ -87,6 +88,23 @@ async def record_sale_void_movement(
         quantity,
         None,
         reference=("sale", sale_id),
+        allow_inactive=True,
+    )
+
+
+async def record_purchase_receipt_movement(
+    uow: UnitOfWork, actor: UUID, product_id: UUID, quantity: Decimal, receipt_id: UUID
+) -> StockMovement:
+    """Para `purchasing`: entrada por la recepción de una compra. Se admite aunque el producto
+    esté inactivo (la mercadería llegó igual). No confirma."""
+    return await _record(
+        uow,
+        actor,
+        product_id,
+        MovementKind.purchase_receipt,
+        quantity,
+        None,
+        reference=("purchase_receipt", receipt_id),
         allow_inactive=True,
     )
 
