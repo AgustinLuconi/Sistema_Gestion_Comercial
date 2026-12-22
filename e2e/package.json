@@ -1,0 +1,12 @@
+{
+  "name": "tikea-e2e",
+  "private": true,
+  "type": "module",
+  "description": "Prueba de punta a punta de la Caja contra el backend real (corre en GitHub Actions, ver .github/workflows/e2e.yml).",
+  "scripts": {
+    "test": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.50.0"
+  }
+}

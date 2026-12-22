@@ -248,6 +248,7 @@ function SaleComposer() {
 
   const addProduct = (product: SellableProduct) => {
     setLastSale(null)
+    setError(null)
     setLines((prev) => {
       const existing = prev.find((l) => l.product.id === product.id)
       if (!existing) return [...prev, { product, quantity: "1" }]
@@ -260,9 +261,15 @@ function SaleComposer() {
     setSearch("")
   }
 
-  const setQuantity = (id: string, quantity: string) =>
+  // Un error del cobro anterior (por ejemplo, sin stock) deja de valer cuando cambia el carrito.
+  const setQuantity = (id: string, quantity: string) => {
+    setError(null)
     setLines((prev) => prev.map((l) => (l.product.id === id ? { ...l, quantity } : l)))
-  const removeLine = (id: string) => setLines((prev) => prev.filter((l) => l.product.id !== id))
+  }
+  const removeLine = (id: string) => {
+    setError(null)
+    setLines((prev) => prev.filter((l) => l.product.id !== id))
+  }
   const payAllWith = (method: PaymentMethod) => setPayments({ ...NO_PAYMENTS, [method]: total.toFixed(2) })
 
   const reset = () => {
