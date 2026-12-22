@@ -1,0 +1,94 @@
+name: E2E
+
+# Recorre la Caja en un navegador contra el backend y la base reales (no respuestas simuladas).
+on:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  caja:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          # Valor de prueba: la base solo existe dentro del job.
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      ENVIRONMENT: development
+      COOKIE_SECURE: "false"
+      DATABASE_URL: postgresql+psycopg://sc_app:sc_app_dev@localhost:5432/sistema_comercial
+      DATABASE_OWNER_URL: postgresql+psycopg://sc_owner:sc_owner_dev@localhost:5432/sistema_comercial
+      DATABASE_ADMIN_URL: postgresql+psycopg://sc_admin:sc_admin_dev@localhost:5432/sistema_comercial
+      JWT_SECRET: ci-only-fake-jwt-secret-0123456789abcdef
+      E2E_EMAIL: dueno@e2e.test
+      E2E_PASSWORD: clave-e2e-1234
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Crear roles y bases (igual que docker/db/init/01-roles.sql)
+        env:
+          PGPASSWORD: ci-only-not-a-secret
+        run: psql -h localhost -p 5432 -U postgres -v ON_ERROR_STOP=1 -f docker/db/init/01-roles.sql
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Backend (dependencias, migraciones y comercio de prueba)
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run alembic upgrade head
+          printf '%s\n' "$E2E_PASSWORD" | uv run python -m app.cli create-tenant \
+            --name "Comercio E2E" --slug comercio-e2e --owner-email "$E2E_EMAIL" --password-stdin
+
+      - name: Backend (API en el 8100)
+        working-directory: backend
+        run: |
+          nohup uv run uvicorn app.main:app --host 127.0.0.1 --port 8100 > ../api.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:8100/health && exit 0; sleep 1; done
+          cat ../api.log; exit 1
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+
+      - name: Frontend (dependencias y servidor en el 3000)
+        run: |
+          pnpm install --frozen-lockfile
+          nohup pnpm dev --host 127.0.0.1 --strictPort > web.log 2>&1 &
+          for i in $(seq 1 60); do curl -sf http://127.0.0.1:3000/ > /dev/null && exit 0; sleep 1; done
+          cat web.log; exit 1
+
+      - name: Playwright
+        working-directory: e2e
+        env:
+          E2E_BASE_URL: http://127.0.0.1:3000
+        run: |
+          npm install --no-audit --no-fund
+          npx playwright install --with-deps chromium
+          npx playwright test
+
+      - name: Logs de la API y del frontend
+        if: always()
+        run: |
+          echo "--- api.log"; tail -n 200 api.log || true
+          echo "--- web.log"; tail -n 50 web.log || true
