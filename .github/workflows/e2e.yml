@@ -37,7 +37,7 @@ jobs:
       DATABASE_OWNER_URL: postgresql+psycopg://sc_owner:sc_owner_dev@localhost:5432/sistema_comercial
       DATABASE_ADMIN_URL: postgresql+psycopg://sc_admin:sc_admin_dev@localhost:5432/sistema_comercial
       JWT_SECRET: ci-only-fake-jwt-secret-0123456789abcdef
-      E2E_EMAIL: dueno@e2e.test
+      E2E_EMAIL: dueno@ejemplo.com
       E2E_PASSWORD: clave-e2e-1234
     steps:
       - uses: actions/checkout@v4

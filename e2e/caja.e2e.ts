@@ -6,7 +6,7 @@ import { expect, test, type APIRequestContext } from "@playwright/test"
  * con diferencia. El dueño del comercio lo crea el workflow con la CLI del operador.
  */
 
-const EMAIL = process.env.E2E_EMAIL ?? "dueno@e2e.test"
+const EMAIL = process.env.E2E_EMAIL ?? "dueno@ejemplo.com"
 const PASSWORD = process.env.E2E_PASSWORD ?? "clave-e2e-1234"
 const CSRF = { "X-Requested-By": "sistema-comercial" }
 
