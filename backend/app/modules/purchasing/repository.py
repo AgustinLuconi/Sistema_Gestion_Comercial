@@ -106,7 +106,7 @@ class PurchaseOrderRepository:
                 select(Supplier.id, Supplier.name).where(Supplier.id.in_(supplier_ids))
             )
         ).all()
-        return dict(rows)  # type: ignore[arg-type]
+        return {supplier_id: name for supplier_id, name in rows}
 
     async def list(
         self,
