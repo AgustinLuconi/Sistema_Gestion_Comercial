@@ -1,6 +1,7 @@
 name: E2E
 
-# Recorre la Caja en un navegador contra el backend y la base reales (no respuestas simuladas).
+# Recorre la Caja, Compras y Reportes en un navegador contra el backend y la base reales (no respuestas
+# simuladas). Cada recorrido usa su propio comercio, así los números de uno no se mezclan con el otro.
 on:
   pull_request:
   workflow_dispatch:
@@ -39,6 +40,7 @@ jobs:
       JWT_SECRET: ci-only-fake-jwt-secret-0123456789abcdef
       E2E_EMAIL: dueno@ejemplo.com
       E2E_PASSWORD: clave-e2e-1234
+      E2E_COMPRAS_EMAIL: compras@ejemplo.com
     steps:
       - uses: actions/checkout@v4
 
@@ -56,6 +58,8 @@ jobs:
           uv run alembic upgrade head
           printf '%s\n' "$E2E_PASSWORD" | uv run python -m app.cli create-tenant \
             --name "Comercio E2E" --slug comercio-e2e --owner-email "$E2E_EMAIL" --password-stdin
+          printf '%s\n' "$E2E_PASSWORD" | uv run python -m app.cli create-tenant \
+            --name "Comercio Compras" --slug comercio-compras --owner-email "$E2E_COMPRAS_EMAIL" --password-stdin
 
       - name: Backend (API en el 8100)
         working-directory: backend
