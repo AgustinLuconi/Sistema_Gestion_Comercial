@@ -294,6 +294,191 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/purchase-orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Orders
+         * @description Órdenes de la más nueva a la más vieja.
+         */
+        get: operations["list_orders_api_v1_purchase_orders_get"];
+        put?: never;
+        /**
+         * Create Order
+         * @description Orden nueva, en borrador.
+         */
+        post: operations["create_order_api_v1_purchase_orders_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Order
+         * @description La orden con sus ítems (cuánto falta recibir de cada uno) y sus recepciones.
+         */
+        get: operations["get_order_api_v1_purchase_orders__order_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Update Order
+         * @description Cambia un borrador; `items` reemplaza la lista completa.
+         */
+        patch: operations["update_order_api_v1_purchase_orders__order_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancel Order */
+        post: operations["cancel_order_api_v1_purchase_orders__order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/receipts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Receive Order
+         * @description Registra lo que llegó: suma stock y, por línea, puede actualizar el costo.
+         */
+        post: operations["receive_order_api_v1_purchase_orders__order_id__receipts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/purchase-orders/{order_id}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Order
+         * @description Marca el borrador como enviado al proveedor: desde ahí no se edita.
+         */
+        post: operations["send_order_api_v1_purchase_orders__order_id__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/inventory": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Inventory Report
+         * @description Cuánto vale el stock hoy y qué productos están sin stock o bajo el mínimo.
+         */
+        get: operations["inventory_report_api_v1_reports_inventory_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/purchases": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Purchases Report
+         * @description Lo recibido de cada proveedor en el período, en pesos.
+         */
+        get: operations["purchases_report_api_v1_reports_purchases_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Sales Report
+         * @description Total vendido, ticket promedio, anuladas, cobros por medio y ventas por día.
+         */
+        get: operations["sales_report_api_v1_reports_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/reports/top-products": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Top Products
+         * @description Los productos más vendidos del período, por plata o por cantidad.
+         */
+        get: operations["top_products_api_v1_reports_top_products_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/sales": {
         parameters: {
             query?: never;
@@ -630,6 +815,11 @@ export interface components {
             role: "admin" | "cashier";
         };
         /**
+         * Currency
+         * @enum {string}
+         */
+        Currency: "ARS" | "USD";
+        /**
          * CustomerCategory
          * @enum {string}
          */
@@ -739,6 +929,18 @@ export interface components {
             postal_code?: string | null;
             status?: components["schemas"]["Status"] | null;
         };
+        /** DaySales */
+        DaySales: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Sales Count */
+            sales_count: number;
+            /** Total */
+            total: string;
+        };
         /**
          * DocType
          * @enum {string}
@@ -748,6 +950,33 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * InventoryReport
+         * @description Foto actual del stock de productos activos (no depende de un período).
+         */
+        InventoryReport: {
+            /** Active Products */
+            active_products: number;
+            /**
+             * Alerts
+             * @description Sin stock y bajo el mínimo, los más urgentes primero (hasta 100).
+             */
+            alerts: components["schemas"]["StockAlert"][];
+            /** Low Stock Count */
+            low_stock_count: number;
+            /** Out Of Stock Count */
+            out_of_stock_count: number;
+            /**
+             * Value At Cost
+             * @description Suma de saldo × costo, saldos positivos.
+             */
+            value_at_cost: string;
+            /**
+             * Value At Sale Price
+             * @description Suma de saldo × precio de venta.
+             */
+            value_at_sale_price: string;
         };
         /**
          * IvaCondition
@@ -828,10 +1057,207 @@ export interface components {
         };
         /**
          * MovementKind
-         * @description Tipos de movimiento. Las etapas siguientes agregan compras.
+         * @description Tipos de movimiento.
          * @enum {string}
          */
-        MovementKind: "initial" | "adjustment_in" | "adjustment_out" | "sale" | "sale_void";
+        MovementKind: "initial" | "adjustment_in" | "adjustment_out" | "sale" | "sale_void" | "purchase_receipt";
+        /** OrderCancel */
+        OrderCancel: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * OrderCreate
+         * @description Orden en borrador. Con `USD` el tipo de cambio es obligatorio; con `ARS` es 1.
+         */
+        OrderCreate: {
+            /** @default ARS */
+            currency: components["schemas"]["Currency"];
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Expected Date */
+            expected_date?: string | null;
+            /** Items */
+            items: components["schemas"]["OrderItemIn"][];
+            /** Notes */
+            notes?: string | null;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+        };
+        /** OrderItemIn */
+        OrderItemIn: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /**
+             * Unit Cost
+             * @description Costo unitario en la moneda de la orden.
+             */
+            unit_cost: number | string;
+        };
+        /** OrderItemOut */
+        OrderItemOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Line Total
+             * @description Cantidad × costo, en la moneda de la orden.
+             */
+            line_total: string;
+            /** Pending Quantity */
+            pending_quantity: string;
+            /** Position */
+            position: number;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Quantity */
+            quantity: string;
+            /** Received Quantity */
+            received_quantity: string;
+            /** Unit Cost */
+            unit_cost: string;
+        };
+        /** OrderOut */
+        OrderOut: {
+            /** Cancel Reason */
+            cancel_reason: string | null;
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Created By
+             * Format: uuid
+             */
+            created_by: string;
+            currency: components["schemas"]["Currency"];
+            /** Exchange Rate */
+            exchange_rate: string;
+            /** Expected Date */
+            expected_date: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["OrderItemOut"][];
+            /** Notes */
+            notes: string | null;
+            /** Number */
+            number: number;
+            /** Receipts */
+            receipts: components["schemas"]["ReceiptOut"][];
+            /** Sent At */
+            sent_at: string | null;
+            status: components["schemas"]["OrderStatus"];
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /**
+             * Total
+             * @description Total en la moneda de la orden.
+             */
+            total: string;
+            /**
+             * Total Ars
+             * @description Total en pesos (total × tipo de cambio).
+             */
+            total_ars: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * OrderStatus
+         * @enum {string}
+         */
+        OrderStatus: "draft" | "sent" | "partially_received" | "received" | "cancelled";
+        /** OrderSummary */
+        OrderSummary: {
+            /** Cancelled At */
+            cancelled_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            currency: components["schemas"]["Currency"];
+            /** Exchange Rate */
+            exchange_rate: string;
+            /** Expected Date */
+            expected_date: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Number */
+            number: number;
+            /** Sent At */
+            sent_at: string | null;
+            status: components["schemas"]["OrderStatus"];
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /**
+             * Total
+             * @description Total en la moneda de la orden.
+             */
+            total: string;
+            /**
+             * Total Ars
+             * @description Total en pesos (total × tipo de cambio).
+             */
+            total_ars: string;
+        };
+        /**
+         * OrderUpdate
+         * @description Cambios a un borrador. `items` reemplaza la lista completa.
+         */
+        OrderUpdate: {
+            currency?: components["schemas"]["Currency"] | null;
+            /** Exchange Rate */
+            exchange_rate?: number | string | null;
+            /** Expected Date */
+            expected_date?: string | null;
+            /** Items */
+            items?: components["schemas"]["OrderItemIn"][] | null;
+            /** Notes */
+            notes?: string | null;
+            /** Supplier Id */
+            supplier_id?: string | null;
+        };
         /** Page[CashSessionOut] */
         Page_CashSessionOut_: {
             /** Items */
@@ -858,6 +1284,17 @@ export interface components {
         Page_CustomerOut_: {
             /** Items */
             items: components["schemas"]["CustomerOut"][];
+            /** Page */
+            page: number;
+            /** Page Size */
+            page_size: number;
+            /** Total */
+            total: number;
+        };
+        /** Page[OrderSummary] */
+        Page_OrderSummary_: {
+            /** Items */
+            items: components["schemas"]["OrderSummary"][];
             /** Page */
             page: number;
             /** Page Size */
@@ -926,11 +1363,31 @@ export interface components {
          * @enum {string}
          */
         PaymentMethod: "cash" | "transfer" | "card";
+        /** PaymentShare */
+        PaymentShare: {
+            /** Amount */
+            amount: string;
+            method: components["schemas"]["PaymentMethod"];
+        };
         /** PaymentTotal */
         PaymentTotal: {
             /** Amount */
             amount: string;
             method: components["schemas"]["PaymentMethod"];
+        };
+        /** Period */
+        Period: {
+            /**
+             * Date From
+             * Format: date
+             */
+            date_from: string;
+            /**
+             * Date To
+             * Format: date
+             * @description Inclusive.
+             */
+            date_to: string;
         };
         /**
          * Permission
@@ -1074,6 +1531,22 @@ export interface components {
             /** Stock Quantity */
             stock_quantity: string;
         };
+        /** ProductSales */
+        ProductSales: {
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Product Name */
+            product_name: string;
+            /** Product Sku */
+            product_sku: string;
+            /** Quantity */
+            quantity: string;
+            /** Total */
+            total: string;
+        };
         /**
          * ProductUpdate
          * @description Edición parcial: solo se aplican los campos enviados. Sin saldo ni precio.
@@ -1106,6 +1579,81 @@ export interface components {
             status?: components["schemas"]["Status"] | null;
             /** Supplier Id */
             supplier_id?: string | null;
+        };
+        /**
+         * PurchasesReport
+         * @description Lo recibido en el período (por fecha de recepción), valuado al costo de la orden en
+         *     pesos.
+         */
+        PurchasesReport: {
+            period: components["schemas"]["Period"];
+            /** Suppliers */
+            suppliers: components["schemas"]["SupplierPurchases"][];
+            /** Total Ars */
+            total_ars: string;
+        };
+        /** ReceiptCreate */
+        ReceiptCreate: {
+            /** Lines */
+            lines: components["schemas"]["ReceiptLineIn"][];
+            /** Notes */
+            notes?: string | null;
+        };
+        /** ReceiptItemOut */
+        ReceiptItemOut: {
+            /** Cost Updated */
+            cost_updated: boolean;
+            /**
+             * Order Item Id
+             * Format: uuid
+             */
+            order_item_id: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Quantity */
+            quantity: string;
+        };
+        /** ReceiptLineIn */
+        ReceiptLineIn: {
+            /**
+             * Item Id
+             * Format: uuid
+             * @description Ítem de la orden que se recibe.
+             */
+            item_id: string;
+            /** Quantity */
+            quantity: number | string;
+            /**
+             * Update Cost
+             * @description Si es verdadero, el costo del producto pasa a ser el de este ítem en pesos (costo × tipo de cambio) y se recalcula su precio de venta.
+             * @default false
+             */
+            update_cost: boolean;
+        };
+        /** ReceiptOut */
+        ReceiptOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["ReceiptItemOut"][];
+            /** Notes */
+            notes: string | null;
+            /**
+             * Received At
+             * Format: date-time
+             */
+            received_at: string;
+            /**
+             * Received By
+             * Format: uuid
+             */
+            received_by: string;
         };
         /**
          * Role
@@ -1252,10 +1800,53 @@ export interface components {
             reason: string;
         };
         /**
+         * SalesReport
+         * @description Ventas no anuladas del período (por fecha de la venta, en hora argentina).
+         */
+        SalesReport: {
+            /**
+             * Average Ticket
+             * @description Total / cantidad de ventas; 0 si no hubo.
+             */
+            average_ticket: string;
+            /**
+             * By Day
+             * @description Un día por fila, también los días sin ventas.
+             */
+            by_day: components["schemas"]["DaySales"][];
+            /** Payments */
+            payments: components["schemas"]["PaymentShare"][];
+            period: components["schemas"]["Period"];
+            /** Sales Count */
+            sales_count: number;
+            /** Total */
+            total: string;
+            /** Voided Count */
+            voided_count: number;
+            /** Voided Total */
+            voided_total: string;
+        };
+        /**
          * Status
          * @enum {string}
          */
         Status: "active" | "inactive";
+        /** StockAlert */
+        StockAlert: {
+            /** Min Stock */
+            min_stock: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Product Id
+             * Format: uuid
+             */
+            product_id: string;
+            /** Sku */
+            sku: string;
+            /** Stock Quantity */
+            stock_quantity: string;
+        };
         /**
          * StockLevel
          * @description `sin_stock`: saldo 0; `bajo`: 0 < saldo ≤ min_stock; `en_stock`: saldo > min_stock (o
@@ -1375,6 +1966,20 @@ export interface components {
             /** Website */
             website: string | null;
         };
+        /** SupplierPurchases */
+        SupplierPurchases: {
+            /** Receipts Count */
+            receipts_count: number;
+            /**
+             * Supplier Id
+             * Format: uuid
+             */
+            supplier_id: string;
+            /** Supplier Name */
+            supplier_name: string;
+            /** Total Ars */
+            total_ars: string;
+        };
         /**
          * SupplierUpdate
          * @description Edición parcial: solo se aplican los campos enviados.
@@ -1422,6 +2027,12 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /** TopProductsReport */
+        TopProductsReport: {
+            /** Items */
+            items: components["schemas"]["ProductSales"][];
+            period: components["schemas"]["Period"];
         };
         /** UpdateMembershipRequest */
         UpdateMembershipRequest: {
@@ -2407,6 +3018,395 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StockMovementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_orders_api_v1_purchase_orders_get: {
+        parameters: {
+            query?: {
+                supplier_id?: string | null;
+                status?: components["schemas"]["OrderStatus"] | null;
+                page?: number;
+                page_size?: number;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Page_OrderSummary_"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_order_api_v1_purchase_orders_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_order_api_v1_purchase_orders__order_id__get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_order_api_v1_purchase_orders__order_id__patch: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderUpdate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_order_api_v1_purchase_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderCancel"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    receive_order_api_v1_purchase_orders__order_id__receipts_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReceiptCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_order_api_v1_purchase_orders__order_id__send_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    inventory_report_api_v1_reports_inventory_get: {
+        parameters: {
+            query?: never;
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InventoryReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    purchases_report_api_v1_reports_purchases_get: {
+        parameters: {
+            query?: {
+                /** @description Desde (inclusive). */
+                date_from?: string | null;
+                /** @description Hasta (inclusive). */
+                date_to?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PurchasesReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sales_report_api_v1_reports_sales_get: {
+        parameters: {
+            query?: {
+                /** @description Desde (inclusive). */
+                date_from?: string | null;
+                /** @description Hasta (inclusive). */
+                date_to?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    top_products_api_v1_reports_top_products_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+                order_by?: "total" | "quantity";
+                /** @description Desde (inclusive). */
+                date_from?: string | null;
+                /** @description Hasta (inclusive). */
+                date_to?: string | null;
+            };
+            header?: {
+                authorization?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TopProductsReport"];
                 };
             };
             /** @description Validation Error */
