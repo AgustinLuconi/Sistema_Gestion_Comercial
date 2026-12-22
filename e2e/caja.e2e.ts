@@ -120,6 +120,7 @@ test("caja de punta a punta contra el backend real", async ({ page, request }) =
   await page.getByRole("button", { name: /^Cobrar/ }).click()
   await expect(page.getByRole("alert")).toHaveText("No hay stock suficiente: el saldo no puede quedar negativo.")
   await page.getByRole("button", { name: "Quitar Ultimo E2E" }).click()
+  await expect(page.getByRole("alert")).toHaveCount(0)
 
   // --- Anulación: vuelve el stock y sale de los totales -------------------------------------
   await page.getByRole("button", { name: /N\.º 1/ }).click()

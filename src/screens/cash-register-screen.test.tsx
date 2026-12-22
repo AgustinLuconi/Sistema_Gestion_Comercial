@@ -172,4 +172,8 @@ it("muestra el error del servidor si otro cajero se llevó el stock", async () =
   expect((await screen.findByRole("alert")).textContent).toBe(
     "No hay stock suficiente: el saldo no puede quedar negativo.",
   )
+
+  // Al quitar el producto, el aviso del cobro fallido desaparece.
+  await user.click(screen.getByRole("button", { name: "Quitar Gaseosa 2L" }))
+  expect(screen.queryByRole("alert")).toBeNull()
 })
