@@ -1,580 +1,278 @@
-import { useState, useMemo } from "react"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Button } from "@/components/ui/button"
+import { useState } from "react"
+import { AlertTriangle, DollarSign, Package, ShoppingCart, Truck } from "lucide-react"
+import { Bar, BarChart, CartesianGrid, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts"
+
+import { apiErrorCode, apiErrorMessage } from "@/api/errors"
+import { $api } from "@/api/query"
+import { NativeSelect } from "@/components/native-select"
 import { Badge } from "@/components/ui/badge"
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs"
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
-import {
-  BarChart,
-  Bar,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  Legend,
-  ResponsiveContainer,
-  LineChart,
-  Line,
-  PieChart,
-  Pie,
-  Cell,
-  AreaChart,
-  Area,
-} from "recharts"
-import { TrendingUp, Package, DollarSign, AlertTriangle, Download } from "lucide-react"
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogTrigger,
-  DialogDescription,
-} from "@/components/ui/dialog"
-import { DatePickerWithRange } from "@/components/ui/date-range-picker"
-import { Checkbox } from "@/components/ui/checkbox"
-import { formatCompactCurrency, formatCurrency, formatNumber, formatPercent } from "@/lib/format"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { Input } from "@/components/ui/input"
+import { Label } from "@/components/ui/label"
+import { formatMoneyText, formatQuantityText } from "@/lib/decimal-format"
+import { formatCompactCurrency, formatDate } from "@/lib/format"
+import { PAYMENT_LABELS } from "./cash-options"
 
-// Datos de ejemplo para los reportes
-const inventoryData = [
-  { month: "Ene", stockValue: 2400000, products: 1200, lowStock: 15 },
-  { month: "Feb", stockValue: 2600000, products: 1250, lowStock: 12 },
-  { month: "Mar", stockValue: 2800000, products: 1300, lowStock: 8 },
-  { month: "Abr", stockValue: 2750000, products: 1280, lowStock: 10 },
-  { month: "May", stockValue: 2900000, products: 1350, lowStock: 6 },
-  { month: "Jun", stockValue: 3100000, products: 1400, lowStock: 4 },
-]
+const PRESETS = [
+  { days: 7, label: "Últimos 7 días" },
+  { days: 30, label: "Últimos 30 días" },
+  { days: 90, label: "Últimos 90 días" },
+] as const
 
-const salesData = [
-  { month: "Ene", revenue: 850000, profit: 180000, orders: 245 },
-  { month: "Feb", revenue: 920000, profit: 195000, orders: 268 },
-  { month: "Mar", revenue: 1100000, profit: 235000, orders: 312 },
-  { month: "Abr", revenue: 980000, profit: 210000, orders: 289 },
-  { month: "May", revenue: 1250000, profit: 275000, orders: 356 },
-  { month: "Jun", revenue: 1400000, profit: 315000, orders: 398 },
-]
+/** "2026-12-22" de hoy en hora argentina, como corta los días el servidor. */
+function todayInArgentina(): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "America/Argentina/Buenos_Aires" }).format(new Date())
+}
 
-const topProductsData = [
-  { name: "Laptop Dell XPS", sales: 145, revenue: 261000 },
-  { name: 'Monitor Samsung 24"', sales: 132, revenue: 59400 },
-  { name: "Mouse Logitech", sales: 298, revenue: 35760 },
-  { name: "Teclado Corsair", sales: 87, revenue: 19140 },
-  { name: "Impresora Canon", sales: 76, revenue: 21280 },
-]
+function minusDays(isoDate: string, days: number): string {
+  const [y, m, d] = isoDate.split("-").map(Number)
+  const date = new Date(Date.UTC(y, m - 1, d - days))
+  return date.toISOString().slice(0, 10)
+}
 
-const categoryData = [
-  { name: "Computadoras", value: 35, color: "#14A08C" },
-  { name: "Periféricos", value: 28, color: "#4C7CE0" },
-  { name: "Impresoras", value: 18, color: "#E59A2F" },
-  { name: "Accesorios", value: 12, color: "#8B6CEF" },
-  { name: "Otros", value: 7, color: "#7C8796" },
-]
+function Alert({ message }: { message: string | null }) {
+  if (!message) return null
+  return (
+    <div role="alert" className="rounded-lg border border-destructive/50 p-3 text-sm text-destructive">
+      {message}
+    </div>
+  )
+}
 
-const lowStockProducts = [
-  { name: "Laptop Dell XPS 13", current: 2, minimum: 5, status: "critical" },
-  { name: "Mouse Logitech MX", current: 1, minimum: 10, status: "critical" },
-  { name: "Teclado Mecánico", current: 3, minimum: 8, status: "warning" },
-  { name: 'Monitor LG 27"', current: 4, minimum: 6, status: "warning" },
-]
+function Stat({ label, value, icon: Icon }: { label: string; value: string; icon: typeof DollarSign }) {
+  return (
+    <Card>
+      <CardContent className="flex items-center justify-between p-4">
+        <div>
+          <p className="text-sm text-muted-foreground">{label}</p>
+          <p className="text-2xl font-semibold">{value}</p>
+        </div>
+        <Icon className="h-6 w-6 text-muted-foreground" />
+      </CardContent>
+    </Card>
+  )
+}
 
+/** Reportes del comercio: ventas del período, lo más vendido, el stock de hoy y lo comprado. */
 export function ReportsScreen() {
-  const [dateRange, setDateRange] = useState({
-    from: new Date(2024, 0, 1),
-    to: new Date(),
+  const today = todayInArgentina()
+  const [dateTo, setDateTo] = useState(today)
+  const [dateFrom, setDateFrom] = useState(minusDays(today, 29))
+  const [orderBy, setOrderBy] = useState<"total" | "quantity">("total")
+  const query = { date_from: dateFrom, date_to: dateTo }
+
+  const sales = $api.useQuery("get", "/api/v1/reports/sales", { params: { query } })
+  const top = $api.useQuery("get", "/api/v1/reports/top-products", {
+    params: { query: { ...query, order_by: orderBy, limit: 10 } },
   })
-  const [selectedPeriod, setSelectedPeriod] = useState("6months")
-  const [selectedMetrics, setSelectedMetrics] = useState(["revenue", "profit", "orders"])
-  const [isExporting, setIsExporting] = useState(false)
-  const [customDateRange, setCustomDateRange] = useState<{ from: Date | undefined; to: Date | undefined }>({
-    from: undefined,
-    to: undefined,
-  })
+  const inventory = $api.useQuery("get", "/api/v1/reports/inventory")
+  const purchases = $api.useQuery("get", "/api/v1/reports/purchases", { params: { query } })
 
-  const totalRevenue = salesData.reduce((sum, item) => sum + item.revenue, 0)
-  const totalProfit = salesData.reduce((sum, item) => sum + item.profit, 0)
-  const currentStockValue = inventoryData[inventoryData.length - 1]?.stockValue || 0
-  const profitMargin = (totalProfit / totalRevenue) * 100
-
-  const handleExportReport = async (format: "pdf" | "excel" | "csv") => {
-    setIsExporting(true)
-
-    // Simular proceso de exportación
-    await new Promise((resolve) => setTimeout(resolve, 2000))
-
-    const fileName = `reporte_${selectedPeriod}_${new Date().toISOString().split("T")[0]}`
-
-    if (format === "csv") {
-      const csvContent = [
-        ["Mes", "Ingresos", "Ganancia", "Órdenes"].join(","),
-        ...salesData.map((item) => [item.month, item.revenue, item.profit, item.orders].join(",")),
-      ].join("\n")
-
-      const blob = new Blob([csvContent], { type: "text/csv" })
-      const url = window.URL.createObjectURL(blob)
-      const a = document.createElement("a")
-      a.href = url
-      a.download = `${fileName}.csv`
-      a.click()
-      window.URL.revokeObjectURL(url)
-    }
-
-    setIsExporting(false)
+  const applyPreset = (days: number) => {
+    setDateTo(today)
+    setDateFrom(minusDays(today, days - 1))
   }
-
-  const filteredSalesData = useMemo(() => {
-    if (!customDateRange.from || !customDateRange.to) {
-      return salesData
-    }
-
-    return salesData.filter((item) => {
-      // Aquí iría la lógica real de filtrado por fechas
-      return true
-    })
-  }, [customDateRange, salesData])
+  const periodError = sales.isError ? apiErrorMessage(apiErrorCode(sales.error)) : null
 
   return (
-    <div className="px-4 py-6 md:px-8 md:py-7 space-y-6 overflow-auto h-full">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <h1 className="text-2xl font-bold tracking-tight tabular tracking-tight text-foreground">Reportes</h1>
-        <div className="flex items-center gap-3">
-          <Select value={selectedPeriod} onValueChange={setSelectedPeriod}>
-            <SelectTrigger className="w-40">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="1month">Último mes</SelectItem>
-              <SelectItem value="3months">Últimos 3 meses</SelectItem>
-              <SelectItem value="6months">Últimos 6 meses</SelectItem>
-              <SelectItem value="1year">Último año</SelectItem>
-            </SelectContent>
-          </Select>
-          <Dialog>
-            <DialogTrigger asChild>
-              <Button variant="outline" className="flex items-center gap-2 bg-transparent" disabled={isExporting}>
-                <Download className="w-4 h-4" />
-                {isExporting ? "Exportando..." : "Exportar"}
-              </Button>
-            </DialogTrigger>
-            <DialogContent className="max-w-md">
-              <DialogHeader>
-                <DialogTitle>Exportar reportes</DialogTitle>
-                <DialogDescription>Elegí el formato y las métricas que querés exportar</DialogDescription>
-              </DialogHeader>
-              <div className="space-y-4 py-4">
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Rango de fechas personalizado</label>
-                  <DatePickerWithRange date={customDateRange} setDate={setCustomDateRange} className="w-full" />
-                </div>
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold">Reportes</h1>
+        <p className="text-muted-foreground">Cómo vienen las ventas, el stock y las compras.</p>
+      </div>
 
-                <div className="space-y-2">
-                  <label className="text-sm font-medium">Métricas a incluir</label>
-                  <div className="space-y-2">
-                    {[
-                      { id: "revenue", label: "Ingresos" },
-                      { id: "profit", label: "Ganancia" },
-                      { id: "orders", label: "Órdenes" },
-                      { id: "inventory", label: "Inventario" },
-                    ].map((metric) => (
-                      <div key={metric.id} className="flex items-center space-x-2">
-                        <Checkbox
-                          id={metric.id}
-                          checked={selectedMetrics.includes(metric.id)}
-                          onCheckedChange={(checked) => {
-                            if (checked) {
-                              setSelectedMetrics([...selectedMetrics, metric.id])
-                            } else {
-                              setSelectedMetrics(selectedMetrics.filter((m) => m !== metric.id))
-                            }
-                          }}
-                        />
-                        <label htmlFor={metric.id} className="text-sm">
-                          {metric.label}
-                        </label>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-
-                <div className="flex gap-2">
-                  <Button
-                    onClick={() => handleExportReport("csv")}
-                    disabled={isExporting || selectedMetrics.length === 0}
-                    className="flex-1"
-                  >
-                    Exportar CSV
-                  </Button>
-                  <Button
-                    onClick={() => handleExportReport("pdf")}
-                    disabled={isExporting || selectedMetrics.length === 0}
-                    variant="outline"
-                    className="flex-1"
-                  >
-                    Exportar PDF
-                  </Button>
-                </div>
-              </div>
-            </DialogContent>
-          </Dialog>
+      <div className="flex flex-wrap items-end gap-3">
+        <div className="space-y-1">
+          <Label htmlFor="rep-from">Desde</Label>
+          <Input id="rep-from" type="date" value={dateFrom} onChange={(e) => setDateFrom(e.target.value)} />
+        </div>
+        <div className="space-y-1">
+          <Label htmlFor="rep-to">Hasta</Label>
+          <Input id="rep-to" type="date" value={dateTo} onChange={(e) => setDateTo(e.target.value)} />
+        </div>
+        <div className="flex gap-2">
+          {PRESETS.map((p) => (
+            <button
+              key={p.days}
+              type="button"
+              className="rounded-md border px-3 py-2 text-sm hover:bg-muted"
+              onClick={() => applyPreset(p.days)}
+            >
+              {p.label}
+            </button>
+          ))}
         </div>
       </div>
+      <Alert message={periodError} />
 
-      {/* Métricas principales */}
-      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <Card className="">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ingresos totales</CardTitle>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-success-soft text-success">
-              <DollarSign className="h-4 w-4" />
-            </span>
+      {sales.data && (
+        <>
+          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            <Stat label="Vendido" value={formatMoneyText(sales.data.total)} icon={DollarSign} />
+            <Stat label="Ventas" value={String(sales.data.sales_count)} icon={ShoppingCart} />
+            <Stat label="Ticket promedio" value={formatMoneyText(sales.data.average_ticket)} icon={DollarSign} />
+            <Stat
+              label="Anuladas"
+              value={`${sales.data.voided_count} (${formatMoneyText(sales.data.voided_total)})`}
+              icon={AlertTriangle}
+            />
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-base">Ventas por día</CardTitle>
+              </CardHeader>
+              <CardContent className="h-64">
+                <ResponsiveContainer width="100%" height="100%">
+                  <BarChart data={sales.data.by_day.map((d) => ({ day: d.day, total: Number(d.total) }))}>
+                    <CartesianGrid strokeDasharray="3 3" vertical={false} />
+                    <XAxis dataKey="day" tickFormatter={(v: string) => formatDate(v).split(" ").slice(0, 2).join(" ")} />
+                    <YAxis tickFormatter={(v: number) => formatCompactCurrency(v)} width={60} />
+                    <Tooltip
+                      labelFormatter={(v) => formatDate(String(v))}
+                      formatter={(v) => [formatMoneyText(String(v)), "Vendido"]}
+                    />
+                    <Bar dataKey="total" fill="var(--color-primary, #2563eb)" radius={[4, 4, 0, 0]} />
+                  </BarChart>
+                </ResponsiveContainer>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader>
+                <CardTitle className="text-base">Cobros por medio de pago</CardTitle>
+              </CardHeader>
+              <CardContent>
+                {sales.data.payments.length === 0 ? (
+                  <p className="text-sm text-muted-foreground">Sin cobros en el período.</p>
+                ) : (
+                  <ul className="space-y-2 text-sm" aria-label="Cobros por medio de pago">
+                    {sales.data.payments.map((p) => (
+                      <li key={p.method} className="flex justify-between">
+                        <span>{PAYMENT_LABELS[p.method]}</span>
+                        <span className="font-medium">{formatMoneyText(p.amount)}</span>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </>
+      )}
+
+      <div className="grid gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-2">
+            <CardTitle className="text-base">Más vendidos</CardTitle>
+            <NativeSelect
+              aria-label="Ordenar más vendidos"
+              className="w-auto"
+              value={orderBy}
+              onChange={(e) => setOrderBy(e.target.value === "quantity" ? "quantity" : "total")}
+            >
+              <option value="total">Por plata</option>
+              <option value="quantity">Por cantidad</option>
+            </NativeSelect>
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold tracking-tight tabular text-success">{formatCurrency(totalRevenue)}</div>
-            <div className="flex items-center text-xs text-muted-foreground">
-              <TrendingUp className="w-3 h-3 mr-1 text-success" />
-              +12.5% vs período anterior
-            </div>
+            {top.data && top.data.items.length === 0 && (
+              <p className="text-sm text-muted-foreground">Sin ventas en el período.</p>
+            )}
+            {top.data && top.data.items.length > 0 && (
+              <ol className="space-y-2 text-sm" aria-label="Productos más vendidos">
+                {top.data.items.map((p) => (
+                  <li key={p.product_id} className="flex justify-between gap-2">
+                    <span>
+                      {p.product_name} <span className="text-muted-foreground">({p.product_sku})</span>
+                    </span>
+                    <span className="whitespace-nowrap font-medium">
+                      {formatQuantityText(p.quantity)} · {formatMoneyText(p.total)}
+                    </span>
+                  </li>
+                ))}
+              </ol>
+            )}
           </CardContent>
         </Card>
 
-        <Card className="">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Ganancia total</CardTitle>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-info-soft text-info">
-              <TrendingUp className="h-4 w-4" />
-            </span>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tracking-tight tabular text-foreground">{formatCurrency(totalProfit)}</div>
-            <div className="flex items-center text-xs text-muted-foreground">Margen: {formatPercent(profitMargin)}</div>
-          </CardContent>
-        </Card>
-
-        <Card className="">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Valor inventario</CardTitle>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-muted text-muted-foreground">
-              <Package className="h-4 w-4" />
-            </span>
-          </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tracking-tight tabular text-muted-foreground">
-              {formatCurrency(currentStockValue)}
-            </div>
-            <div className="flex items-center text-xs text-muted-foreground">
-              <TrendingUp className="w-3 h-3 mr-1 text-success" />
-              +8.2% vs mes anterior
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="">
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Productos bajo stock
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-base">
+              <Package className="h-4 w-4" /> Stock hoy
             </CardTitle>
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-destructive-soft text-destructive">
-              <AlertTriangle className="h-4 w-4" />
-            </span>
           </CardHeader>
-          <CardContent>
-            <div className="text-2xl font-bold tracking-tight tabular text-destructive">{lowStockProducts.length}</div>
-            <div className="flex items-center text-xs text-muted-foreground">Requieren reposición</div>
+          <CardContent className="space-y-3 text-sm">
+            {inventory.isError && <Alert message={apiErrorMessage(apiErrorCode(inventory.error))} />}
+            {inventory.data && (
+              <>
+                <div className="grid grid-cols-2 gap-2">
+                  <p>
+                    Valor al costo: <span className="font-medium">{formatMoneyText(inventory.data.value_at_cost)}</span>
+                  </p>
+                  <p>
+                    Valor a precio de venta:{" "}
+                    <span className="font-medium">{formatMoneyText(inventory.data.value_at_sale_price)}</span>
+                  </p>
+                  <p>Productos activos: {inventory.data.active_products}</p>
+                  <p>
+                    Sin stock: {inventory.data.out_of_stock_count} · Bajo mínimo: {inventory.data.low_stock_count}
+                  </p>
+                </div>
+                {inventory.data.alerts.length > 0 && (
+                  <ul className="divide-y rounded-lg border" aria-label="Productos para reponer">
+                    {inventory.data.alerts.map((a) => (
+                      <li key={a.product_id} className="flex items-center justify-between px-3 py-2">
+                        <span>
+                          {a.name} <span className="text-muted-foreground">({a.sku})</span>
+                        </span>
+                        {Number(a.stock_quantity) === 0 ? (
+                          <Badge variant="destructive">Sin stock</Badge>
+                        ) : (
+                          <Badge variant="secondary">
+                            {formatQuantityText(a.stock_quantity)} de {formatQuantityText(a.min_stock ?? "0")}
+                          </Badge>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </>
+            )}
           </CardContent>
         </Card>
       </div>
 
-      {/* Tabs para diferentes tipos de reportes */}
-      <Tabs defaultValue="sales" className="space-y-6">
-        <TabsList className="grid w-full grid-cols-4">
-          <TabsTrigger value="sales">Ventas</TabsTrigger>
-          <TabsTrigger value="inventory">Inventario</TabsTrigger>
-          <TabsTrigger value="products">Productos</TabsTrigger>
-          <TabsTrigger value="analysis">Análisis</TabsTrigger>
-        </TabsList>
-
-        {/* Reporte de Ventas */}
-        <TabsContent value="sales" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">
-                  Tendencia de ingresos
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={filteredSalesData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis tickFormatter={formatCompactCurrency} />
-                    <Tooltip formatter={(value) => [formatCurrency(Number(value)), "Ingresos"]} />
-                    <Area type="monotone" dataKey="revenue" stroke="#14A08C" fill="#14A08C" fillOpacity={0.3} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">
-                  Ingresos vs ganancia
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={filteredSalesData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis tickFormatter={formatCompactCurrency} />
-                    <Tooltip formatter={(value) => formatCurrency(Number(value))} />
-                    <Legend />
-                    <Bar radius={[6, 6, 0, 0]} dataKey="revenue" fill="#4C7CE0" name="Ingresos" />
-                    <Bar radius={[6, 6, 0, 0]} dataKey="profit" fill="#14A08C" name="Ganancia" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base font-semibold text-foreground">
-                Productos más vendidos
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <ResponsiveContainer width="100%" height={300}>
-                <BarChart data={topProductsData} layout="horizontal">
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis type="number" tickFormatter={formatCompactCurrency} />
-                  <YAxis dataKey="name" type="category" width={120} />
-                  <Tooltip formatter={(value) => [formatCurrency(Number(value)), "Ingresos"]} />
-                  <Bar radius={[6, 6, 0, 0]} dataKey="revenue" fill="#14A08C" />
-                </BarChart>
-              </ResponsiveContainer>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Reporte de Inventario */}
-        <TabsContent value="inventory" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">
-                  Valor del inventario
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={inventoryData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis tickFormatter={formatCompactCurrency} />
-                    <Tooltip formatter={(value) => [formatCurrency(Number(value)), "Valor"]} />
-                    <Line type="monotone" dataKey="stockValue" stroke="#7C8796" strokeWidth={3} />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">
-                  Distribución por categoría
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <PieChart>
-                    <Pie
-                      data={categoryData}
-                      cx="50%"
-                      cy="50%"
-                      labelLine={false}
-                      label={({ name, percent }) => `${name} ${formatPercent(percent * 100, 0)}`}
-                      outerRadius={80}
-                      fill="#8B6CEF"
-                      dataKey="value"
-                    >
-                      {categoryData.map((entry, index) => (
-                        <Cell key={`cell-${index}`} fill={entry.color} />
-                      ))}
-                    </Pie>
-                    <Tooltip />
-                  </PieChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
-
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base font-semibold text-foreground">
-                Productos con bajo stock
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {lowStockProducts.map((product, index) => (
-                  <div key={index} className="flex items-center justify-between p-3 border rounded-lg">
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`w-3 h-3 rounded-full ${
-                          product.status === "critical" ? "bg-destructive" : "bg-warning"
-                        }`}
-                      />
-                      <span className="font-medium text-foreground">{product.name}</span>
-                    </div>
-                    <div className="flex items-center gap-4">
-                      <div className="text-right">
-                        <div className="text-sm text-muted-foreground">Stock actual</div>
-                        <div className="font-semibold">{product.current} unidades</div>
-                      </div>
-                      <div className="text-right">
-                        <div className="text-sm text-muted-foreground">Mínimo</div>
-                        <div className="font-semibold">{product.minimum} unidades</div>
-                      </div>
-                      <Badge variant={product.status === "critical" ? "destructive" : "secondary"}>
-                        {product.status === "critical" ? "Crítico" : "Advertencia"}
-                      </Badge>
-                    </div>
-                  </div>
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Truck className="h-4 w-4" /> Compras recibidas
+          </CardTitle>
+        </CardHeader>
+        <CardContent className="text-sm">
+          {purchases.data && purchases.data.suppliers.length === 0 && (
+            <p className="text-muted-foreground">No se recibieron compras en el período.</p>
+          )}
+          {purchases.data && purchases.data.suppliers.length > 0 && (
+            <>
+              <ul className="space-y-2" aria-label="Compras por proveedor">
+                {purchases.data.suppliers.map((s) => (
+                  <li key={s.supplier_id} className="flex justify-between">
+                    <span>
+                      {s.supplier_name}{" "}
+                      <span className="text-muted-foreground">
+                        ({s.receipts_count} {s.receipts_count === 1 ? "recepción" : "recepciones"})
+                      </span>
+                    </span>
+                    <span className="font-medium">{formatMoneyText(s.total_ars)}</span>
+                  </li>
                 ))}
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-
-        {/* Reporte de Productos */}
-        <TabsContent value="products" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">
-                  Rotación de productos
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <BarChart data={topProductsData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="name" angle={-45} textAnchor="end" height={80} />
-                    <YAxis />
-                    <Tooltip />
-                    <Bar radius={[6, 6, 0, 0]} dataKey="sales" fill="#4C7CE0" name="Unidades vendidas" />
-                  </BarChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">
-                  Evolución del stock
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={inventoryData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
-                    <Legend />
-                    <Line type="monotone" dataKey="products" stroke="#14A08C" name="Total Productos" />
-                    <Line type="monotone" dataKey="lowStock" stroke="#E0584C" name="Bajo Stock" />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
-        </TabsContent>
-
-        {/* Análisis Avanzado */}
-        <TabsContent value="analysis" className="space-y-6">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">
-                  Análisis de rentabilidad
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={filteredSalesData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis tickFormatter={(value) => `${value}%`} />
-                    <Tooltip
-                      formatter={(value, name, props) => [
-                        `${formatPercent((Number(value) / (props.payload?.revenue || 1)) * 100, 1)}`,
-                        "Margen de Ganancia",
-                      ]}
-                    />
-                    <Area type="monotone" dataKey="profit" stroke="#E59A2F" fill="#E59A2F" fillOpacity={0.3} />
-                  </AreaChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-
-            <Card>
-              <CardHeader>
-                <CardTitle className="text-base font-semibold text-foreground">
-                  Tendencia de órdenes
-                </CardTitle>
-              </CardHeader>
-              <CardContent>
-                <ResponsiveContainer width="100%" height={300}>
-                  <LineChart data={filteredSalesData}>
-                    <CartesianGrid strokeDasharray="3 3" />
-                    <XAxis dataKey="month" />
-                    <YAxis />
-                    <Tooltip />
-                    <Line type="monotone" dataKey="orders" stroke="#8B6CEF" strokeWidth={3} name="Órdenes" />
-                  </LineChart>
-                </ResponsiveContainer>
-              </CardContent>
-            </Card>
-          </div>
-
-          {/* Resumen ejecutivo */}
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base font-semibold text-foreground">
-                Resumen ejecutivo
-              </CardTitle>
-            </CardHeader>
-            <CardContent>
-              <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <div className="text-center p-4 bg-success-soft rounded-lg">
-                  <div className="text-2xl font-bold tracking-tight tabular text-success mb-2">
-                    {formatPercent(
-                      ((filteredSalesData[filteredSalesData.length - 1]?.revenue - filteredSalesData[0]?.revenue) /
-                        filteredSalesData[0]?.revenue) *
-                        100,
-                    )}
-                  </div>
-                  <div className="text-sm text-muted-foreground">Crecimiento en ventas</div>
-                </div>
-                <div className="text-center p-4 bg-info-soft rounded-lg">
-                  <div className="text-2xl font-bold tracking-tight tabular text-foreground mb-2">
-                    {inventoryData[inventoryData.length - 1]?.products || 0}
-                  </div>
-                  <div className="text-sm text-muted-foreground">Productos activos</div>
-                </div>
-                <div className="text-center p-4 bg-muted rounded-lg">
-                  <div className="text-2xl font-bold tracking-tight tabular text-muted-foreground mb-2">
-                    {formatNumber(
-                      filteredSalesData.reduce((sum, item) => sum + item.orders, 0) / filteredSalesData.length,
-                    )}
-                  </div>
-                  <div className="text-sm text-muted-foreground">Órdenes promedio/mes</div>
-                </div>
-              </div>
-            </CardContent>
-          </Card>
-        </TabsContent>
-      </Tabs>
+              </ul>
+              <p className="mt-3 text-right font-medium">Total: {formatMoneyText(purchases.data.total_ars)}</p>
+            </>
+          )}
+        </CardContent>
+      </Card>
     </div>
   )
 }

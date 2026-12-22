@@ -137,7 +137,8 @@ jobs:
           src/screens/cash-register-screen.tsx src/screens/cash-register-screen.test.tsx
           src/screens/cash-dialogs.tsx src/screens/cash-options.ts
           src/screens/purchase-orders-screen.tsx src/screens/purchase-order-dialogs.tsx
-          src/screens/purchase-options.ts
+          src/screens/purchase-options.ts src/screens/purchase-orders-screen.test.tsx
+          src/screens/reports-screen.tsx src/screens/reports-screen.test.tsx
 
       # `tsc` sale con error mientras haya errores previos en src/screens/, así que se guarda la
       # salida en un archivo (sin tubería) y se evalúa aparte. Sin `shell:` explícito: bash -e.
