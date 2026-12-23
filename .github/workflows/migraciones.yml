@@ -1,0 +1,57 @@
+name: Migraciones
+
+# Aplica las migraciones a la base de producción (Neon) cuando cambian en main, o a mano desde
+# Actions. Necesita el secreto NEON_OWNER_URL (usuario sc_owner); sin él, no hace nada.
+on:
+  push:
+    branches: [main]
+    paths:
+      - "backend/alembic/**"
+      - "backend/app/**"
+      - "docker/neon/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: migraciones
+  cancel-in-progress: false
+
+jobs:
+  migrar:
+    runs-on: ubuntu-latest
+    env:
+      NEON_OWNER_URL: ${{ secrets.NEON_OWNER_URL }}
+    steps:
+      - name: ¿Está configurada la base?
+        id: check
+        run: |
+          if [ -z "$NEON_OWNER_URL" ]; then
+            echo "Falta el secreto NEON_OWNER_URL: no hay base de producción configurada. No se migra nada."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@v4
+        if: steps.check.outputs.skip != 'true'
+
+      - name: Privilegios por defecto (se puede repetir)
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          url="${NEON_OWNER_URL/postgresql+psycopg:/postgresql:}"
+          docker run --rm -v "$PWD/docker/neon:/sql:ro" postgres:18-alpine \
+            psql "$url" -v ON_ERROR_STOP=1 -f /sql/02-privilegios.sql
+
+      - uses: astral-sh/setup-uv@v6
+        if: steps.check.outputs.skip != 'true'
+
+      - name: alembic upgrade head
+        if: steps.check.outputs.skip != 'true'
+        working-directory: backend
+        run: |
+          # Settings exige DATABASE_URL y un JWT_SECRET de producción aunque alembic no los use.
+          export ENVIRONMENT=production DATABASE_URL="$NEON_OWNER_URL" DATABASE_OWNER_URL="$NEON_OWNER_URL"
+          export JWT_SECRET="$(openssl rand -hex 32)"
+          uv sync --frozen --no-dev
+          uv run alembic upgrade head
+          uv run alembic current

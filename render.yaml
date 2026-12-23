@@ -1,0 +1,25 @@
+# API de Tikea en Render (plan gratis). Render → New → Blueprint → este repo.
+# La base es externa (Neon) y las migraciones las corre GitHub Actions: ver docs/despliegue-gratis.md.
+services:
+  - type: web
+    name: tikea-api
+    runtime: docker
+    plan: free
+    # Cerca de Neon (AWS us-east-1) y lo más cerca de Argentina que ofrece Render.
+    region: virginia
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: ./backend
+    healthCheckPath: /health
+    envVars:
+      - key: ENVIRONMENT
+        value: production
+      - key: COOKIE_SECURE
+        value: "true"
+      # Render termina el HTTPS y el puerto no es accesible de otra forma.
+      - key: FORWARDED_ALLOW_IPS
+        value: "*"
+      # URL de Neon con el usuario sc_app (se pide al crear el Blueprint).
+      - key: DATABASE_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true

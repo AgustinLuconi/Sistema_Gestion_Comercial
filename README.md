@@ -50,7 +50,7 @@ Scripts disponibles:
 
 > CI exige `tsc` sin errores y eslint limpio en los archivos que hoy lo están (algunos de la etapa 0 todavía no; ver [deuda técnica](docs/deuda-tecnica.md)).
 
-Para publicarla en un servidor, ver [despliegue](docs/despliegue.md).
+Para publicarla en un servidor propio, ver [despliegue](docs/despliegue.md); gratis con Neon, Render y Vercel, ver [despliegue gratis](docs/despliegue-gratis.md).
 
 ## Estructura
 

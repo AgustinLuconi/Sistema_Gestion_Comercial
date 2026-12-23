@@ -1,0 +1,97 @@
+name: Armado gratis
+
+# Prueba el armado gratis (docs/despliegue-gratis.md) contra un Postgres que imita a Neon: el
+# dueño del proyecto (neondb_owner) no es superusuario pero puede crear roles y saltarse RLS, como
+# en Neon. Con eso corre los scripts de docker/neon, toda la suite de tests, la CLI y la copia de
+# seguridad (volcado como neondb_owner y lectura del volcado).
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "docker/neon/**"
+      - ".github/workflows/armado-gratis.yml"
+      - ".github/workflows/migraciones.yml"
+      - ".github/workflows/copia-seguridad.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: armado-gratis-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  neon-simulado:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18-alpine
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: ci-only-not-a-secret
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -h 127.0.0.1 -U postgres"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    env:
+      PGHOST: localhost
+      NEON_OWNER: postgresql://neondb_owner:neon0123456789@localhost:5432/tikea_test
+      # Lo que la guía pide cargar, apuntando a la base que imita a Neon (copiadas como las da Neon,
+      # sin `+psycopg`: Settings le agrega el driver).
+      ENVIRONMENT: test
+      COOKIE_SECURE: "false"
+      DATABASE_URL: postgresql://sc_app:app0123456789@localhost:5432/tikea_test
+      DATABASE_OWNER_URL: postgresql://sc_owner:owner0123456789@localhost:5432/tikea_test
+      DATABASE_ADMIN_URL: postgresql://neondb_owner:neon0123456789@localhost:5432/tikea_test
+      JWT_SECRET: prueba-armado-gratis-0123456789abcdefghijkl
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Proyecto tipo Neon (dueño sin superusuario)
+        env:
+          PGPASSWORD: ci-only-not-a-secret
+        run: |
+          psql -U postgres -v ON_ERROR_STOP=1 <<'SQL'
+          CREATE ROLE neondb_owner LOGIN PASSWORD 'neon0123456789' CREATEDB CREATEROLE BYPASSRLS;
+          CREATE DATABASE tikea_test OWNER neondb_owner;
+          SQL
+
+      - name: Paso 1 de la guía (SQL Editor como neondb_owner)
+        run: |
+          sed -e 's/__SC_OWNER_PASSWORD__/owner0123456789/' -e 's/__SC_APP_PASSWORD__/app0123456789/' \
+            docker/neon/01-roles.sql | psql "$NEON_OWNER" -v ON_ERROR_STOP=1
+
+      - name: Paso 2 (lo que hace el workflow Migraciones, como sc_owner)
+        run: psql "$DATABASE_OWNER_URL" -v ON_ERROR_STOP=1 -f docker/neon/02-privilegios.sql
+
+      - name: sc_app no puede saltarse RLS
+        run: |
+          test "$(psql "$DATABASE_URL" -tAc "select rolbypassrls from pg_roles where rolname = current_user")" = "f"
+
+      - uses: astral-sh/setup-uv@v6
+
+      - name: Toda la suite de tests con estos roles
+        working-directory: backend
+        run: |
+          uv sync --frozen
+          uv run pytest -q
+
+      - name: CLI del operador con la URL de neondb_owner
+        working-directory: backend
+        run: |
+          printf '%s\n' 'clave-armado-1234' | uv run python -m app.cli create-tenant \
+            --name "Comercio Gratis" --slug gratis --owner-email dueno@ejemplo.com --password-stdin
+
+      - name: Copia de seguridad como neondb_owner (igual que el workflow)
+        run: |
+          set -euo pipefail
+          docker run --rm --network host postgres:18-alpine \
+            pg_dump "$DATABASE_ADMIN_URL" -Fc --no-owner --no-privileges > copia.dump
+          test -s copia.dump
+          docker run --rm --network host -v "$PWD:/w" postgres:18-alpine \
+            pg_restore --data-only -t tenants -f - /w/copia.dump | grep -q 'Comercio Gratis'
+          echo "El volcado tiene los datos del comercio."
