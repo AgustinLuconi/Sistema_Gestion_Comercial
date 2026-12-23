@@ -1,0 +1,75 @@
+name: Despliegue
+
+# Levanta el docker-compose de producción tal cual (imágenes, Caddy, migraciones) y prueba que la
+# web, la API y el login respondan a través de Caddy. Sin dominio: Caddy sirve en el puerto 80.
+on:
+  pull_request:
+    paths:
+      - "backend/**"
+      - "src/**"
+      - "docker/**"
+      - "Dockerfile.web"
+      - "docker-compose.prod.yml"
+      - "package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/deploy-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compose-prod:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      DOMAIN: ":80"
+      # Valores solo para este job (la base vive y muere dentro del runner).
+      JWT_SECRET: prueba-de-despliegue-0123456789abcdefghijklmnop
+      POSTGRES_PASSWORD: pg0123456789abcdef
+      SC_OWNER_PASSWORD: owner0123456789abcdef
+      SC_APP_PASSWORD: app0123456789abcdef
+      SC_ADMIN_PASSWORD: admin0123456789abcdef
+      COMPOSE: docker compose -f docker-compose.prod.yml
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Validar el compose
+        run: $COMPOSE config --quiet
+
+      - name: Construir y levantar
+        run: |
+          $COMPOSE up -d --build
+          for i in $(seq 1 120); do curl -fsS http://localhost/health && exit 0; sleep 3; done
+          $COMPOSE ps; $COMPOSE logs --no-color --tail 100; exit 1
+
+      - name: Crear un comercio con la CLI
+        run: |
+          printf '%s\n' 'clave-despliegue-1234' | $COMPOSE run --rm -T cli create-tenant \
+            --name "Comercio Despliegue" --slug despliegue --owner-email dueno@ejemplo.com --password-stdin
+
+      - name: La web, la API y el login responden a través de Caddy
+        run: |
+          set -e
+          curl -fsS http://localhost/health
+          curl -fsS http://localhost/ | grep -q '<div id="root"'
+          curl -fsS http://localhost/caja | grep -q '<div id="root"'   # rutas del frontend
+          code=$(curl -s -o login.json -w '%{http_code}' http://localhost/api/v1/auth/login \
+            -H 'Content-Type: application/json' -H 'X-Requested-By: sistema-comercial' \
+            -d '{"email":"dueno@ejemplo.com","password":"clave-despliegue-1234"}')
+          cat login.json; echo
+          test "$code" = "200"
+          curl -sI http://localhost/ | grep -qi '^x-content-type-options: nosniff'
+          # La base no está publicada fuera de compose.
+          ! (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null
+
+      - name: El worker sigue corriendo
+        run: test "$($COMPOSE ps --status running --services | grep -c worker)" = "1"
+
+      - name: Logs
+        if: always()
+        run: $COMPOSE logs --no-color --tail 200

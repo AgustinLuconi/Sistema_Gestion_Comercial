@@ -259,7 +259,7 @@ async def test_admin_can_use_sequences_of_tables_created_after_migrations(
     """Privilegios por defecto: una tabla nueva de sc_owner con `serial` es usable por sc_admin."""
     from app.core.config import get_settings
 
-    url = get_settings().database_owner_url
+    url = get_settings().owner_url()
     assert_test_database(url)
     owner = create_async_engine(url, poolclass=NullPool)
     try:

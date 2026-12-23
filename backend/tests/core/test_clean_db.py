@@ -9,8 +9,8 @@ from tests.db_guard import truncate_public_tables
 async def test_truncate_handles_identity_columns(migrated_db: None) -> None:
     """Regresion: sc_admin no es dueño de las secuencias de identidad de tablas ajenas."""
     settings = get_settings()
-    owner = create_async_engine(settings.database_owner_url, poolclass=NullPool)
-    admin = create_async_engine(settings.database_admin_url, poolclass=NullPool)
+    owner = create_async_engine(settings.owner_url(), poolclass=NullPool)
+    admin = create_async_engine(settings.admin_url(), poolclass=NullPool)
     try:
         async with owner.begin() as conn:
             await conn.execute(text("drop table if exists identity_probe"))

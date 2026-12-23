@@ -37,7 +37,7 @@ async def migrated_db() -> None:
     """Corre `alembic upgrade head` con sc_owner contra la base de test."""
     from app.core.config import get_settings
 
-    assert_test_database(get_settings().database_owner_url)
+    assert_test_database(get_settings().owner_url())
     config = Config(str(BACKEND_DIR / "alembic.ini"))
     # env.py arranca su propio event loop: se ejecuta fuera del loop de los tests.
     await asyncio.to_thread(command.upgrade, config, "head")
@@ -47,8 +47,8 @@ async def migrated_db() -> None:
 async def admin_db(migrated_db: None) -> AsyncIterator[AsyncSession]:
     from app.core.config import get_settings
 
-    assert_test_database(get_settings().database_admin_url)
-    engine = create_async_engine(get_settings().database_admin_url, poolclass=NullPool)
+    assert_test_database(get_settings().admin_url())
+    engine = create_async_engine(get_settings().admin_url(), poolclass=NullPool)
     try:
         async with AsyncSession(engine, expire_on_commit=False) as session:
             yield session
@@ -61,7 +61,7 @@ async def clean_db(migrated_db: None) -> None:
     """Trunca (con sc_admin) todas las tablas de `public` salvo alembic_version y Procrastinate."""
     from app.core.config import get_settings
 
-    url = get_settings().database_admin_url
+    url = get_settings().admin_url()
     assert_test_database(url)
     engine = create_async_engine(url, poolclass=NullPool)
     try:

@@ -37,6 +37,9 @@ async def test_docs_hidden_in_production() -> None:
 
 async def test_docs_hidden_when_environment_unset(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ENVIRONMENT", raising=False)
+    # Sin ENVIRONMENT se asume producción: exige cookie segura y un secreto que no sea de ejemplo.
+    monkeypatch.setenv("COOKIE_SECURE", "true")
+    monkeypatch.setenv("JWT_SECRET", "s" * 40)
     settings = Settings(_env_file=None)  # type: ignore[call-arg]
     assert settings.environment == "production"
     app = create_app(settings)
