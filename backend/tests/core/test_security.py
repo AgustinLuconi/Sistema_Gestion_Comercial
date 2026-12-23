@@ -156,7 +156,7 @@ def test_short_jwt_secret_rejected_outside_development() -> None:
         with pytest.raises(ValidationError):
             Settings(environment=env, **kwargs)  # type: ignore[arg-type]
     Settings(environment="development", **kwargs)  # type: ignore[arg-type]
-    Settings(environment="production", **{**kwargs, "jwt_secret": "s" * 32})  # type: ignore[arg-type]
+    Settings(environment="production", cookie_secure=True, **{**kwargs, "jwt_secret": "s" * 32})  # type: ignore[arg-type]
 
 
 def _token_with_exp(exp: object) -> str:
@@ -243,6 +243,7 @@ def test_api_settings_work_without_owner_and_admin_urls(monkeypatch: pytest.Monk
         "environment": "production",
         "database_url": "postgresql+psycopg://a:b@localhost/db",
         "jwt_secret": "s" * 40,
+        "cookie_secure": True,
         "_env_file": None,
     }
     settings = Settings(**values)
