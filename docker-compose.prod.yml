@@ -1,0 +1,111 @@
+# Producción en un solo servidor (VPS): base, migraciones, API, worker y web con HTTPS.
+#   cp .env.prod.example .env.prod   # y completar los valores
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# Ver docs/despliegue.md.
+name: tikea
+
+x-app-db: &app-db
+  # La API y el worker solo conocen a sc_app (sin BYPASSRLS, no dueño de las tablas).
+  ENVIRONMENT: production
+  DATABASE_URL: postgresql+psycopg://sc_app:${SC_APP_PASSWORD:?}@db:5432/sistema_comercial
+  JWT_SECRET: ${JWT_SECRET:?falta JWT_SECRET}
+  COOKIE_SECURE: "true"
+
+services:
+  db:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    # Sin `ports`: la base solo es accesible desde la red interna de compose.
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?falta POSTGRES_PASSWORD}
+      SC_OWNER_PASSWORD: ${SC_OWNER_PASSWORD:?falta SC_OWNER_PASSWORD}
+      SC_APP_PASSWORD: ${SC_APP_PASSWORD:?falta SC_APP_PASSWORD}
+      SC_ADMIN_PASSWORD: ${SC_ADMIN_PASSWORD:?falta SC_ADMIN_PASSWORD}
+    volumes:
+      - pgdata:/var/lib/postgresql
+      - ./docker/db/init-prod:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  # Corre las migraciones y termina. Es el único servicio con la URL del dueño de las tablas.
+  migrate:
+    build: ./backend
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg://sc_app:${SC_APP_PASSWORD:?}@db:5432/sistema_comercial
+      DATABASE_OWNER_URL: postgresql+psycopg://sc_owner:${SC_OWNER_PASSWORD:?}@db:5432/sistema_comercial
+      JWT_SECRET: ${JWT_SECRET:?}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  api:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      <<: *app-db
+      # Solo se aceptan X-Forwarded-* de la red interna de compose (donde está Caddy).
+      FORWARDED_ALLOW_IPS: "*"
+    # Sin `ports`: solo Caddy (en la misma red) llega a la API.
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    build: ./backend
+    restart: unless-stopped
+    command: ["procrastinate", "--app=app.worker.procrastinate_app", "worker"]
+    environment:
+      <<: *app-db
+    healthcheck:
+      disable: true
+    depends_on:
+      db:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.web
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?falta DOMAIN}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Herramienta del operador (crear el primer comercio). No arranca con `up`:
+  #   docker compose -f docker-compose.prod.yml --env-file .env.prod run --rm cli \
+  #     create-tenant --name "Mi comercio" --slug mi-comercio --owner-email yo@ejemplo.com
+  cli:
+    build: ./backend
+    profiles: ["tools"]
+    entrypoint: ["python", "-m", "app.cli"]
+    environment:
+      ENVIRONMENT: production
+      DATABASE_URL: postgresql+psycopg://sc_app:${SC_APP_PASSWORD:?}@db:5432/sistema_comercial
+      DATABASE_ADMIN_URL: postgresql+psycopg://sc_admin:${SC_ADMIN_PASSWORD:?}@db:5432/sistema_comercial
+      JWT_SECRET: ${JWT_SECRET:?}
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  pgdata:
+  caddy_data:
+  caddy_config:

@@ -48,7 +48,9 @@ Scripts disponibles:
 | `pnpm typecheck` | Verifica tipos con `tsc --noEmit` |
 | `pnpm lint` | Ejecuta ESLint |
 
-> `typecheck` y `lint` arrastran errores previos en algunos archivos de la etapa 0 (ver [deuda técnica](docs/deuda-tecnica.md)). CI exige eslint limpio en los archivos que hoy lo están y que el total de errores de `tsc` no suba de 75.
+> CI exige `tsc` sin errores y eslint limpio en los archivos que hoy lo están (algunos de la etapa 0 todavía no; ver [deuda técnica](docs/deuda-tecnica.md)).
+
+Para publicarla en un servidor, ver [despliegue](docs/despliegue.md).
 
 ## Estructura
 

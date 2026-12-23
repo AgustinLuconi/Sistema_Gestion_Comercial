@@ -39,7 +39,7 @@ def _configure(**kwargs: object) -> None:
 
 
 def run_migrations_offline() -> None:
-    _configure(url=get_settings().database_owner_url, literal_binds=True)
+    _configure(url=get_settings().owner_url(), literal_binds=True)
     with context.begin_transaction():
         context.run_migrations()
 
@@ -51,7 +51,7 @@ def _run_sync(connection: Connection) -> None:
 
 
 async def run_migrations_online() -> None:
-    engine = create_async_engine(get_settings().database_owner_url, poolclass=pool.NullPool)
+    engine = create_async_engine(get_settings().owner_url(), poolclass=pool.NullPool)
     async with engine.connect() as connection:
         await connection.run_sync(_run_sync)
     await engine.dispose()

@@ -1,0 +1,13 @@
+# Frontend de producción: se compila con Vite y lo sirve Caddy, que además pasa /api al backend y
+# saca el certificado HTTPS solo (Let's Encrypt) cuando DOMAIN es un dominio real.
+FROM node:24-slim AS build
+WORKDIR /src
+RUN corepack enable
+COPY package.json pnpm-lock.yaml ./
+RUN pnpm install --frozen-lockfile
+COPY . .
+RUN pnpm build
+
+FROM caddy:2-alpine
+COPY docker/web/Caddyfile /etc/caddy/Caddyfile
+COPY --from=build /src/dist /srv

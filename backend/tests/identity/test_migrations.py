@@ -25,7 +25,7 @@ IDENTITY_SEQUENCES = {"audit_log_id_seq", "login_attempts_id_seq"}
 
 async def _public_objects() -> tuple[set[str], int, int]:
     """Tablas y secuencias de `public` (salvo alembic_version) y cantidad de políticas."""
-    engine = create_async_engine(get_settings().database_owner_url, poolclass=NullPool)
+    engine = create_async_engine(get_settings().owner_url(), poolclass=NullPool)
     try:
         async with engine.connect() as conn:
             relations = set(
@@ -50,7 +50,7 @@ async def _public_objects() -> tuple[set[str], int, int]:
 
 
 async def test_upgrade_downgrade_roundtrip(migrated_db: None) -> None:
-    assert_test_database(get_settings().database_owner_url)
+    assert_test_database(get_settings().owner_url())
     config = Config(str(BACKEND_DIR / "alembic.ini"))
 
     # env.py arranca su propio event loop: se ejecuta fuera del loop de los tests.
@@ -70,7 +70,7 @@ async def test_upgrade_downgrade_roundtrip(migrated_db: None) -> None:
 async def _admin_sequence_privileges() -> tuple[bool, bool, bool]:
     """(default de sc_owner da USAGE a sc_admin, sc_admin usa procrastinate_jobs_id_seq,
     sc_admin usa audit_log_id_seq)."""
-    engine = create_async_engine(get_settings().database_owner_url, poolclass=NullPool)
+    engine = create_async_engine(get_settings().owner_url(), poolclass=NullPool)
     try:
         async with engine.connect() as conn:
             default_acl = await conn.scalar(
@@ -97,7 +97,7 @@ async def _admin_sequence_privileges() -> tuple[bool, bool, bool]:
 
 
 async def test_admin_sequences_migration_roundtrip(migrated_db: None) -> None:
-    assert_test_database(get_settings().database_owner_url)
+    assert_test_database(get_settings().owner_url())
     config = Config(str(BACKEND_DIR / "alembic.ini"))
 
     assert await _admin_sequence_privileges() == (True, True, True)

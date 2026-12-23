@@ -1,6 +1,7 @@
 import base64
 import json
 from datetime import timedelta
+from typing import Any
 from uuid import uuid4
 
 import jwt
@@ -215,3 +216,37 @@ def test_validation_error_does_not_leak_secret(monkeypatch: pytest.MonkeyPatch) 
         Settings(_env_file=None, jwt_secret=secret, **_SETTINGS_KWARGS)  # type: ignore[call-arg,arg-type]
     assert secret not in str(exc_info.value)
     assert secret not in repr(exc_info.value)
+
+
+def _settings(**values: Any) -> Settings:
+    return Settings(**{**_SETTINGS_KWARGS, **values})
+
+
+def test_production_requires_secure_cookie_and_a_real_secret() -> None:
+    strong = "s" * 40
+    with pytest.raises(ValidationError):
+        _settings(environment="production", cookie_secure=False, jwt_secret=strong)
+    for dev_secret in (
+        "dev-only-secret-change-me-0123456789abcdef",
+        "ci-only-fake-jwt-secret-0123456789abcdef",
+    ):
+        with pytest.raises(ValidationError):
+            _settings(environment="production", jwt_secret=dev_secret)
+    # En desarrollo y en tests los secretos de ejemplo siguen sirviendo.
+    _settings(environment="test", jwt_secret="ci-only-fake-jwt-secret-0123456789abcdef")
+
+
+def test_api_settings_work_without_owner_and_admin_urls(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("DATABASE_OWNER_URL", raising=False)
+    monkeypatch.delenv("DATABASE_ADMIN_URL", raising=False)
+    values: dict[str, Any] = {
+        "environment": "production",
+        "database_url": "postgresql+psycopg://a:b@localhost/db",
+        "jwt_secret": "s" * 40,
+        "_env_file": None,
+    }
+    settings = Settings(**values)
+    with pytest.raises(RuntimeError, match="DATABASE_OWNER_URL"):
+        settings.owner_url()
+    with pytest.raises(RuntimeError, match="DATABASE_ADMIN_URL"):
+        settings.admin_url()

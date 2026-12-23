@@ -59,7 +59,7 @@ async def tenant_session(
 @asynccontextmanager
 async def admin_session() -> AsyncIterator[AsyncSession]:
     """Sesión del rol `sc_admin` (BYPASSRLS). Solo para CLI y tests, nunca para la API."""
-    engine = create_async_engine(get_settings().database_admin_url)
+    engine = create_async_engine(get_settings().admin_url())
     try:
         async with AsyncSession(engine, expire_on_commit=False) as session:
             async with session.begin():

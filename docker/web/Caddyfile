@@ -1,0 +1,28 @@
+# DOMAIN: el dominio público (por ejemplo tikea.midominio.com). Con un dominio real Caddy pide el
+# certificado HTTPS solo; con ":80" sirve sin HTTPS (solo para probar en una red local).
+{$DOMAIN::80} {
+	encode zstd gzip
+
+	# La API vive en el mismo origen: así la cookie de sesión no necesita CORS.
+	handle /api/* {
+		reverse_proxy api:8000
+	}
+	handle /health {
+		reverse_proxy api:8000
+	}
+
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+
+	header {
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		Permissions-Policy "camera=(), microphone=(), geolocation=()"
+		-Server
+	}
+}

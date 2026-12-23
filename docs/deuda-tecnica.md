@@ -83,7 +83,15 @@ Puntos diferidos, agrupados por la etapa en que conviene atenderlos. Los de la e
 - `sc_app` puede borrar `purchase_order_items` (el borrador reemplaza sus ítems); la regla "solo en borrador" la sostiene la aplicación, no la base.
 - Recepción sin "deshacer": un error de carga se corrige con un ajuste de stock.
 
+## Resuelto en la etapa 4 (despliegue)
+
+- Imagen de uv fijada (0.14.0) y `COPY --chown` en lugar de `chown -R`.
+- `docker-compose.prod.yml` con `restart` y `healthcheck`, sin el puerto de la base publicado, y la API y el worker solo con `sc_app` (OWNER solo en `migrate`, ADMIN solo en la CLI como servicio de un solo uso).
+- En producción la API no arranca con `COOKIE_SECURE=false` ni con un `JWT_SECRET` de ejemplo.
+- `docker-compose.yml` (desarrollo) sigue publicando la base en 5440: es solo para la máquina local.
+
 ## Etapa 4 (endurecimiento y despliegue)
+
 
 - Email completo en `audit_log.data`: decidir la retención.
 - `sc_app` tiene escritura sobre `alembic_version`: `REVOKE`.
@@ -92,11 +100,6 @@ Puntos diferidos, agrupados por la etapa en que conviene atenderlos. Los de la e
 - `last_login_at` se registra antes de validar el comercio.
 - `forwarded-allow-ips` por fijar en el despliegue real.
 - `ip="unknown"` comparte bucket de throttle.
-- api/worker con URLs de owner/admin en su entorno: solo `migrate` necesita OWNER; la CLI como servicio de un solo uso.
-- Imagen de uv sin fijar.
-- `chown -R` duplica la capa: usar `COPY --chown`.
-- Sin `restart` ni `healthcheck` en api/worker.
-- Puerto 5440 publicado en todas las interfaces.
 - CLI: traceback ante EOF/Ctrl-C y config incompleta; reutiliza un usuario con `is_active=false`; lee la contraseña con la transacción abierta; rama `IntegrityError` sin test.
 - Argon2 dentro de la transacción con advisory lock: una ráfaga de logins agota el pool 5+10.
 - Log `auth.corrupt_password_hash` en ERROR sin rate limit.

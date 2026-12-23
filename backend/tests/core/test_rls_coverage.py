@@ -156,7 +156,7 @@ async def test_every_tenant_table_has_strict_rls(admin_db: AsyncSession) -> None
 @pytest.fixture
 async def owner_tx(migrated_db: None) -> AsyncIterator[AsyncConnection]:
     """Conexión de sc_owner dentro de una transacción que siempre se revierte."""
-    url = get_settings().database_owner_url
+    url = get_settings().owner_url()
     assert_test_database(url)
     engine = create_async_engine(url, poolclass=NullPool)
     try:

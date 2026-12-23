@@ -20,7 +20,7 @@ USER = uuid.uuid4()
 @pytest.fixture
 async def rls_probe(migrated_db: None) -> AsyncIterator[None]:
     """Tabla de prueba creada por sc_owner con el helper de RLS; se elimina al terminar."""
-    owner = create_async_engine(get_settings().database_owner_url, poolclass=NullPool)
+    owner = create_async_engine(get_settings().owner_url(), poolclass=NullPool)
     try:
         async with owner.begin() as conn:
             await conn.execute(text("drop table if exists rls_probe"))
