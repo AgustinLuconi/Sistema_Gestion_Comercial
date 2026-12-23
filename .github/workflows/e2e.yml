@@ -41,6 +41,7 @@ jobs:
       E2E_EMAIL: dueno@ejemplo.com
       E2E_PASSWORD: clave-e2e-1234
       E2E_COMPRAS_EMAIL: compras@ejemplo.com
+      E2E_COBERTURA_EMAIL: cobertura@ejemplo.com
     steps:
       - uses: actions/checkout@v4
 
@@ -60,6 +61,8 @@ jobs:
             --name "Comercio E2E" --slug comercio-e2e --owner-email "$E2E_EMAIL" --password-stdin
           printf '%s\n' "$E2E_PASSWORD" | uv run python -m app.cli create-tenant \
             --name "Comercio Compras" --slug comercio-compras --owner-email "$E2E_COMPRAS_EMAIL" --password-stdin
+          printf '%s\n' "$E2E_PASSWORD" | uv run python -m app.cli create-tenant \
+            --name "Comercio Cobertura" --slug comercio-cobertura --owner-email "$E2E_COBERTURA_EMAIL" --password-stdin
 
       - name: Backend (API en el 8100)
         working-directory: backend
