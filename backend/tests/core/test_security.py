@@ -251,3 +251,17 @@ def test_api_settings_work_without_owner_and_admin_urls(monkeypatch: pytest.Monk
         settings.owner_url()
     with pytest.raises(RuntimeError, match="DATABASE_ADMIN_URL"):
         settings.admin_url()
+
+
+def test_database_urls_copied_from_providers_get_the_psycopg_driver() -> None:
+    settings = _settings(
+        environment="test",
+        jwt_secret="s" * 40,
+        database_url="postgresql://sc_app:x@ep-1.us-east-1.aws.neon.tech/neondb?sslmode=require",
+        database_owner_url="postgres://sc_owner:x@host/db",
+    )
+    assert settings.database_url == (
+        "postgresql+psycopg://sc_app:x@ep-1.us-east-1.aws.neon.tech/neondb?sslmode=require"
+    )
+    assert settings.owner_url() == "postgresql+psycopg://sc_owner:x@host/db"
+    assert settings.admin_url() == "postgresql+psycopg://a:b@localhost/db"  # ya tenía el driver

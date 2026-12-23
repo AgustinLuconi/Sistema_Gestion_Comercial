@@ -1,7 +1,7 @@
 from functools import lru_cache
 from typing import Literal
 
-from pydantic import SecretStr, model_validator
+from pydantic import SecretStr, field_validator, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # Partes de los secretos de ejemplo del repo (docker-compose.yml, CI): no sirven en producción.
@@ -25,6 +25,17 @@ class Settings(BaseSettings):
     refresh_reuse_grace_seconds: int = 10
     cookie_secure: bool = True
     cors_origins: list[str] = []
+
+    @field_validator("database_url", "database_owner_url", "database_admin_url", mode="before")
+    @classmethod
+    def _psycopg_driver(cls, value: object) -> object:
+        """Acepta la URL tal como la copian Neon, Render o Supabase (`postgresql://…` o
+        `postgres://…`) y le pone el driver que usa la app (psycopg 3)."""
+        if isinstance(value, str):
+            for prefix in ("postgresql://", "postgres://"):
+                if value.startswith(prefix):
+                    return "postgresql+psycopg://" + value[len(prefix) :]
+        return value
 
     @model_validator(mode="after")
     def _require_strong_jwt_secret(self) -> "Settings":

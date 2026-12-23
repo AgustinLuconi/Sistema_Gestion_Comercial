@@ -1,0 +1,3 @@
+# Para alojar la web en Netlify u otro servicio que lea este archivo (en Vercel manda vercel.json).
+/api/*  https://tikea-api.onrender.com/api/:splat  200
+/*      /index.html                                 200

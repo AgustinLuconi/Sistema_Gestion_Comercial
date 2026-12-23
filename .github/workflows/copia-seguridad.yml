@@ -1,0 +1,49 @@
+name: Copia de seguridad
+
+# Copia diaria de la base de producción (Neon), cifrada, guardada como artefacto del workflow
+# durante 30 días. El repo es público: el volcado nunca se guarda sin cifrar.
+# Secretos: NEON_ADMIN_URL (neondb_owner, que lee todos los comercios) y BACKUP_PASSPHRASE.
+on:
+  schedule:
+    - cron: "0 9 * * *" # 6:00 en Argentina
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  copia:
+    runs-on: ubuntu-latest
+    env:
+      NEON_ADMIN_URL: ${{ secrets.NEON_ADMIN_URL }}
+      BACKUP_PASSPHRASE: ${{ secrets.BACKUP_PASSPHRASE }}
+    steps:
+      - name: ¿Está configurada?
+        id: check
+        run: |
+          if [ -z "$NEON_ADMIN_URL" ] || [ -z "$BACKUP_PASSPHRASE" ]; then
+            echo "Faltan NEON_ADMIN_URL o BACKUP_PASSPHRASE: no se hace la copia."
+            echo "skip=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Volcado cifrado
+        if: steps.check.outputs.skip != 'true'
+        run: |
+          set -euo pipefail
+          url="${NEON_ADMIN_URL/postgresql+psycopg:/postgresql:}"
+          file="tikea-$(date -u +%F).dump"
+          docker run --rm postgres:18-alpine pg_dump "$url" -Fc --no-owner --no-privileges > "$file"
+          test -s "$file"
+          gpg --batch --yes --pinentry-mode loopback --passphrase-fd 3 --symmetric --cipher-algo AES256 \
+            -o "$file.gpg" "$file" 3<<<"$BACKUP_PASSPHRASE"
+          rm -f "$file"
+          ls -l "$file.gpg"
+          echo "FILE=$file.gpg" >> "$GITHUB_ENV"
+
+      - uses: actions/upload-artifact@v4
+        if: steps.check.outputs.skip != 'true'
+        with:
+          name: tikea-copia-${{ github.run_id }}
+          path: ${{ env.FILE }}
+          retention-days: 30
+          if-no-files-found: error
