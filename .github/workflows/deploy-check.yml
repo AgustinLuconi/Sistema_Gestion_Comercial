@@ -67,6 +67,20 @@ jobs:
           # La base no está publicada fuera de compose.
           ! (exec 3<>/dev/tcp/127.0.0.1/5432) 2>/dev/null
 
+      - name: Medir memoria y disco (solo en la rama medir-recursos)
+        if: github.ref == 'refs/heads/medir-recursos'
+        run: |
+          fmt='table {{.Name}}\t{{.MemUsage}}\t{{.CPUPerc}}'
+          echo "=== En reposo"; docker stats --no-stream --format "$fmt"
+          login() { curl -s -o /dev/null http://localhost/api/v1/auth/login -H 'Content-Type: application/json' \
+            -H 'X-Requested-By: sistema-comercial' -d '{"email":"dueno@ejemplo.com","password":"clave-despliegue-1234"}'; }
+          for i in $(seq 1 5); do login & done
+          sleep 1; echo "=== Con 5 logins a la vez"; docker stats --no-stream --format "$fmt"; wait
+          for i in $(seq 1 30); do curl -s -o /dev/null http://localhost/; curl -s -o /dev/null http://localhost/health; done
+          echo "=== Después de 60 pedidos"; docker stats --no-stream --format "$fmt"
+          echo "=== Disco"; docker system df -v | sed -n '1,40p'
+          free -m
+
       - name: El worker sigue corriendo
         run: test "$($COMPOSE ps --status running --services | grep -c worker)" = "1"
 
